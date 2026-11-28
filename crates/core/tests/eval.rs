@@ -758,6 +758,28 @@ fn scientific_notation_literals() {
     assert!(eval_str_checked("2eggs").is_err());
 }
 
+// One spelling for a notation (ADR-0043): the store setting's name, the
+// Settings menus' saved value, and the desktop's wire (ADR-0010 amendment,
+// 2026-11-28) all use it, and a setting spelled any other way reads as Auto.
+#[test]
+fn a_notation_round_trips_through_its_setting_name() {
+    use epher_core::Notation;
+    for notation in [Notation::Auto, Notation::Scientific, Notation::Engineering] {
+        assert_eq!(Notation::from_setting(notation.setting_name()), notation);
+    }
+    assert_eq!(Notation::Scientific.setting_name(), "scientific");
+    assert_eq!(Notation::Engineering.setting_name(), "engineering");
+    assert_eq!(Notation::from_setting("roman"), Notation::Auto);
+    assert_eq!(
+        serde_json::to_string(&Notation::Engineering).unwrap(),
+        "\"engineering\""
+    );
+    assert_eq!(
+        serde_json::from_str::<Notation>("\"auto\"").unwrap(),
+        Notation::Auto
+    );
+}
+
 /// Parse+eval returning a Result, for error-path tests.
 fn eval_str_checked(src: &str) -> Result<Value, epher_core::EpherError> {
     let env = Env::default();

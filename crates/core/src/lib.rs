@@ -6510,7 +6510,10 @@ fn grouped_str(s: &str) -> String {
 /// How the interactive frontends render results (ADR-0043): the exact
 /// fraction toggle (default on - 1/3 shows as 1/3), the notation, and
 /// the thousands separator. The value itself is untouched (ADR-0005).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// It serializes for the desktop's IPC: the shell hands the resolved
+/// preferences to the webview in `InitState` (ADR-0010 amendment,
+/// 2026-11-28).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DisplayPrefs {
     pub exact_fractions: bool,
     pub notation: Notation,
@@ -6519,12 +6522,38 @@ pub struct DisplayPrefs {
 
 /// Result notation (ADR-0043/0051): Auto is the float rounded to
 /// twelve significant digits (exact integers keep every digit); the
-/// other two force their exponent shape.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// other two force their exponent shape. It serializes under its
+/// setting's spelling (below), so the desktop's wire and the store say
+/// the same thing (ADR-0010 amendment, 2026-11-28).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Notation {
     Auto,
     Scientific,
     Engineering,
+}
+
+impl Notation {
+    /// The setting's spelling (ADR-0043): what `setting/format.json`
+    /// holds and every Settings menu saves.
+    pub fn setting_name(self) -> &'static str {
+        match self {
+            Notation::Auto => "auto",
+            Notation::Scientific => "scientific",
+            Notation::Engineering => "engineering",
+        }
+    }
+
+    /// Read the setting's spelling: the two forced shapes by name, and
+    /// anything else Auto (the TUI's rule since ADR-0043, now the one
+    /// door for every frontend).
+    pub fn from_setting(name: &str) -> Self {
+        match name {
+            "scientific" => Notation::Scientific,
+            "engineering" => Notation::Engineering,
+            _ => Notation::Auto,
+        }
+    }
 }
 
 impl Default for DisplayPrefs {

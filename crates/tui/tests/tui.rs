@@ -317,6 +317,52 @@ fn submit_line_evaluates_and_persists_history() {
     );
 }
 
+// The display preferences are subscribed like the language and the theme
+// (ADR-0010 amendment, 2026-11-28): a reload re-reads what another
+// frontend's Settings menu saved, and the next submit renders by it.
+// A repeating float is what the exact toggle shows (ADR-0051).
+#[test]
+fn a_foreign_display_preference_change_reaches_the_app_at_its_reload() {
+    let (store, _keep) = scratch_store();
+    let mut app = App::default();
+    let mut localizer = Localizer::resolve(Some("en"), &[]);
+    app.set_input("2 / 3.0");
+    app.submit();
+    assert_eq!(app.result(), "= 2/3", "exact fractions are on by default");
+
+    // The desktop app's Settings menu turned them off, picked a notation,
+    // and switched the separators on (ADR-0043).
+    epher_store::persist::save_exact(&store, false).unwrap();
+    epher_store::persist::save_format(&store, "engineering").unwrap();
+    epher_store::persist::save_separators(&store, true).unwrap();
+
+    epher_tui::reload_preferences(&store, &mut app, &mut localizer);
+    assert_eq!(
+        app.display_prefs(),
+        epher_core::DisplayPrefs {
+            exact_fractions: false,
+            notation: epher_core::Notation::Engineering,
+            separators: true,
+        }
+    );
+    app.set_input("2 / 3.0");
+    app.submit();
+    assert_eq!(app.result(), "= 666.6666666666666e-3", "the notation wins");
+
+    epher_store::persist::save_format(&store, "auto").unwrap();
+    epher_tui::reload_preferences(&store, &mut app, &mut localizer);
+    app.set_input("12345678.5");
+    app.submit();
+    assert_eq!(
+        app.result(),
+        "= 12\u{2009}345\u{2009}678.5",
+        "separators on"
+    );
+    app.set_input("2 / 3.0");
+    app.submit();
+    assert_eq!(app.result(), "= 0.666666666667", "exact fractions off");
+}
+
 #[test]
 fn submit_line_keeps_multi_statement_scripts_as_one_history_entry() {
     let (store, _keep) = scratch_store();
@@ -410,15 +456,9 @@ fn submit_line_records_a_table_in_history() {
 
 // ===== 3D surfaces and animation (ADR-0015) =====
 
-fn tui_store() -> epher_store::DocStore<epher_store::FsStore> {
-    let dir = std::env::temp_dir().join(format!("epher-tui-test-{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&dir);
-    epher_store::DocStore::new(epher_store::FsStore::new(dir))
-}
-
 #[test]
 fn graph3d_samples_and_clears() {
-    let store = tui_store();
+    let (store, _keep) = scratch_store();
     let mut app = App::with_session(epher_core::Session::new());
     app.submit_line(
         "graph3d x ^ 2 + y ^ 2",
@@ -447,7 +487,7 @@ fn graph3d_samples_and_clears() {
 
 #[test]
 fn graph3d_rejects_nonsense() {
-    let store = tui_store();
+    let (store, _keep) = scratch_store();
     let mut app = App::with_session(epher_core::Session::new());
     app.submit_line(
         "graph3d x +",
@@ -460,7 +500,7 @@ fn graph3d_rejects_nonsense() {
 
 #[test]
 fn arrows_rotate_the_view_and_pitch_is_clamped() {
-    let store = tui_store();
+    let (store, _keep) = scratch_store();
     let mut app = App::with_session(epher_core::Session::new());
     app.submit_line(
         "graph3d x ^ 2 + y ^ 2",
@@ -478,7 +518,7 @@ fn arrows_rotate_the_view_and_pitch_is_clamped() {
 
 #[test]
 fn space_toggles_play_and_tick_animates_the_constant() {
-    let store = tui_store();
+    let (store, _keep) = scratch_store();
     // A constant referenced by a curve is the animation target.
     let mut s = epher_core::Session::new();
     s.submit("const a = 1");
@@ -515,7 +555,7 @@ fn space_toggles_play_and_tick_animates_the_constant() {
 
 #[test]
 fn tick_wraps_the_constant_within_its_play_bounds() {
-    let store = tui_store();
+    let (store, _keep) = scratch_store();
     let mut s = epher_core::Session::new();
     s.submit("const a = 1");
     let mut app = App::with_session(s);
@@ -1303,7 +1343,7 @@ fn history_focus_moves_and_picks_without_running() {
 /// Left/Right ±0.1, clamped to −1..1 (the web sliders' range and step).
 #[test]
 fn view_fine_controls_appear_with_3d_and_nudge_within_range() {
-    let store = tui_store();
+    let (store, _keep) = scratch_store();
     let mut app = App::with_session(epher_core::Session::new());
     assert_eq!(app.menu_len(4), 15);
     app.submit_line(
@@ -1434,7 +1474,7 @@ fn history_walk_recalls_lines_from_an_empty_entry_with_the_arrows() {
 /// row the walk was on.
 #[test]
 fn history_walk_ends_when_the_recalled_text_changes() {
-    let store = tui_store();
+    let (store, _keep) = scratch_store();
     let localizer = epher_i18n::Localizer::resolve(Some("en"), &[]);
     let mut app = App::with_session(Session::with_history(vec![
         "1 + 1  = 2".to_string(),
@@ -1610,7 +1650,7 @@ fn render_ascii_clips_samples_outside_the_viewport() {
 
 #[test]
 fn the_pane_shows_one_kind_at_a_time() {
-    let store = tui_store();
+    let (store, _keep) = scratch_store();
     let localizer = epher_i18n::Localizer::resolve(Some("en"), &[]);
     let mut app = App::with_session(epher_core::Session::new());
 
@@ -1646,7 +1686,7 @@ fn the_pane_shows_one_kind_at_a_time() {
 
 #[test]
 fn a_failed_switch_keeps_the_previous_kind() {
-    let store = tui_store();
+    let (store, _keep) = scratch_store();
     let localizer = epher_i18n::Localizer::resolve(Some("en"), &[]);
     let mut app = App::with_session(epher_core::Session::new());
     app.submit_line("graph x ^ 2", &store, &localizer);
@@ -1662,7 +1702,7 @@ fn a_failed_switch_keeps_the_previous_kind() {
 #[test]
 fn session_bindings_persist_to_the_shared_store() {
     use epher_store::persist::session_bindings;
-    let store = tui_store();
+    let (store, _keep) = scratch_store();
     let localizer = epher_i18n::Localizer::resolve(Some("en"), &[]);
     let mut app = App::with_session(epher_core::Session::new());
     app.set_input("x = 5");
@@ -2278,7 +2318,7 @@ fn the_quit_guard_arms_and_disarms_with_its_status_line() {
 /// spelling moves the 2D window in the direction the key points.
 #[test]
 fn the_view_keys_gate_on_the_displayed_pane_kind() {
-    let store = tui_store();
+    let (store, _keep) = scratch_store();
     let localizer = epher_i18n::Localizer::resolve(Some("en"), &[]);
     let mut app = App::default();
     assert!(!app.has_2d_plot());
@@ -2317,7 +2357,7 @@ fn the_view_keys_gate_on_the_displayed_pane_kind() {
 /// again.
 #[test]
 fn a_click_on_a_fine_control_row_never_toggles_a_results_row() {
-    let store = tui_store();
+    let (store, _keep) = scratch_store();
     let mut app = App::with_session(epher_core::Session::new());
     app.submit_line(
         "graph3d x ^ 2 - y ^ 2",
@@ -2348,7 +2388,7 @@ fn a_click_on_a_fine_control_row_never_toggles_a_results_row() {
 /// submit, the ADR-0079 amendment's answer-line lifecycle.
 #[test]
 fn the_status_tier_clears_with_the_next_submission() {
-    let store = tui_store();
+    let (store, _keep) = scratch_store();
     let localizer = epher_i18n::Localizer::resolve(Some("en"), &[]);
     let mut app = App::default();
     app.set_status("saved epher-script.epher");

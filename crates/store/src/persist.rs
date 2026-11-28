@@ -4,7 +4,7 @@
 //! backend.
 
 use crate::{ConstantDoc, DocStore, FunctionDoc, ScriptDoc, Storage, StoreError, StoreResult};
-use epher_core::{HistoryEntry, Session};
+use epher_core::{DisplayPrefs, HistoryEntry, Notation, Session};
 
 pub const HISTORY_SETTING: &str = "history";
 /// The user's language override (ADR-0008): detection is the default, this
@@ -216,4 +216,28 @@ pub fn load_separators<S: Storage>(store: &DocStore<S>) -> StoreResult<Option<bo
 
 pub fn save_separators<S: Storage>(store: &DocStore<S>, separators: bool) -> StoreResult<()> {
     store.set_setting(SEPARATORS_SETTING, serde_json::json!(separators))
+}
+
+/// The stored display preferences, resolved (ADR-0043; the one reading
+/// door since the ADR-0010 amendment of 2026-11-28): the defaults
+/// wherever a setting was never saved, and a notation spelled any
+/// other way than the two forced shapes reads as Auto. A setting that
+/// cannot be read (a malformed file) reads as unsaved, that setting
+/// alone: the TUI's rule for every preference, so the door never fails
+/// and a broken `format.json` costs the notation, never the desktop
+/// shell's whole startup state. The TUI's start, the TUI's reload, and
+/// the desktop shell's `init` all read through here, so the three
+/// settings resolve one way on every frontend.
+pub fn load_display_prefs<S: Storage>(store: &DocStore<S>) -> DisplayPrefs {
+    let mut prefs = DisplayPrefs::default();
+    if let Some(exact) = load_exact(store).unwrap_or(None) {
+        prefs.exact_fractions = exact;
+    }
+    if let Some(format) = load_format(store).unwrap_or(None) {
+        prefs.notation = Notation::from_setting(&format);
+    }
+    if let Some(separators) = load_separators(store).unwrap_or(None) {
+        prefs.separators = separators;
+    }
+    prefs
 }

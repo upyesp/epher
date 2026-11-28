@@ -282,6 +282,13 @@ _Avoid_: trace (ambiguous with the plotting sense), execution log
   and the two before it, deleting older releases together with their
   tags. Nothing documented pins an old release, so pruning breaks
   nothing users touch.
+- A finished train deletes its Actions runs (ADR-0095, 2026-11-24):
+  once a release train completes successfully, delete every completed
+  workflow run in the repo (`gh run list --status completed`, then
+  `gh run delete` each) before reporting the train done; the list is
+  empty when the step is finished. Runs still in progress stay, the
+  release and its assets stay, and a failed train keeps its runs until
+  it is re-driven to green.
 - Version bumps are one command: `scripts/train <version>` rewrites
   VERSION and every copy (nine locations, ADR-0073);
   `scripts/check-version-lock` is also a required-shaped CI check on

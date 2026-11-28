@@ -2,7 +2,10 @@
 
 - Status: accepted (amended 2026-11-18: ADR-0085 adds quaternions to
   the promotion tower; floats and complex values promote into them, the
-  exact layers still do not)
+  exact layers still do not; 2026-11-28: ADR-0010's amendment of that
+  date makes "mirroring theme/language" hold for the display
+  preferences on the desktop and the TUI: they restore from the store
+  and sync live)
 - Date: 2026-08-31
 - Roadmap: feature-gap analysis round 2 (core block: T1.1, T1.2, T1.4, T2.5, T2.1)
 

@@ -118,8 +118,8 @@ mod persist_tests {
     use super::*;
     use epher_core::HistoryEntry;
     use epher_store::persist::{
-        load_language, load_session, save_function, save_history, save_language, save_script,
-        HISTORY_SETTING,
+        load_display_prefs, load_language, load_session, save_exact, save_format, save_function,
+        save_history, save_language, save_script, save_separators, HISTORY_SETTING,
     };
 
     #[test]
@@ -206,6 +206,66 @@ mod persist_tests {
         assert_eq!(load_language(&store).unwrap(), None);
         save_language(&store, "fr").unwrap();
         assert_eq!(load_language(&store).unwrap(), Some("fr".to_string()));
+    }
+
+    // The one reading door for the display preferences (ADR-0010
+    // amendment, 2026-11-28; the settings are ADR-0043's): nothing
+    // saved reads as the defaults, each saved setting applies, and a
+    // notation spelled any other way than the two forced shapes reads
+    // as Auto.
+    #[test]
+    fn display_preferences_resolve_from_the_three_settings() {
+        let store = DocStore::new(MemoryStore::default());
+        let prefs = load_display_prefs(&store);
+        assert_eq!(
+            prefs,
+            epher_core::DisplayPrefs {
+                exact_fractions: true,
+                notation: epher_core::Notation::Auto,
+                separators: false,
+            },
+            "nothing saved: exact fractions on, Auto notation, no separators"
+        );
+        save_exact(&store, false).unwrap();
+        save_format(&store, "engineering").unwrap();
+        save_separators(&store, true).unwrap();
+        assert_eq!(
+            load_display_prefs(&store),
+            epher_core::DisplayPrefs {
+                exact_fractions: false,
+                notation: epher_core::Notation::Engineering,
+                separators: true,
+            }
+        );
+    }
+
+    #[test]
+    fn an_unknown_notation_reads_as_auto() {
+        let store = DocStore::new(MemoryStore::default());
+        save_format(&store, "roman").unwrap();
+        assert_eq!(
+            load_display_prefs(&store).notation,
+            epher_core::Notation::Auto
+        );
+    }
+
+    // A setting that cannot be read reads as unsaved, that setting
+    // alone (the TUI's rule for every preference): a malformed
+    // format.json costs the notation, never the other two settings, and
+    // the door never fails, so the desktop shell's init cannot fail on
+    // it (ADR-0010 amendment, 2026-11-28).
+    #[cfg(feature = "fs")]
+    #[test]
+    fn an_unreadable_display_setting_reads_as_unsaved() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = DocStore::new(epher_store::FsStore::new(dir.path()));
+        save_exact(&store, false).unwrap();
+        save_separators(&store, true).unwrap();
+        std::fs::write(dir.path().join("setting/format.json"), "{not json").unwrap();
+        let prefs = load_display_prefs(&store);
+        assert!(!prefs.exact_fractions, "a readable setting still applies");
+        assert_eq!(prefs.notation, epher_core::Notation::Auto);
+        assert!(prefs.separators, "a readable setting still applies");
     }
 }
 

@@ -34,7 +34,7 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0007 | Localize the UI; never localize the scripting language | 2026-08-13 | accepted |
 | 0008 | UI localization: Fluent catalogs embedded at build time (amended: de/pt joined) | 2026-08-13 | accepted |
 | 0009 | Accessibility: WCAG 2.2 AA for the web/PWA, keyboard-first terminals elsewhere (amended: automated axe scans in the `a11y` Playwright suite) | 2026-08-13 | accepted |
-| 0010 | The Desktop App Owns the Native Store; the Webview Bridges to It (amended: shared session snapshot, variables and `ans`; publish/subscribe and live sync between open frontends; the Windows store path; the desktop's saves keep live constants; the REPL subscribes live, its saves never clobber, and the desktop refuses to save what it could not read; the REPL subscribes by content, its own writes are not foreign, Up recalls in one press, and `load` publishes at once) | 2026-08-14 (amended 2026-08-27, 2026-08-28, 2026-11-27, 2026-11-28) | accepted |
+| 0010 | The Desktop App Owns the Native Store; the Webview Bridges to It (amended: shared session snapshot, variables and `ans`; publish/subscribe and live sync between open frontends; the Windows store path; the desktop's saves keep live constants; the REPL subscribes live, its saves never clobber, and the desktop refuses to save what it could not read; the REPL subscribes by content, its own writes are not foreign, Up recalls in one press, and `load` publishes at once; the display preferences subscribe like language and theme) | 2026-08-14 (amended 2026-08-27, 2026-08-28, 2026-11-27, 2026-11-28) | accepted |
 | 0011 | One `epher` Binary Hosts Every Frontend | 2026-08-15 | accepted |
 | 0012 | User-defined constants: `const name = value`, visible like `pi` | 2026-08-16 | accepted |
 | 0013 | The command line follows clig.dev | 2026-08-17 | accepted |
@@ -67,7 +67,7 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0040 | PHP-style comments, a roomier graph, script files for the CLI and REPL, a fuller share, and a legend that never leaves | 2026-08-31 | accepted |
 | 0041 | The history trash, tuning strips above the plot, and a frame that holds still | 2026-08-31 | accepted (the trash clear is guarded by 0094) |
 | 0042 | Percent, the constants catalog, number theory, suggestions with F1, and PNG export | 2026-08-31 | accepted |
-| 0043 | Complex numbers, equation solving, numeric calculus, exact fraction display, and result formats | 2026-08-31 | accepted |
+| 0043 | Complex numbers, equation solving, numeric calculus, exact fraction display, and result formats (amended 2026-11-18: ADR-0085 adds quaternions to the promotion tower; 2026-11-28: the display preferences restore from the store and sync live on the desktop and the TUI, per ADR-0010) | 2026-08-31 (amended 2026-11-18, 2026-11-28) | accepted |
 | 0044 | Lists, statistics, linear regression, distributions, tests, data plots, and table upgrades | 2026-09-01 | accepted |
 | 0045 | Seeded random numbers and the constants browser | 2026-09-02 | accepted |
 | 0046 | Units with conversion: quantities, prefixes, and dimension checking | 2026-09-02 | accepted |
@@ -119,6 +119,7 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0092 | The repo keeps the latest release and the two before it | 2026-11-23 | accepted |
 | 0093 | On an empty entry, the arrow keys walk the history in the TUI, desktop app, and PWA | 2026-11-24 | accepted |
 | 0094 | Destructive keys are guarded | 2026-11-25 | accepted |
+| 0095 | A finished train deletes every completed Actions run | 2026-11-24 | accepted |
 | 0096 | History is capped, consecutive repeats collapse, and the REPL can clear it | 2026-11-26 | accepted (implemented the same day) |
 | 0097 | A history entry records what was typed and what came back, not a display string | 2026-11-26 | accepted (implemented the same day) |
 

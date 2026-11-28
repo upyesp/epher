@@ -66,6 +66,11 @@ jobs:
         env:
           A11Y_DIST: _site/pwa
 
+      - name: Browser regression - the desktop webview applies the store's display preferences
+        run: node scripts/browser/desktop-display-prefs.mjs
+        env:
+          A11Y_DIST: _site/pwa
+
       - name: Audit the website (SR + low-vision perspectives)
         run: node scripts/a11y/site-audit.mjs _site
 

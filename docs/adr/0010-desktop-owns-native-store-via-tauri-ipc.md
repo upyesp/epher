@@ -319,3 +319,81 @@ re-anchor and a display to refresh live, so the 2026-08-27 "Subscribe"
 bullet's description of them stands. For the REPL that bullet is
 superseded twice over: 2026-11-27 made it a live subscriber, and this
 amendment is how.
+
+## Amendment (2026-11-28): the display preferences are subscribed like language and theme
+
+ADR-0043 put the three result settings (`exact`, `format`,
+`separators`) in the shared store, "mirroring theme/language", and
+every frontend with a Settings menu publishes them: the webview's
+`save_exact`, `save_format`, and `save_separators` commands, the TUI's
+settings keys. The compliance audit of 2026-11-28 found the other half
+missing on both long-lived subscribers:
+
+- The desktop's `init` and every `store-changed` state carried history,
+  the replay lines, the language, the theme, and the session snapshot,
+  never the three settings. The webview wrote a localStorage copy on
+  every change and read none of them under the shell, so the desktop
+  app opened on the defaults whatever the store held and whatever its
+  own previous run had saved, and a TUI toggle never reached an open
+  desktop app.
+- The TUI restored them at start, but its watcher reload re-read the
+  language, the theme, and the points of interest only, so a desktop
+  change never reached an open TUI either.
+
+The contract now names the group:
+
+- **One reading door.** `persist::load_display_prefs` resolves the three
+  settings into `DisplayPrefs`: the defaults where a setting was never
+  saved, and a notation spelled any other way than the two forced
+  shapes reads as Auto (the TUI's rule since ADR-0043 landed, now in
+  one place). A setting that cannot be read (a malformed file) reads as
+  unsaved, that setting alone, so the door never fails: a broken
+  `format.json` costs the notation, never the desktop shell's whole
+  startup state and its save gate. The TUI's start, the TUI's reload,
+  and the desktop shell all read through it, and
+  `Notation::setting_name`/`from_setting` are the one spelling of a
+  notation, in the store and on the wire alike.
+- **The desktop.** `InitState` carries the resolved `display`, so the
+  startup `init` and every `store-changed` broadcast apply it through
+  the one apply path, exactly like the language and the theme: the
+  store's preferences set the live session and the settings state
+  before the first submit. `DisplayPrefs` serializes for the wire; the
+  webview reads a missing `display` as the defaults and an older
+  webview ignores the extra field, so a shell and a dist from different
+  trains interoperate. Every apply sets the settings state
+  unconditionally, like the theme: a Yew handle is a per-render
+  snapshot, and the closure that applies a state holds the mount
+  render's, so a "set only when different" guard would compare against
+  the defaults forever and skip them (the results would change while
+  the Settings menu still showed the old choice).
+- **The TUI** re-reads them in its watcher reload, with the language,
+  the theme, and the points of interest.
+- **Reloads never write** (unchanged): an apply touches the session and
+  the state handle only, and the publish side stays the user's settings
+  actions, which save each change as before. The webview's own save
+  echoes back as a state carrying the preferences it just set, and
+  that apply is idempotent.
+- The browser PWA keeps reading its localStorage (no native store),
+  and reads the three into one value before setting it: a Yew state
+  handle is a per-render snapshot, so setting each preference from
+  `..*display_prefs` would rebuild it from the mount's defaults and
+  keep only the last. The one-shot CLI, the REPL, and the language
+  server keep the defaults: none of them has a Settings menu.
+- Regression seams: store tests for the reading door (the defaults, each
+  setting applied, an unknown notation, and an unreadable one costing
+  its setting alone); the shell's `init` tests (the preferences another
+  frontend saved come back resolved, an empty store reports the
+  defaults, the field serializes as plain data, and a corrupt display
+  setting neither fails `init` nor closes the save gate); the
+  webview's bridge test (a state without `display` reads as the
+  defaults); a TUI test that a foreign change reaches the app at its
+  reload; and a browser regression
+  (`scripts/browser/desktop-display-prefs.mjs`, in the a11y workflow)
+  that drives the real webview with the shell stubbed at the bridge
+  seam: the startup state's preferences shape the first result and the
+  Settings menu's check marks, a broadcast `store-changed` state
+  re-shapes the next result and the menu (the defaults themselves
+  included), an apply never sends a display save, and an item clicked
+  after a foreign write keeps what the write changed; without the
+  shell, the PWA's localStorage restore brings all three stored
+  preferences into the menu and the session.

@@ -1395,16 +1395,6 @@ fn accept_suggestion(
 /// "continue from the previous answer", so `ans` is inserted first
 /// (the SpeedCrunch/NumWorks behavior). Digits, names, and `(` start
 /// fresh expressions and never trigger it.
-/// The store spelling of a notation (ADR-0043): the same three values
-/// the Settings menu and the TUI cycle through.
-fn notation_of(notation: Notation) -> &'static str {
-    match notation {
-        Notation::Auto => "auto",
-        Notation::Scientific => "scientific",
-        Notation::Engineering => "engineering",
-    }
-}
-
 fn wants_auto_ans(token: &str) -> bool {
     matches!(
         token.chars().next(),
@@ -3740,7 +3730,12 @@ fn epher_app() -> Html {
             // saved by whichever CLI/REPL/TUI/desktop frontend ran last,
             // `ans` and every user assignment carry over.
             s.restore_bindings(&state.session);
-            let display = *display_prefs;
+            // The display preferences (ADR-0043) come resolved from the
+            // store, subscribed like the language and the theme (ADR-0010
+            // amendment, 2026-11-28): the store's settings, not the state
+            // handle's, shape this session, at startup and on every
+            // broadcast.
+            let display = state.display;
             s.set_display(display);
             session.set(s.clone());
             *session_live.borrow_mut() = s;
@@ -3753,6 +3748,12 @@ fn epher_app() -> Html {
             if let Some(name) = state.theme {
                 theme.set(name);
             }
+            // The settings menu reads this handle. Set it on every apply,
+            // like the theme: a handle is a per-render snapshot, and this
+            // closure's still holds the mount render's defaults, so "only
+            // when different" would skip the very defaults. Applying never
+            // publishes (the user's settings actions do): no loop.
+            display_prefs.set(display);
             // The state parsed into this app's types: open the shell's
             // save gate (ADR-0010 amendment, 2026-11-27). Runs for the
             // startup init and for every store-changed broadcast, so
@@ -3867,34 +3868,22 @@ fn epher_app() -> Html {
                     }
                     // Result rendering (ADR-0043): the stored display
                     // preferences; defaults are exact fractions on, Auto
-                    // notation, no separators.
+                    // notation, no separators. Read into one value and set
+                    // once: a state handle is a per-render snapshot, so
+                    // spreading `..*display_prefs` across three `set` calls
+                    // would rebuild each from the mount's defaults, keep
+                    // only the last, and start the session on defaults.
+                    let mut prefs = DisplayPrefs::default();
                     if let Ok(Some(v)) = store.get_item("epher-exact") {
-                        if v == "0" {
-                            display_prefs.set(DisplayPrefs {
-                                exact_fractions: false,
-                                ..*display_prefs
-                            });
-                        }
+                        prefs.exact_fractions = v != "0";
                     }
                     if let Ok(Some(v)) = store.get_item("epher-format") {
-                        let notation = match v.as_str() {
-                            "scientific" => Notation::Scientific,
-                            "engineering" => Notation::Engineering,
-                            _ => Notation::Auto,
-                        };
-                        display_prefs.set(DisplayPrefs {
-                            notation,
-                            ..*display_prefs
-                        });
+                        prefs.notation = Notation::from_setting(&v);
                     }
                     if let Ok(Some(v)) = store.get_item("epher-separators") {
-                        if v == "1" {
-                            display_prefs.set(DisplayPrefs {
-                                separators: true,
-                                ..*display_prefs
-                            });
-                        }
+                        prefs.separators = v == "1";
                     }
+                    display_prefs.set(prefs);
                     let (w2d, w3d) = stored_widths(&store, mobile_layout());
                     if let Some(w) = w2d {
                         width_2d.set(w);
@@ -3920,7 +3909,7 @@ fn epher_app() -> Html {
                                     s.restore_bindings(&bindings);
                                 }
                             }
-                            s.set_display(*display_prefs);
+                            s.set_display(prefs);
                             restored = Some(s);
                         }
                     }
@@ -3930,7 +3919,7 @@ fn epher_app() -> Html {
                     } else {
                         // The loaded display preferences (ADR-0043) shape the
                         // live session from the first submit on.
-                        session_live.borrow_mut().set_display(*display_prefs);
+                        session_live.borrow_mut().set_display(prefs);
                     }
                     if let Ok(Some(text)) = store.get_item("epher-result") {
                         if !text.is_empty() {
@@ -4114,12 +4103,12 @@ fn epher_app() -> Html {
             if let Some(store) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
                 let _ =
                     store.set_item("epher-exact", if prefs.exact_fractions { "1" } else { "0" });
-                let _ = store.set_item("epher-format", notation_of(prefs.notation));
+                let _ = store.set_item("epher-format", prefs.notation.setting_name());
                 let _ =
                     store.set_item("epher-separators", if prefs.separators { "1" } else { "0" });
             }
             bridge.save_exact(prefs.exact_fractions);
-            bridge.save_format(notation_of(prefs.notation));
+            bridge.save_format(prefs.notation.setting_name());
             bridge.save_separators(prefs.separators);
         })
     };
