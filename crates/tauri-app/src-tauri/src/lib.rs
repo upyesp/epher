@@ -77,7 +77,8 @@ impl DesktopStore {
 
     /// Everything the webview needs at startup: history, the replay lines
     /// (functions, then constants, then scripts), the language preference,
-    /// and the shared session snapshot (ADR-0010 amendment).
+    /// the theme, the display preferences (ADR-0010 amendment,
+    /// 2026-11-28), and the shared session snapshot (ADR-0010 amendment).
     pub fn init(&self) -> epher_store::StoreResult<InitState> {
         match self.build_init_state() {
             Ok(state) => Ok(state),
@@ -96,6 +97,7 @@ impl DesktopStore {
             replay: persist::replay_lines(&self.store)?,
             language: persist::load_language(&self.store)?,
             theme: persist::load_theme(&self.store)?,
+            display: persist::load_display_prefs(&self.store),
             session: persist::session_bindings(&self.store)?.unwrap_or_default(),
         })
     }
@@ -165,6 +167,11 @@ pub struct InitState {
     pub language: Option<String>,
     /// The theme preference (light/dark/night), if the user set one.
     pub theme: Option<String>,
+    /// The display preferences (ADR-0043), resolved from the store's
+    /// settings: the defaults wherever none was saved. Subscribed like
+    /// the language and the theme (ADR-0010 amendment, 2026-11-28), so
+    /// every store-changed state carries them too.
+    pub display: epher_core::DisplayPrefs,
     /// The shared session snapshot (ADR-0010 amendment): bindings saved by
     /// whichever CLI/REPL/TUI/desktop frontend ran last.
     pub session: std::collections::HashMap<String, epher_core::Value>,
@@ -978,6 +985,83 @@ mod tests {
         assert!(state.history.is_empty());
         assert!(state.replay.is_empty());
         assert_eq!(state.language, None);
+        assert_eq!(state.display, epher_core::DisplayPrefs::default());
+    }
+
+    // The display preferences are subscribed like the language and the
+    // theme (ADR-0010 amendment, 2026-11-28): what another frontend's
+    // Settings menu saved comes back resolved, so the webview's startup
+    // init and every store-changed broadcast apply it. The same
+    // broadcast thread serves the live updates, through this `init`.
+    #[test]
+    fn init_carries_the_display_preferences_another_frontend_saved() {
+        let dir = tempfile::tempdir().unwrap();
+        let desktop = DesktopStore::with_dir(dir.path());
+        // The TUI's settings keys write these files (ADR-0043).
+        let tui = DocStore::new(FsStore::new(dir.path()));
+        persist::save_exact(&tui, false).unwrap();
+        persist::save_format(&tui, "engineering").unwrap();
+        persist::save_separators(&tui, true).unwrap();
+
+        let state = desktop.init().unwrap();
+        assert_eq!(
+            state.display,
+            epher_core::DisplayPrefs {
+                exact_fractions: false,
+                notation: epher_core::Notation::Engineering,
+                separators: true,
+            }
+        );
+    }
+
+    // The field crosses the IPC as plain data (the 2026-08-28 lesson:
+    // a JS Map never survived the Linux webkitgtk transport): a plain
+    // object with two booleans and the notation's setting spelling.
+    #[test]
+    fn the_display_preferences_serialize_as_plain_data() {
+        let state = InitState {
+            history: vec![],
+            replay: vec![],
+            language: None,
+            theme: None,
+            display: epher_core::DisplayPrefs {
+                exact_fractions: false,
+                notation: epher_core::Notation::Scientific,
+                separators: true,
+            },
+            session: std::collections::HashMap::new(),
+        };
+        assert_eq!(
+            serde_json::to_value(&state).unwrap()["display"],
+            serde_json::json!({
+                "exact_fractions": false,
+                "notation": "scientific",
+                "separators": true,
+            })
+        );
+    }
+
+    // A display setting is cosmetic: a malformed one costs that
+    // preference (it reads as unsaved), never the startup state, and so
+    // never the save gate: before the door existed, `init` did not read
+    // these files at all and could not fail on them (ADR-0010
+    // amendment, 2026-11-28).
+    #[test]
+    fn a_corrupt_display_setting_neither_fails_init_nor_closes_the_gate() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("setting")).unwrap();
+        std::fs::write(dir.path().join("setting/format.json"), "{not json").unwrap();
+        let desktop = DesktopStore::with_dir(dir.path());
+        desktop.set_webview_confirmed(true);
+
+        let state = desktop
+            .init()
+            .expect("a cosmetic setting never fails the startup state");
+        assert_eq!(state.display, epher_core::DisplayPrefs::default());
+        assert!(
+            desktop.save_history(&[]).is_ok(),
+            "the gate stays open after that init"
+        );
     }
 
     // --- GUI hand-off candidates (ADR-0011, W2) -------------------------

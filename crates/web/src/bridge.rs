@@ -18,6 +18,13 @@ pub struct InitState {
     pub replay: Vec<String>,
     pub language: Option<String>,
     pub theme: Option<String>,
+    /// The display preferences (ADR-0043), resolved by the shell from the
+    /// store's settings. Subscribed like the language and the theme
+    /// (ADR-0010 amendment, 2026-11-28): the startup init and every
+    /// store-changed state carry them. A shell from before the amendment
+    /// sends none, and that reads as the defaults.
+    #[serde(default)]
+    pub display: epher_core::DisplayPrefs,
     /// The shared session snapshot (ADR-0010 amendment): the bindings
     /// saved by whichever CLI/REPL/TUI/desktop frontend ran last.
     pub session: std::collections::HashMap<String, epher_core::Value>,
@@ -423,4 +430,35 @@ struct ThemeArgs<'a> {
 #[derive(serde::Serialize)]
 struct FlagArgs {
     flag: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::InitState;
+
+    // A shell from before the ADR-0010 amendment of 2026-11-28 sends no
+    // `display`: the webview reads the defaults, exactly as it opens on
+    // an empty store, instead of failing the whole state (which would
+    // have closed the save gate and left the app read-only).
+    #[test]
+    fn an_init_state_without_display_preferences_reads_the_defaults() {
+        let json = r#"{"history":[],"replay":[],"language":null,"theme":null,"session":{}}"#;
+        let state: InitState = serde_json::from_str(json).unwrap();
+        assert_eq!(state.display, epher_core::DisplayPrefs::default());
+    }
+
+    #[test]
+    fn an_init_state_carries_the_display_preferences() {
+        let json = r#"{"history":[],"replay":[],"language":null,"theme":null,"session":{},
+            "display":{"exact_fractions":false,"notation":"engineering","separators":true}}"#;
+        let state: InitState = serde_json::from_str(json).unwrap();
+        assert_eq!(
+            state.display,
+            epher_core::DisplayPrefs {
+                exact_fractions: false,
+                notation: epher_core::Notation::Engineering,
+                separators: true,
+            }
+        );
+    }
 }

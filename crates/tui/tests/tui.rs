@@ -317,6 +317,52 @@ fn submit_line_evaluates_and_persists_history() {
     );
 }
 
+// The display preferences are subscribed like the language and the theme
+// (ADR-0010 amendment, 2026-11-28): a reload re-reads what another
+// frontend's Settings menu saved, and the next submit renders by it.
+// A repeating float is what the exact toggle shows (ADR-0051).
+#[test]
+fn a_foreign_display_preference_change_reaches_the_app_at_its_reload() {
+    let (store, _keep) = scratch_store();
+    let mut app = App::default();
+    let mut localizer = Localizer::resolve(Some("en"), &[]);
+    app.set_input("2 / 3.0");
+    app.submit();
+    assert_eq!(app.result(), "= 2/3", "exact fractions are on by default");
+
+    // The desktop app's Settings menu turned them off, picked a notation,
+    // and switched the separators on (ADR-0043).
+    epher_store::persist::save_exact(&store, false).unwrap();
+    epher_store::persist::save_format(&store, "engineering").unwrap();
+    epher_store::persist::save_separators(&store, true).unwrap();
+
+    epher_tui::reload_preferences(&store, &mut app, &mut localizer);
+    assert_eq!(
+        app.display_prefs(),
+        epher_core::DisplayPrefs {
+            exact_fractions: false,
+            notation: epher_core::Notation::Engineering,
+            separators: true,
+        }
+    );
+    app.set_input("2 / 3.0");
+    app.submit();
+    assert_eq!(app.result(), "= 666.6666666666666e-3", "the notation wins");
+
+    epher_store::persist::save_format(&store, "auto").unwrap();
+    epher_tui::reload_preferences(&store, &mut app, &mut localizer);
+    app.set_input("12345678.5");
+    app.submit();
+    assert_eq!(
+        app.result(),
+        "= 12\u{2009}345\u{2009}678.5",
+        "separators on"
+    );
+    app.set_input("2 / 3.0");
+    app.submit();
+    assert_eq!(app.result(), "= 0.666666666667", "exact fractions off");
+}
+
 #[test]
 fn submit_line_keeps_multi_statement_scripts_as_one_history_entry() {
     let (store, _keep) = scratch_store();

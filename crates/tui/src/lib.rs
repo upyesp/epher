@@ -15,9 +15,9 @@ use epher_core::Session;
 use epher_i18n::Localizer;
 use epher_shell::{classify, plain, run_command};
 use epher_store::persist::{
-    default_store_dir, load_exact, load_format, load_language, load_pois, load_separators,
-    load_session, load_theme, save_exact, save_format, save_history, save_language, save_pois,
-    save_separators, save_session, save_theme,
+    default_store_dir, load_display_prefs, load_language, load_pois, load_session, load_theme,
+    save_exact, save_format, save_history, save_language, save_pois, save_separators, save_session,
+    save_theme,
 };
 use epher_store::{DocStore, FsStore};
 use unicode_width::UnicodeWidthStr;
@@ -3650,6 +3650,28 @@ pub fn run() -> std::io::Result<()> {
     result
 }
 
+/// Re-read what another frontend may have changed in the shared store
+/// (ADR-0010 amendment): the language, the theme, the points of
+/// interest, and the display preferences (ADR-0043; subscribed like the
+/// language and the theme since 2026-11-28). Reads only: a reload never
+/// writes, so it cannot feed the watcher that triggered it.
+pub fn reload_preferences(store: &DocStore<FsStore>, app: &mut App, localizer: &mut Localizer) {
+    if let Some(pref) = load_language(store).unwrap_or(None) {
+        if localizer.locale() != pref {
+            *localizer = Localizer::resolve(Some(&pref), &[]);
+        }
+    }
+    if let Some(name) = load_theme(store).unwrap_or(None) {
+        if let Some(theme) = Theme::from_str(&name) {
+            app.set_theme(theme);
+        }
+    }
+    if let Some(pois) = load_pois(store).unwrap_or(None) {
+        app.set_pois(pois);
+    }
+    app.set_display_prefs(load_display_prefs(store));
+}
+
 fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
     use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 
@@ -3684,24 +3706,7 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
     // Result rendering (ADR-0043): the stored display preferences shape
     // every result line; the defaults are exact fractions on, Auto
     // notation, no separators.
-    {
-        use epher_core::{DisplayPrefs, Notation};
-        let mut prefs = DisplayPrefs::default();
-        if let Some(exact) = load_exact(&store).unwrap_or(None) {
-            prefs.exact_fractions = exact;
-        }
-        if let Some(format) = load_format(&store).unwrap_or(None) {
-            prefs.notation = match format.as_str() {
-                "scientific" => Notation::Scientific,
-                "engineering" => Notation::Engineering,
-                _ => Notation::Auto,
-            };
-        }
-        if let Some(separators) = load_separators(&store).unwrap_or(None) {
-            prefs.separators = separators;
-        }
-        app.set_display_prefs(prefs);
-    }
+    app.set_display_prefs(load_display_prefs(&store));
     // One step per 120 ms while playing, the same rate as the web
     // sliders' play button (ADR-0015). The poll below wakes at 50 ms so
     // key presses stay responsive; the step itself is paced here.
@@ -3738,19 +3743,7 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
                 }
                 app.set_session(fresh);
             }
-            if let Some(pref) = load_language(&store).unwrap_or(None) {
-                if localizer.locale() != pref {
-                    localizer = Localizer::resolve(Some(&pref), &[]);
-                }
-            }
-            if let Some(name) = load_theme(&store).unwrap_or(None) {
-                if let Some(theme) = Theme::from_str(&name) {
-                    app.set_theme(theme);
-                }
-            }
-            if let Some(pois) = load_pois(&store).unwrap_or(None) {
-                app.set_pois(pois);
-            }
+            reload_preferences(&store, &mut app, &mut localizer);
         }
         if app.play().is_some() && last_tick.elapsed() >= std::time::Duration::from_millis(120) {
             app.tick();
@@ -4464,11 +4457,7 @@ fn perform_menu_action(
         }
         MenuAction::CycleNotation => {
             app.cycle_notation();
-            let notation = match app.display_prefs().notation {
-                epher_core::Notation::Auto => "auto",
-                epher_core::Notation::Scientific => "scientific",
-                epher_core::Notation::Engineering => "engineering",
-            };
+            let notation = app.display_prefs().notation.setting_name();
             let _ = save_format(store, notation);
         }
         MenuAction::ToggleSeparators => {
