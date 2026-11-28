@@ -119,6 +119,7 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0092 | The repo keeps the latest release and the two before it | 2026-11-23 | accepted |
 | 0093 | On an empty entry, the arrow keys walk the history in the TUI, desktop app, and PWA | 2026-11-24 | accepted |
 | 0094 | Destructive keys are guarded | 2026-11-25 | accepted |
+| 0095 | A finished train deletes every completed Actions run | 2026-11-24 | accepted |
 | 0096 | History is capped, consecutive repeats collapse, and the REPL can clear it | 2026-11-26 | accepted (implemented the same day) |
 | 0097 | A history entry records what was typed and what came back, not a display string | 2026-11-26 | accepted (implemented the same day) |
 
