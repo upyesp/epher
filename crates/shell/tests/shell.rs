@@ -3,7 +3,7 @@
 
 use epher_core::Session;
 use epher_i18n::Localizer;
-use epher_shell::{classify, plain, prepare, run_command, Command, Prepared};
+use epher_shell::{classify, plain, prepare, read_only_warning, run_command, Command, Prepared};
 use epher_store::{DocStore, MemoryStore};
 
 fn en() -> Localizer {
@@ -600,4 +600,42 @@ fn split_statements_respects_strings_and_comments() {
     // Empty and whitespace-only input yields nothing.
     assert!(split_statements("").is_empty());
     assert!(split_statements("   \n  ").is_empty());
+}
+
+/// ADR-0102: the Store reports the typed reason it opened read-only, and
+/// the frontend composes the one warning through its Localizer (ADR-0008,
+/// ADR-0101 class 2). Every shipped locale must carry both messages; the
+/// newer case carries the two schema numbers as arguments.
+#[test]
+fn the_read_only_warning_composes_in_every_locale() {
+    let newer = epher_store::ReadOnly::Newer {
+        store: 2,
+        supported: 1,
+    };
+    for locale in epher_i18n::SUPPORTED_LOCALES {
+        let l = Localizer::resolve(Some(locale), &[]);
+        let message = read_only_warning(newer, &l);
+        assert_ne!(
+            message, "read-only-newer",
+            "{locale} is missing the newer message"
+        );
+        assert!(
+            message.contains('2') && message.contains('1'),
+            "{locale} lost a schema number: {message}"
+        );
+        assert!(
+            !message.contains('\u{2014}'),
+            "{locale} carries an em-dash (ADR-0081): {message}"
+        );
+
+        let unknown = read_only_warning(epher_store::ReadOnly::Unknown, &l);
+        assert_ne!(
+            unknown, "read-only-unknown",
+            "{locale} is missing the unknown message"
+        );
+        assert!(
+            !unknown.contains('\u{2014}'),
+            "{locale} carries an em-dash (ADR-0081): {unknown}"
+        );
+    }
 }

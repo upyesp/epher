@@ -916,7 +916,7 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_epher_mobile_fn_method_store_language(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_epher_mobile_fn_method_store_read_only_warning(`ptr`: Long,uniffi_out_err: Pointer, 
+    external fun uniffi_epher_mobile_fn_method_store_read_only_warning(`ptr`: Long,`localizer`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_epher_mobile_fn_method_store_replay_lines(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1151,7 +1151,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_epher_mobile_checksum_method_store_language() and 0xFFFF) != 35520) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_epher_mobile_checksum_method_store_read_only_warning() and 0xFFFF) != 10304) {
+    if ((lib.uniffi_epher_mobile_checksum_method_store_read_only_warning() and 0xFFFF) != 60626) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_epher_mobile_checksum_method_store_replay_lines() and 0xFFFF) != 37091) {
@@ -2909,10 +2909,12 @@ public interface StoreInterface {
     
     /**
      * The one warning to show when the Store opened read-only, for the
-     * app to display once at launch (ADR-0102). Absent on a writable
+     * app to display once at launch (ADR-0102). The sentence is composed
+     * here from the catalogs (ADR-0008, ADR-0101 class 2), so the app
+     * receives a finished string in its language; absent on a writable
      * Store.
      */
-    fun `readOnlyWarning`(): kotlin.String?
+    fun `readOnlyWarning`(`localizer`: Localizer): kotlin.String?
     
     /**
      * The saved lines to replay at startup, in load order: functions,
@@ -3160,15 +3162,18 @@ open class Store: Disposable, AutoCloseable, StoreInterface
     
     /**
      * The one warning to show when the Store opened read-only, for the
-     * app to display once at launch (ADR-0102). Absent on a writable
+     * app to display once at launch (ADR-0102). The sentence is composed
+     * here from the catalogs (ADR-0008, ADR-0101 class 2), so the app
+     * receives a finished string in its language; absent on a writable
      * Store.
-     */override fun `readOnlyWarning`(): kotlin.String? {
+     */override fun `readOnlyWarning`(`localizer`: Localizer): kotlin.String? {
             return FfiConverterOptionalString.lift(
     callWithHandle {
     uniffiRustCall() { _status ->
     UniffiLib.uniffi_epher_mobile_fn_method_store_read_only_warning(
         it,
-        _status)
+        
+        FfiConverterTypeLocalizer.lower(`localizer`),_status)
 }
     }
     )

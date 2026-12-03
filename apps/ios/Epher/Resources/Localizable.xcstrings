@@ -18872,6 +18872,112 @@
         }
       }
     },
+    "read_only_newer": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البيانات المحفوظة من المخطط %1$@، أحدث من إصدار epher هذا (المخطط %2$@)، لذا فُتحت للقراءة فقط ولن يُحفظ أي شيء؛ ثبّت إصدار epher أحدث لحفظ التغييرات"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "die gespeicherten Daten haben Schema %1$@, neuer als dieses epher (Schema %2$@), deshalb wurde nur lesend geöffnet und nichts wird gespeichert; installiere ein neueres epher, um Änderungen zu speichern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the saved data is schema %1$@, newer than this epher (schema %2$@), so it opened read-only and nothing will be saved; install a newer epher to save changes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "los datos guardados son del esquema %1$@, más reciente que este epher (esquema %2$@), así que se abrió en solo lectura y no se guardará nada; instala un epher más reciente para guardar cambios"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "les données enregistrées sont au schéma %1$@, plus récent que cet epher (schéma %2$@), elles s'ouvrent donc en lecture seule et rien ne sera enregistré ; installez un epher plus récent pour enregistrer des modifications"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहेजा गया डेटा स्कीमा %1$@ का है, जो इस epher (स्कीमा %2$@) से नया है, इसलिए यह केवल-पढ़ने के लिए खुला और कुछ भी सहेजा नहीं जाएगा; बदलाव सहेजने के लिए नया epher इंस्टॉल करें"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "os dados guardados são do esquema %1$@, mais recente do que este epher (esquema %2$@), por isso abriu em só leitura e nada será guardado; instala um epher mais recente para guardar alterações"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存的数据为架构 %1$@，比此版本的 epher（架构 %2$@）更新，因此以只读方式打开，不会保存任何内容；请安装更新的 epher 以保存更改"
+          }
+        }
+      }
+    },
+    "read_only_unknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر تحديد مخطط البيانات المحفوظة، لذا فُتحت للقراءة فقط ولن يُحفظ أي شيء؛ أصلح المخزن أو ثبّت إصدار epher أحدث للحفظ مجددًا"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "das Schema der gespeicherten Daten ließ sich nicht feststellen, deshalb wurde nur lesend geöffnet und nichts wird gespeichert; repariere den Speicher oder installiere ein neueres epher, um wieder zu speichern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the saved data's schema could not be established, so it opened read-only and nothing will be saved; repair the store or install a newer epher to save again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no se pudo establecer el esquema de los datos guardados, así que se abrió en solo lectura y no se guardará nada; repara el almacén o instala un epher más reciente para volver a guardar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "le schéma des données enregistrées n'a pas pu être établi, elles s'ouvrent donc en lecture seule et rien ne sera enregistré ; réparez le stockage ou installez un epher plus récent pour enregistrer à nouveau"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहेजे गए डेटा का स्कीमा पता नहीं चल सका, इसलिए यह केवल-पढ़ने के लिए खुला और कुछ भी सहेजा नहीं जाएगा; सहेजने के लिए स्टोर ठीक करें या नया epher इंस्टॉल करें"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "não foi possível estabelecer o esquema dos dados guardados, por isso abriu em só leitura e nada será guardado; repara o armazenamento ou instala um epher mais recente para voltar a guardar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确定已保存数据的架构，因此以只读方式打开，不会保存任何内容；请修复存储或安装更新的 epher 以再次保存"
+          }
+        }
+      }
+    },
     "reset_ok": {
       "extractionState": "manual",
       "localizations": {

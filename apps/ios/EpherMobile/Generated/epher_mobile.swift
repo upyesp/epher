@@ -1397,10 +1397,12 @@ public protocol StoreProtocol: AnyObject, Sendable {
     
     /**
      * The one warning to show when the Store opened read-only, for the
-     * app to display once at launch (ADR-0102). Absent on a writable
+     * app to display once at launch (ADR-0102). The sentence is composed
+     * here from the catalogs (ADR-0008, ADR-0101 class 2), so the app
+     * receives a finished string in its language; absent on a writable
      * Store.
      */
-    func readOnlyWarning()  -> String?
+    func readOnlyWarning(localizer: Localizer)  -> String?
     
     /**
      * The saved lines to replay at startup, in load order: functions,
@@ -1602,14 +1604,17 @@ open func language()throws  -> String?  {
     
     /**
      * The one warning to show when the Store opened read-only, for the
-     * app to display once at launch (ADR-0102). Absent on a writable
+     * app to display once at launch (ADR-0102). The sentence is composed
+     * here from the catalogs (ADR-0008, ADR-0101 class 2), so the app
+     * receives a finished string in its language; absent on a writable
      * Store.
      */
-open func readOnlyWarning() -> String?  {
+open func readOnlyWarning(localizer: Localizer) -> String?  {
     return try!  FfiConverterOptionString.lift(try! rustCall() {
         uniffiCallStatus in
     uniffi_epher_mobile_fn_method_store_read_only_warning(
-            self.uniffiCloneHandle(),uniffiCallStatus
+            self.uniffiCloneHandle(),
+        FfiConverterTypeLocalizer_lower(localizer),uniffiCallStatus
     )
 })
 }
@@ -3736,7 +3741,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_epher_mobile_checksum_method_store_language() != 35520) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_epher_mobile_checksum_method_store_read_only_warning() != 10304) {
+    if (uniffi_epher_mobile_checksum_method_store_read_only_warning() != 60626) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_epher_mobile_checksum_method_store_replay_lines() != 37091) {

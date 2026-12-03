@@ -357,6 +357,8 @@
   <string name="poi_root">根</string>
   <string name="prompt">epher&gt;</string>
   <string name="quit_tab_hint">浏览器只能关闭它自己打开的标签页：请自行关闭此标签页或窗口</string>
+  <string name="read_only_newer">已保存的数据为架构 %1$s，比此版本的 epher（架构 %2$s）更新，因此以只读方式打开，不会保存任何内容；请安装更新的 epher 以保存更改</string>
+  <string name="read_only_unknown">无法确定已保存数据的架构，因此以只读方式打开，不会保存任何内容；请修复存储或安装更新的 epher 以再次保存</string>
   <string name="reset_ok">会话已重置（定义已清除，历史记录保留）</string>
   <string name="result_pane">结果</string>
   <string name="results_auto">自动</string>

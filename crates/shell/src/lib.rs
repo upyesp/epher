@@ -18,7 +18,7 @@ pub use history::{history_step, HistoryStep};
 use epher_core::Session;
 use epher_i18n::Localizer;
 use epher_store::persist;
-use epher_store::{DocStore, Storage};
+use epher_store::{DocStore, ReadOnly, Storage};
 
 /// A shell command recognized in an input line.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -433,6 +433,25 @@ fn format_table(rows: &[(f64, Option<f64>, Option<f64>)], exact: bool) -> String
     }
     out.pop();
     out
+}
+
+/// The one warning a frontend shows when the Store opened read-only
+/// (ADR-0102). The Store reports the typed reason and no prose (ADR-0008):
+/// the sentence lives in the catalogs, so every frontend composes it from
+/// the same key through its own Localizer, and the two schema numbers are
+/// the only variables.
+pub fn read_only_warning(reason: ReadOnly, localizer: &Localizer) -> String {
+    match reason {
+        ReadOnly::Newer { store, supported } => {
+            let store = store.to_string();
+            let supported = supported.to_string();
+            localizer.lookup_args(
+                "read-only-newer",
+                &[("store", &store), ("supported", &supported)],
+            )
+        }
+        ReadOnly::Unknown => localizer.lookup("read-only-unknown"),
+    }
 }
 
 /// The localized success message for a prepared command.

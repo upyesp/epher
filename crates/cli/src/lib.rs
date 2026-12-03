@@ -108,10 +108,18 @@ fn open_store_with_session_at(
     // The schema door (ADR-0102): every native frontend, one-shots, the
     // REPL and the piped reader alike, opens here before any write.
     let store = DocStore::new(FsStore::open(dir));
-    // A Store newer than this build is readable and never written over;
-    // one warning here, not one per refused save.
-    if let Some(warning) = store.storage().read_only_warning() {
-        eprintln!("warning: {warning}");
+    // The Localizer comes before the Store's warning: the Store reports
+    // the typed reason only (ADR-0102), and the sentence is composed from
+    // the catalogs in the user's language (ADR-0008). One warning here,
+    // not one per refused save.
+    let preference = load_language(&store).unwrap_or(None);
+    let detected: Vec<String> = sys_locale::get_locales().collect();
+    let localizer = Localizer::resolve(preference.as_deref(), &detected);
+    if let Some(reason) = store.storage().read_only() {
+        eprintln!(
+            "warning: {}",
+            plain(epher_shell::read_only_warning(reason, &localizer))
+        );
     }
     let session = match load_session(&store) {
         Ok(s) => s,
@@ -120,9 +128,6 @@ fn open_store_with_session_at(
             Session::new()
         }
     };
-    let preference = load_language(&store).unwrap_or(None);
-    let detected: Vec<String> = sys_locale::get_locales().collect();
-    let localizer = Localizer::resolve(preference.as_deref(), &detected);
     (store, session, localizer)
 }
 

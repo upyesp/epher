@@ -57,11 +57,18 @@ impl DesktopStore {
         }
     }
 
-    /// The one warning the shell prints when its Store opened read-only
-    /// (ADR-0102): a newer Store still loads and reads, and every save
-    /// refuses with [`epher_store::StoreError::ReadOnly`].
-    pub fn read_only_warning(&self) -> Option<String> {
-        self.store.storage().read_only_warning()
+    /// Why the Store opened read-only, as the typed reason (ADR-0102): a
+    /// newer Store still loads and reads, and every save refuses with
+    /// [`epher_store::StoreError::ReadOnly`]. The shell composes the one
+    /// warning it prints through its Localizer (ADR-0008).
+    pub fn read_only(&self) -> Option<epher_store::ReadOnly> {
+        self.store.storage().read_only()
+    }
+
+    /// The stored language preference, for the Localizer that composes
+    /// the startup warning before the webview has resolved anything.
+    pub fn language_preference(&self) -> Option<String> {
+        persist::load_language(&self.store).unwrap_or(None)
     }
 
     /// The webview reports whether the state it just applied parsed
@@ -443,8 +450,17 @@ fn run_desktop(pending_script: Option<PathBuf>) {
     // warning (ADR-0102) is meant for the terminal that launched the GUI,
     // and the guard swallows startup output by design.
     let store = DesktopStore::with_dir(persist::default_store_dir());
-    if let Some(warning) = store.read_only_warning() {
-        eprintln!("warning: {warning}");
+    // The Store reports the typed reason only (ADR-0102); the sentence is
+    // composed through the catalogs, in the user's language (ADR-0008),
+    // using the same negotiation the CLI and TUI run.
+    let preference = store.language_preference();
+    let detected: Vec<String> = sys_locale::get_locales().collect();
+    let localizer = epher_i18n::Localizer::resolve(preference.as_deref(), &detected);
+    if let Some(reason) = store.read_only() {
+        eprintln!(
+            "warning: {}",
+            epher_shell::plain(epher_shell::read_only_warning(reason, &localizer))
+        );
     }
     // The driver stack's probing noise: launching the GUI from a terminal
     // on a machine without working 3D acceleration prints a wall of libEGL
@@ -1012,9 +1028,13 @@ mod tests {
         std::fs::write(dir.path().join("version.json"), "2").unwrap();
 
         let desktop = DesktopStore::with_dir(dir.path());
-        assert!(
-            desktop.read_only_warning().is_some(),
-            "one warning for the frontend to print at startup"
+        assert_eq!(
+            desktop.read_only(),
+            Some(epher_store::ReadOnly::Newer {
+                store: 2,
+                supported: 1,
+            }),
+            "the typed reason the shell composes its one warning from"
         );
         desktop.set_webview_confirmed(true);
         let state = desktop.init().unwrap();

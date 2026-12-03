@@ -357,6 +357,8 @@
   <string name="poi_root">मूल</string>
   <string name="prompt">epher&gt;</string>
   <string name="quit_tab_hint">ब्राउज़र केवल अपने खोले हुए टैब बंद करते हैं: इस टैब या विंडो को स्वयं बंद करें</string>
+  <string name="read_only_newer">सहेजा गया डेटा स्कीमा %1$s का है, जो इस epher (स्कीमा %2$s) से नया है, इसलिए यह केवल-पढ़ने के लिए खुला और कुछ भी सहेजा नहीं जाएगा; बदलाव सहेजने के लिए नया epher इंस्टॉल करें</string>
+  <string name="read_only_unknown">सहेजे गए डेटा का स्कीमा पता नहीं चल सका, इसलिए यह केवल-पढ़ने के लिए खुला और कुछ भी सहेजा नहीं जाएगा; सहेजने के लिए स्टोर ठीक करें या नया epher इंस्टॉल करें</string>
   <string name="reset_ok">सत्र रीसेट किया गया (परिभाषाएँ भूल गए, इतिहास सुरक्षित)</string>
   <string name="result_pane">परिणाम</string>
   <string name="results_auto">स्वचालित</string>
