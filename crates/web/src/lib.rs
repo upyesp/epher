@@ -429,563 +429,29 @@ enum KeyAction {
     Backspace,
 }
 
-/// The FTL key of a key's meaning (ADR-0039): `key-hint-*`. Empty for
-/// the self-evident digit keys, whose labels speak for themselves.
-struct KeyDef {
-    label: &'static str,
-    act: KeyAction,
-    cls: &'static str,
-    hint: &'static str,
-}
-
-struct TabDef {
-    id: &'static str,
-    label: &'static str,
-    i18n: &'static str,
-    keys: &'static [KeyDef],
-}
-
-const fn key(label: &'static str, act: KeyAction, cls: &'static str, hint: &'static str) -> KeyDef {
-    KeyDef {
-        label,
-        act,
-        cls,
-        hint,
+/// The web's spelling of a key's press: the UI model says what a key
+/// does, the callback below does it to the textarea.
+fn key_action(insert: epher_ui::Insert) -> KeyAction {
+    match insert {
+        epher_ui::Insert::Text(text) => KeyAction::Text(text),
+        epher_ui::Insert::Call(name) => KeyAction::Call(name),
+        epher_ui::Insert::Submit => KeyAction::Submit,
+        epher_ui::Insert::Clear => KeyAction::Clear,
+        epher_ui::Insert::Backspace => KeyAction::Backspace,
     }
 }
 
-/// Every function, constant, and command the language supports, grouped
-/// like a scientific calculator's key banks (ADR-0016). Labels are the
-/// language tokens themselves (ADR-0007; the language is never
-/// localized); `÷`/`×`/`−` show the operator glyphs but insert the ASCII
-/// tokens the language spells them with.
-static TABS: &[TabDef] = &[
-    TabDef {
-        id: "digits",
-        label: "123",
-        i18n: "keypad-tab-digits",
-        keys: &[
-            key("C", KeyAction::Clear, "act", "key-hint-clear"),
-            key("⌫", KeyAction::Backspace, "act", "key-hint-backspace"),
-            key("(", KeyAction::Text("("), "op", "key-hint-lpar"),
-            key(")", KeyAction::Text(")"), "op", "key-hint-rpar"),
-            key("÷", KeyAction::Text("/"), "op", "key-hint-div"),
-            key("7", KeyAction::Text("7"), "", ""),
-            key("8", KeyAction::Text("8"), "", ""),
-            key("9", KeyAction::Text("9"), "", ""),
-            key("×", KeyAction::Text("*"), "op", "key-hint-mul"),
-            key("−", KeyAction::Text("-"), "op", "key-hint-sub"),
-            key("4", KeyAction::Text("4"), "", ""),
-            key("5", KeyAction::Text("5"), "", ""),
-            key("6", KeyAction::Text("6"), "", ""),
-            key("+", KeyAction::Text("+"), "op", "key-hint-add"),
-            key("^", KeyAction::Text("^"), "op", "key-hint-pow"),
-            key("1", KeyAction::Text("1"), "", ""),
-            key("2", KeyAction::Text("2"), "", ""),
-            key("3", KeyAction::Text("3"), "", ""),
-            key(";", KeyAction::Text(";"), "op", "key-hint-semi"),
-            key(",", KeyAction::Text(","), "op", "key-hint-comma"),
-            key("0", KeyAction::Text("0"), "", ""),
-            key(".", KeyAction::Text("."), "", ""),
-            // The newline key (ADR-0016 amendment): ans lives on the
-            // pigreco tab, and a real newline in the entry is how
-            // multi-line scripts are composed on touch.
-            key("\u{23CE}", KeyAction::Text("\n"), "op", "key-hint-newline"),
-            key("=", KeyAction::Submit, "eq", "key-hint-equals"),
-        ],
-    },
-    TabDef {
-        id: "trig",
-        label: "trig",
-        i18n: "keypad-tab-trig",
-        keys: &[
-            key("sin", KeyAction::Call("sin"), "fn", "key-hint-sin"),
-            key("cos", KeyAction::Call("cos"), "fn", "key-hint-cos"),
-            key("tan", KeyAction::Call("tan"), "fn", "key-hint-tan"),
-            key("asin", KeyAction::Call("asin"), "fn", "key-hint-asin"),
-            key("acos", KeyAction::Call("acos"), "fn", "key-hint-acos"),
-            key("atan", KeyAction::Call("atan"), "fn", "key-hint-atan"),
-            key("sinh", KeyAction::Call("sinh"), "fn", "key-hint-sinh"),
-            key("cosh", KeyAction::Call("cosh"), "fn", "key-hint-cosh"),
-            key("tanh", KeyAction::Call("tanh"), "fn", "key-hint-tanh"),
-            key("asinh", KeyAction::Call("asinh"), "fn", "key-hint-asinh"),
-            key("acosh", KeyAction::Call("acosh"), "fn", "key-hint-acosh"),
-            key("atanh", KeyAction::Call("atanh"), "fn", "key-hint-atanh"),
-            key("deg", KeyAction::Call("deg"), "fn", "key-hint-deg"),
-            key("rad", KeyAction::Call("rad"), "fn", "key-hint-rad"),
-            key("atan2", KeyAction::Call("atan2"), "fn", "key-hint-atan2"),
-        ],
-    },
-    TabDef {
-        id: "func",
-        label: "ƒ",
-        i18n: "keypad-tab-func",
-        keys: &[
-            key("ln", KeyAction::Call("ln"), "fn", "key-hint-ln"),
-            key("log", KeyAction::Call("log"), "fn", "key-hint-log"),
-            key("log2", KeyAction::Call("log2"), "fn", "key-hint-log2"),
-            key("logb", KeyAction::Call("logb"), "fn", "key-hint-logb"),
-            key("exp", KeyAction::Call("exp"), "fn", "key-hint-exp"),
-            key("sqrt", KeyAction::Call("sqrt"), "fn", "key-hint-sqrt"),
-            key("cbrt", KeyAction::Call("cbrt"), "fn", "key-hint-cbrt"),
-            key("root", KeyAction::Call("root"), "fn", "key-hint-root"),
-            key("hypot", KeyAction::Call("hypot"), "fn", "key-hint-hypot"),
-            key("abs", KeyAction::Call("abs"), "fn", "key-hint-abs"),
-            key("floor", KeyAction::Call("floor"), "fn", "key-hint-floor"),
-            key("ceil", KeyAction::Call("ceil"), "fn", "key-hint-ceil"),
-            key("round", KeyAction::Call("round"), "fn", "key-hint-round"),
-            key("trunc", KeyAction::Call("trunc"), "fn", "key-hint-trunc"),
-            key("sign", KeyAction::Call("sign"), "fn", "key-hint-sign"),
-            key("min", KeyAction::Call("min"), "fn", "key-hint-min"),
-            key("max", KeyAction::Call("max"), "fn", "key-hint-max"),
-            // Complex parts and calculus (ADR-0043, ADR-0055 keypad).
-            key("re", KeyAction::Call("re"), "fn", "key-hint-re"),
-            key("im", KeyAction::Call("im"), "fn", "key-hint-im"),
-            key("arg", KeyAction::Call("arg"), "fn", "key-hint-arg"),
-            key("conj", KeyAction::Call("conj"), "fn", "key-hint-conj"),
-            key(
-                "derivative",
-                KeyAction::Call("derivative"),
-                "fn",
-                "key-hint-derivative",
-            ),
-            key(
-                "integral",
-                KeyAction::Call("integral"),
-                "fn",
-                "key-hint-integral",
-            ),
-        ],
-    },
-    TabDef {
-        id: "num",
-        label: "nΣ",
-        i18n: "keypad-tab-num",
-        keys: &[
-            key("gcd", KeyAction::Call("gcd"), "fn", "key-hint-gcd"),
-            key("lcm", KeyAction::Call("lcm"), "fn", "key-hint-lcm"),
-            key("mod", KeyAction::Call("mod"), "fn", "key-hint-mod"),
-            key("fact", KeyAction::Call("fact"), "fn", "key-hint-fact"),
-            key("ncr", KeyAction::Call("ncr"), "fn", "key-hint-ncr"),
-            key("npr", KeyAction::Call("npr"), "fn", "key-hint-npr"),
-            key("sum", KeyAction::Call("sum"), "fn", "key-hint-sum"),
-            key(
-                "product",
-                KeyAction::Call("product"),
-                "fn",
-                "key-hint-product",
-            ),
-            key("mean", KeyAction::Call("mean"), "fn", "key-hint-mean"),
-            key("median", KeyAction::Call("median"), "fn", "key-hint-median"),
-            key(
-                "variance",
-                KeyAction::Call("variance"),
-                "fn",
-                "key-hint-variance",
-            ),
-            key("stdev", KeyAction::Call("stdev"), "fn", "key-hint-stdev"),
-            // The percent key (ADR-0042): the transparent /100 suffix.
-            // It lives here, not on the digits tab: that bank is exactly
-            // full (the = key spans two cells of the five-row grid), so
-            // any addition scrolls the 123 tab (ADR-0042 amendment).
-            key("%", KeyAction::Text("%"), "op", "key-hint-percent"),
-            // The seeded-random keys (ADR-0045, ADR-0055 keypad): the
-            // generator family joins the statistics bank.
-            key(
-                "randint",
-                KeyAction::Call("randint"),
-                "fn",
-                "key-hint-randint",
-            ),
-            key("random", KeyAction::Call("random"), "fn", "key-hint-random"),
-            key(
-                "randseed",
-                KeyAction::Call("randseed"),
-                "fn",
-                "key-hint-randseed",
-            ),
-            key("randn", KeyAction::Call("randn"), "fn", "key-hint-randn"),
-        ],
-    },
-    TabDef {
-        id: "data",
-        label: "data",
-        i18n: "keypad-tab-data",
-        keys: &[
-            // The data-type keys (ADR-0055 keypad): matrices `[[1,2],[3,4]]`,
-            // lists `{1,2,3}`, and strings `"text"` are typed from one bank
-            // (the 123 tab is untouched and holds no brackets).
-            key("[", KeyAction::Text("["), "op", "key-hint-lsqb"),
-            key("]", KeyAction::Text("]"), "op", "key-hint-rsqb"),
-            key("{", KeyAction::Text("{"), "op", "key-hint-lbrace"),
-            key("}", KeyAction::Text("}"), "op", "key-hint-rbrace"),
-            key("\"", KeyAction::Text("\""), "op", "key-hint-quote"),
-            key("det", KeyAction::Call("det"), "fn", "key-hint-det"),
-            key("inv", KeyAction::Call("inv"), "fn", "key-hint-inv"),
-            key(
-                "transpose",
-                KeyAction::Call("transpose"),
-                "fn",
-                "key-hint-transpose",
-            ),
-            key("rref", KeyAction::Call("rref"), "fn", "key-hint-rref"),
-            key("dim", KeyAction::Call("dim"), "fn", "key-hint-dim"),
-            key("str", KeyAction::Call("str"), "fn", "key-hint-str"),
-            key("len", KeyAction::Call("len"), "fn", "key-hint-len"),
-            // The string library (ADR-0064), beside the string types.
-            key("upper", KeyAction::Call("upper"), "fn", "key-hint-upper"),
-            key("lower", KeyAction::Call("lower"), "fn", "key-hint-lower"),
-            key("trim", KeyAction::Call("trim"), "fn", "key-hint-trim"),
-            key("substr", KeyAction::Call("substr"), "fn", "key-hint-substr"),
-            key("split", KeyAction::Call("split"), "fn", "key-hint-split"),
-            key("join", KeyAction::Call("join"), "fn", "key-hint-join"),
-            key("find", KeyAction::Call("find"), "fn", "key-hint-find"),
-            key(
-                "replace",
-                KeyAction::Call("replace"),
-                "fn",
-                "key-hint-replace",
-            ),
-            key("fixed", KeyAction::Call("fixed"), "fn", "key-hint-fixed"),
-        ],
-    },
-    TabDef {
-        id: "dist",
-        label: "dist",
-        i18n: "keypad-tab-dist",
-        keys: &[
-            // The stats-class keys (ADR-0054, ADR-0055 keypad): fits,
-            // tests, and the distribution family in one bank.
-            key("linreg", KeyAction::Call("linreg"), "fn", "key-hint-linreg"),
-            key(
-                "quadreg",
-                KeyAction::Call("quadreg"),
-                "fn",
-                "key-hint-quadreg",
-            ),
-            key("expreg", KeyAction::Call("expreg"), "fn", "key-hint-expreg"),
-            key("powreg", KeyAction::Call("powreg"), "fn", "key-hint-powreg"),
-            key("logreg", KeyAction::Call("logreg"), "fn", "key-hint-logreg"),
-            key("anova", KeyAction::Call("anova"), "fn", "key-hint-anova"),
-            key(
-                "ttestpaired",
-                KeyAction::Call("ttestpaired"),
-                "fn",
-                "key-hint-ttestpaired",
-            ),
-            key(
-                "normcdf",
-                KeyAction::Call("normcdf"),
-                "fn",
-                "key-hint-normcdf",
-            ),
-            key(
-                "normpdf",
-                KeyAction::Call("normpdf"),
-                "fn",
-                "key-hint-normpdf",
-            ),
-            key(
-                "invnorm",
-                KeyAction::Call("invnorm"),
-                "fn",
-                "key-hint-invnorm",
-            ),
-            key("tcdf", KeyAction::Call("tcdf"), "fn", "key-hint-tcdf"),
-            key("tpdf", KeyAction::Call("tpdf"), "fn", "key-hint-tpdf"),
-            key("invt", KeyAction::Call("invt"), "fn", "key-hint-invt"),
-            key("ttest", KeyAction::Call("ttest"), "fn", "key-hint-ttest"),
-            key(
-                "tinterval",
-                KeyAction::Call("tinterval"),
-                "fn",
-                "key-hint-tinterval",
-            ),
-            key("ztest", KeyAction::Call("ztest"), "fn", "key-hint-ztest"),
-            key(
-                "zinterval",
-                KeyAction::Call("zinterval"),
-                "fn",
-                "key-hint-zinterval",
-            ),
-            key(
-                "binomcdf",
-                KeyAction::Call("binomcdf"),
-                "fn",
-                "key-hint-binomcdf",
-            ),
-            key(
-                "binompdf",
-                KeyAction::Call("binompdf"),
-                "fn",
-                "key-hint-binompdf",
-            ),
-            key(
-                "poissoncdf",
-                KeyAction::Call("poissoncdf"),
-                "fn",
-                "key-hint-poissoncdf",
-            ),
-            key(
-                "poissonpdf",
-                KeyAction::Call("poissonpdf"),
-                "fn",
-                "key-hint-poissonpdf",
-            ),
-            key(
-                "chi2cdf",
-                KeyAction::Call("chi2cdf"),
-                "fn",
-                "key-hint-chi2cdf",
-            ),
-            key(
-                "chi2pdf",
-                KeyAction::Call("chi2pdf"),
-                "fn",
-                "key-hint-chi2pdf",
-            ),
-            key(
-                "invchi2",
-                KeyAction::Call("invchi2"),
-                "fn",
-                "key-hint-invchi2",
-            ),
-        ],
-    },
-    TabDef {
-        id: "fin",
-        label: "$",
-        i18n: "keypad-tab-fin",
-        keys: &[
-            // The finance keys (ADR-0050, ADR-0055 keypad).
-            key("tvm_n", KeyAction::Call("tvm_n"), "fn", "key-hint-tvm_n"),
-            key("tvm_i", KeyAction::Call("tvm_i"), "fn", "key-hint-tvm_i"),
-            key("tvm_pv", KeyAction::Call("tvm_pv"), "fn", "key-hint-tvm_pv"),
-            key(
-                "tvm_pmt",
-                KeyAction::Call("tvm_pmt"),
-                "fn",
-                "key-hint-tvm_pmt",
-            ),
-            key("tvm_fv", KeyAction::Call("tvm_fv"), "fn", "key-hint-tvm_fv"),
-            key("npv", KeyAction::Call("npv"), "fn", "key-hint-npv"),
-            key("irr", KeyAction::Call("irr"), "fn", "key-hint-irr"),
-            key("amort", KeyAction::Call("amort"), "fn", "key-hint-amort"),
-            key(
-                "compound_interest",
-                KeyAction::Call("compound_interest"),
-                "fn",
-                "key-hint-compound_interest",
-            ),
-            key(
-                "simple_interest",
-                KeyAction::Call("simple_interest"),
-                "fn",
-                "key-hint-simple_interest",
-            ),
-        ],
-    },
-    TabDef {
-        id: "conv",
-        label: "0x",
-        i18n: "keypad-tab-conv",
-        keys: &[
-            key("frac", KeyAction::Call("frac"), "fn", "key-hint-frac"),
-            key("dec", KeyAction::Call("dec"), "fn", "key-hint-dec"),
-            key("big", KeyAction::Call("big"), "fn", "key-hint-big"),
-            key("bin", KeyAction::Call("bin"), "fn", "key-hint-bin"),
-            key("oct", KeyAction::Call("oct"), "fn", "key-hint-oct"),
-            key("hex", KeyAction::Call("hex"), "fn", "key-hint-hex"),
-            key("!", KeyAction::Text("!"), "fn", "key-hint-fact"),
-        ],
-    },
-    TabDef {
-        id: "const",
-        label: "π∇",
-        i18n: "keypad-tab-const",
-        keys: &[
-            key("pi", KeyAction::Text("pi"), "fn", "key-hint-pi"),
-            key("e", KeyAction::Text("e"), "fn", "key-hint-e"),
-            key("tau", KeyAction::Text("tau"), "fn", "key-hint-tau"),
-            key("phi", KeyAction::Text("phi"), "fn", "key-hint-phi"),
-            key("x", KeyAction::Text("x"), "fn", "key-hint-x"),
-            key("t", KeyAction::Text("t"), "fn", "key-hint-t"),
-            key("ans", KeyAction::Text("ans"), "fn", "key-hint-ans"),
-            key("graph", KeyAction::Text("graph "), "fn", "key-hint-graph"),
-            key(
-                "graph3d",
-                KeyAction::Text("graph3d "),
-                "fn",
-                "key-hint-graph3d",
-            ),
-            key(
-                "solar3d",
-                KeyAction::Text("solar3d "),
-                "fn",
-                "key-hint-solar3d",
-            ),
-            key("table", KeyAction::Text("table "), "fn", "key-hint-table"),
-        ],
-    },
-    TabDef {
-        id: "astro",
-        label: "☉",
-        i18n: "keypad-tab-astro",
-        keys: &[
-            // time (ADR-0037)
-            key("jd", KeyAction::Call("jd"), "fn", "key-hint-jd"),
-            key("mjd", KeyAction::Call("mjd"), "fn", "key-hint-mjd"),
-            key("date", KeyAction::Call("date"), "fn", "key-hint-date"),
-            key("time", KeyAction::Call("time"), "fn", "key-hint-time"),
-            key("iso", KeyAction::Call("iso"), "fn", "key-hint-iso"),
-            key("now", KeyAction::Call("now"), "fn", "key-hint-now"),
-            key(
-                "delta_t",
-                KeyAction::Call("delta_t"),
-                "fn",
-                "key-hint-delta_t",
-            ),
-            key("lst", KeyAction::Call("lst"), "fn", "key-hint-lst"),
-            // angles
-            key(
-                "hms2deg",
-                KeyAction::Call("hms2deg"),
-                "fn",
-                "key-hint-hms2deg",
-            ),
-            key(
-                "dms2deg",
-                KeyAction::Call("dms2deg"),
-                "fn",
-                "key-hint-dms2deg",
-            ),
-            key(
-                "deg2hms",
-                KeyAction::Call("deg2hms"),
-                "fn",
-                "key-hint-deg2hms",
-            ),
-            key(
-                "deg2dms",
-                KeyAction::Call("deg2dms"),
-                "fn",
-                "key-hint-deg2dms",
-            ),
-            key("kepler", KeyAction::Call("kepler"), "fn", "key-hint-kepler"),
-            // positions
-            key("ra", KeyAction::Call("ra"), "fn", "key-hint-ra"),
-            key("decl", KeyAction::Call("decl"), "fn", "key-hint-decl"),
-            key("dist", KeyAction::Call("dist"), "fn", "key-hint-dist"),
-            key("alt", KeyAction::Call("alt"), "fn", "key-hint-alt"),
-            key("az", KeyAction::Call("az"), "fn", "key-hint-az"),
-            // events and brightness
-            key("rise", KeyAction::Call("rise"), "fn", "key-hint-rise"),
-            key("set", KeyAction::Call("set"), "fn", "key-hint-set"),
-            key(
-                "transit",
-                KeyAction::Call("transit"),
-                "fn",
-                "key-hint-transit",
-            ),
-            key("mag", KeyAction::Call("mag"), "fn", "key-hint-mag"),
-            key("phase", KeyAction::Call("phase"), "fn", "key-hint-phase"),
-            key("illum", KeyAction::Call("illum"), "fn", "key-hint-illum"),
-            key("diam", KeyAction::Call("diam"), "fn", "key-hint-diam"),
-            key(
-                "airmass",
-                KeyAction::Call("airmass"),
-                "fn",
-                "key-hint-airmass",
-            ),
-            key("dawes", KeyAction::Call("dawes"), "fn", "key-hint-dawes"),
-            key(
-                "dist_mod",
-                KeyAction::Call("dist_mod"),
-                "fn",
-                "key-hint-dist_mod",
-            ),
-            // flux and seasons
-            key("mag2jy", KeyAction::Call("mag2jy"), "fn", "key-hint-mag2jy"),
-            key("jy2mag", KeyAction::Call("jy2mag"), "fn", "key-hint-jy2mag"),
-            key(
-                "march_equinox",
-                KeyAction::Call("march_equinox"),
-                "fn",
-                "key-hint-march_equinox",
-            ),
-            key(
-                "june_solstice",
-                KeyAction::Call("june_solstice"),
-                "fn",
-                "key-hint-june_solstice",
-            ),
-            key(
-                "september_equinox",
-                KeyAction::Call("september_equinox"),
-                "fn",
-                "key-hint-september_equinox",
-            ),
-            key(
-                "december_solstice",
-                KeyAction::Call("december_solstice"),
-                "fn",
-                "key-hint-december_solstice",
-            ),
-            // constants
-            key("au", KeyAction::Text("au"), "fn", "key-hint-au"),
-            key("pc", KeyAction::Text("pc"), "fn", "key-hint-pc"),
-            key("ly", KeyAction::Text("ly"), "fn", "key-hint-ly"),
-            key("c", KeyAction::Text("c"), "fn", "key-hint-c"),
-            key("g", KeyAction::Text("g"), "fn", "key-hint-g"),
-            key("h", KeyAction::Text("h"), "fn", "key-hint-h"),
-            key("h_bar", KeyAction::Text("h_bar"), "fn", "key-hint-h_bar"),
-            key("k_b", KeyAction::Text("k_b"), "fn", "key-hint-k_b"),
-            key(
-                "sigma_sb",
-                KeyAction::Text("sigma_sb"),
-                "fn",
-                "key-hint-sigma_sb",
-            ),
-            key("m_sun", KeyAction::Text("m_sun"), "fn", "key-hint-m_sun"),
-            key("r_sun", KeyAction::Text("r_sun"), "fn", "key-hint-r_sun"),
-            key("l_sun", KeyAction::Text("l_sun"), "fn", "key-hint-l_sun"),
-            key(
-                "m_earth",
-                KeyAction::Text("m_earth"),
-                "fn",
-                "key-hint-m_earth",
-            ),
-            key(
-                "r_earth",
-                KeyAction::Text("r_earth"),
-                "fn",
-                "key-hint-r_earth",
-            ),
-            // unit suffixes (the leading space is part of the literal)
-            key("AU", KeyAction::Text(" AU"), "fn", "key-hint-u-au"),
-            key("pc", KeyAction::Text(" pc"), "fn", "key-hint-u-pc"),
-            key("ly", KeyAction::Text(" ly"), "fn", "key-hint-u-ly"),
-            key("deg", KeyAction::Text(" deg"), "fn", "key-hint-u-deg"),
-            key(
-                "arcmin",
-                KeyAction::Text(" arcmin"),
-                "fn",
-                "key-hint-u-arcmin",
-            ),
-            key(
-                "arcsec",
-                KeyAction::Text(" arcsec"),
-                "fn",
-                "key-hint-u-arcsec",
-            ),
-            key("min", KeyAction::Text(" min"), "fn", "key-hint-u-min"),
-            key("hr", KeyAction::Text(" hr"), "fn", "key-hint-u-hr"),
-            key("d", KeyAction::Text(" d"), "fn", "key-hint-u-d"),
-            key("yr", KeyAction::Text(" yr"), "fn", "key-hint-u-yr"),
-            key("Jy", KeyAction::Text(" Jy"), "fn", "key-hint-u-jy"),
-        ],
-    },
-];
+/// The web's button class for a key's role (ADR-0016's five groups);
+/// the model carries the role, not the CSS.
+fn key_class(kind: epher_ui::KeyKind) -> &'static str {
+    match kind {
+        epher_ui::KeyKind::Digit => "",
+        epher_ui::KeyKind::Operator => "op",
+        epher_ui::KeyKind::Function => "fn",
+        epher_ui::KeyKind::Action => "act",
+        epher_ui::KeyKind::Equals => "eq",
+    }
+}
 
 /// The name of a language in itself; the menu lists languages the way
 /// their speakers write them, independent of the UI language.
@@ -1438,7 +904,7 @@ fn download_icon() -> yew::Html {
 /// same line with `;` between them, never splitting one answer - while
 /// messages and single outputs (which never contain the character)
 /// render exactly as one item.
-const ANSWER_SEP: char = '\u{1f}';
+const ANSWER_SEP: char = epher_ui::ANSWER_SEPARATOR;
 
 /// The result pane's presentation contract (ADR-0078). The pane
 /// receives the transcript verbatim and re-renders it: setup echoes
@@ -1954,35 +1420,28 @@ fn announce_answer_in_shell() {
     .forget();
 }
 
-/// True when the answer line keeps a result (ADR-0056): exactly one
-/// answer, no line breaks, and short enough to read without scrolling.
-/// Anything longer - a pasted script's transcript, a table, a long
-/// number - renders in the result pane instead, one answer per line.
+/// The answer line's routing question (ADR-0056) on the layout this
+/// window has: the UI model's rule (ADR-0100) with the mobile breakpoint
+/// answered here, where the window is readable.
 pub fn answer_fits(text: &str) -> bool {
     answer_fits_at(text, mobile_layout())
 }
 
 /// The routing rule with the layout question abstracted, so tests can
-/// run without a window: `narrow` is the mobile-layout answer.
+/// run without a window: `narrow` is the mobile-layout answer. The rule
+/// itself lives in the UI model (ADR-0056, ADR-0100), where every
+/// frontend reads it.
 pub fn answer_fits_at(text: &str, narrow: bool) -> bool {
-    if text.is_empty() || text.contains(ANSWER_SEP) || text.contains('\n') {
-        return false;
-    }
-    // Conservative caps keep the answer on one calm line: about 44
-    // monospace characters fit a desktop answer line without
-    // scrolling, about 24 fit a phone's. A borderline answer moving to
-    // the result pane is a smaller fault than one the answer line
-    // clips (ADR-0035's everything-visible contract).
-    let cap = if narrow { 24 } else { 44 };
-    text.chars().count() <= cap
+    epher_ui::answer_fits_at(text, narrow)
 }
 
 /// The export palette for the app's theme name (ADR-0057): an exported
 /// plot wears the same colors the pane wears.
 fn export_palette(theme: &str) -> graph::SvgPalette {
-    match theme {
-        "light" => graph::SvgPalette::Light,
-        "night" => graph::SvgPalette::Night,
+    match epher_ui::Theme::from_str(theme) {
+        Some(epher_ui::Theme::Light) => graph::SvgPalette::Light,
+        Some(epher_ui::Theme::Night) => graph::SvgPalette::Night,
+        // Dark, and System while the web has no OS-appearance signal.
         _ => graph::SvgPalette::Dark,
     }
 }
@@ -8119,7 +7578,7 @@ fn epher_app() -> Html {
                         // ARIA tabs pattern).
                         <div class="keypad-top">
                             <div class="keypad-tabs" role="tablist" aria-label={localizer.lookup("keypad")}>
-                                { for TABS.iter().map(|t| {
+                                { for epher_ui::keypad_banks().iter().map(|t| {
                                     let on_tab = {
                                         let key_tab = key_tab.clone();
                                         let id = t.id;
@@ -8174,28 +7633,31 @@ fn epher_app() -> Html {
                             key={(*key_tab).clone()}
                             aria-labelledby={format!("keypad-tab-{}", (*key_tab).as_str())}
                         >
-                            { for TABS.iter()
+                            { for epher_ui::keypad_banks().iter()
                                 .find(|t| t.id == *key_tab)
-                                .map(|t| t.keys.iter().map(|k| {
+                                .map(|t| t.keys.iter().flat_map(|r| r.iter()).map(|k| {
                                     let on_key = {
                                         let on_keypad = on_keypad.clone();
-                                        let act = k.act;
+                                        let act = key_action(k.insert);
                                         Callback::from(move |_| on_keypad.emit(act))
                                     };
                                     // The hint text joins the aria-label, so
                                     // screen readers hear "jd: Julian Day of
                                     // a moment" when the key takes focus;
                                     // the caption span is aria-hidden (the
-                                    // label already says it).
-                                    let hint = if k.hint.is_empty() {
-                                        String::new()
-                                    } else {
-                                        localizer.lookup(k.hint)
+                                    // label already says it). The web paints
+                                    // the plain token; the model's marker on
+                                    // the unit-suffix keys waits for the
+                                    // parity pass (ADR-0099).
+                                    let hint = match k.hint {
+                                        Some(key) => localizer.lookup(key),
+                                        None => String::new(),
                                     };
+                                    let label = k.plain_label();
                                     let aria = if hint.is_empty() {
-                                        k.label.to_string()
+                                        label.to_string()
                                     } else {
-                                        format!("{}: {}", k.label, hint)
+                                        format!("{}: {}", label, hint)
                                     };
                                     // The bar callbacks are explicit per event:
                                     // hover is a MouseEvent, focus a
@@ -8203,7 +7665,7 @@ fn epher_app() -> Html {
                                     let bar_hover = {
                                         let key_hint_bar = key_hint_bar.clone();
                                         let hint = hint.clone();
-                                        let label = k.label.to_string();
+                                        let label = label.to_string();
                                         Callback::from(move |_: web_sys::MouseEvent| {
                                             if !hint.is_empty() {
                                                 key_hint_bar.set(format!("{}: {}", label, hint));
@@ -8213,7 +7675,7 @@ fn epher_app() -> Html {
                                     let bar_focus = {
                                         let key_hint_bar = key_hint_bar.clone();
                                         let hint = hint.clone();
-                                        let label = k.label.to_string();
+                                        let label = label.to_string();
                                         Callback::from(move |_: web_sys::FocusEvent| {
                                             if !hint.is_empty() {
                                                 key_hint_bar.set(format!("{}: {}", label, hint));
@@ -8235,10 +7697,9 @@ fn epher_app() -> Html {
                                     let class = format!(
                                         "keypad-btn{}{}",
                                         if *show_key_hints { " show-hint" } else { "" },
-                                        if k.cls.is_empty() {
-                                            String::new()
-                                        } else {
-                                            format!(" {}", k.cls)
+                                        match key_class(k.kind) {
+                                            "" => String::new(),
+                                            class => format!(" {class}"),
                                         }
                                     );
                                     html! {
@@ -8253,7 +7714,7 @@ fn epher_app() -> Html {
                                             onmouseleave={bar_leave}
                                             onblur={bar_blur}
                                         >
-                                            { k.label }
+                                            { label }
                                             if *show_key_hints && !hint.is_empty() {
                                                 <span class="keypad-hint" aria-hidden="true">{ hint }</span>
                                             }
@@ -9335,7 +8796,7 @@ pub fn start() {
 
 #[cfg(test)]
 mod tests {
-    use super::{answer_clip, answer_clip_html, keypad_snap, slider_span, table_cells, TABS};
+    use super::{answer_clip, answer_clip_html, keypad_snap, slider_span, table_cells};
 
     /// The table grammar (ADR-0014 amendment): a table block is rows of
     /// single-token cells separated by two-or-more-space runs; a
@@ -9431,10 +8892,12 @@ mod tests {
     /// owner's explicit approval; this test holds the line.
     #[test]
     fn the_digits_tab_is_frozen_and_full() {
-        let digits = &TABS[0];
+        let digits = &epher_ui::keypad_banks()[0];
         assert_eq!(digits.id, "digits");
-        assert_eq!(digits.keys.len(), 24);
-        assert_eq!(digits.keys[23].label, "=");
+        let keys: Vec<&epher_ui::KeypadKey> =
+            digits.keys.iter().flat_map(|r| r.iter()).collect();
+        assert_eq!(keys.len(), 24);
+        assert_eq!(keys[23].label, "=");
     }
 
     /// Every tab except astronomy must fit the fixed five-row keypad
@@ -9443,11 +8906,12 @@ mod tests {
     /// the one tab allowed to, everything else must fit like 123 does.
     #[test]
     fn every_tab_fits_the_five_row_grid() {
-        for tab in TABS {
+        for tab in epher_ui::keypad_banks() {
             let spans: usize = tab
                 .keys
                 .iter()
-                .map(|k| if k.cls == "eq" { 2 } else { 1 })
+                .flat_map(|r| r.iter())
+                .map(|k| usize::from(k.span))
                 .sum();
             if tab.id == "astro" {
                 continue; // ADR-0039: the astronomy bank scrolls by design
@@ -9488,17 +8952,16 @@ mod tests {
     fn keypad_hints_resolve_in_every_locale() {
         for locale in epher_i18n::SUPPORTED_LOCALES {
             let l = epher_i18n::Localizer::resolve(Some(locale), &[]);
-            for tab in TABS {
-                for k in tab.keys {
-                    if k.hint.is_empty() {
+            for tab in epher_ui::keypad_banks() {
+                for k in tab.keys.iter().flat_map(|r| r.iter()) {
+                    match k.hint {
                         // only the self-evident digits are bare
-                        assert!(
+                        None => assert!(
                             k.label.chars().all(|c| c.is_ascii_digit()) || k.label == ".",
                             "key {} needs a hint",
                             k.label
-                        );
-                    } else {
-                        assert_ne!(l.lookup(k.hint), k.hint, "hint {} missing", k.hint);
+                        ),
+                        Some(hint) => assert_ne!(l.lookup(hint), hint, "hint {hint} missing"),
                     }
                 }
             }
@@ -9513,26 +8976,25 @@ mod tests {
     /// inserts a dead token.
     #[test]
     fn keypad_keys_match_the_core_catalog() {
-        use crate::KeyAction;
         let functions: std::collections::HashSet<&str> = epher_core::catalog()
             .iter()
             .chain(epher_core::supplementary_catalog().iter())
             .filter(|e| e.kind == epher_core::CatalogKind::Function)
             .map(|e| e.name)
             .collect();
-        for tab in TABS {
-            for k in tab.keys {
-                match k.act {
-                    KeyAction::Text(t) => {
+        for tab in epher_ui::keypad_banks() {
+            for k in tab.keys.iter().flat_map(|r| r.iter()) {
+                match k.insert {
+                    epher_ui::Insert::Text(t) => {
                         assert!(
                             !functions.contains(t),
                             "tab {}: key {} inserts the bare function {t}; it \
-                             must be KeyAction::Call so the entry parses as a call",
+                             must be Insert::Call so the entry parses as a call",
                             tab.id,
                             k.label
                         );
                     }
-                    KeyAction::Call(name) => {
+                    epher_ui::Insert::Call(name) => {
                         assert!(
                             functions.contains(name),
                             "tab {}: key {} calls {name}, which the catalog \

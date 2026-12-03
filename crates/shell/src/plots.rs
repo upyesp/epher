@@ -16,10 +16,10 @@ use epher_core::graph::{
 };
 use epher_core::graph_svg::{
     data_svg, graph3d_curve_svg, graph3d_svg, graph_svg, solar3d_svg, Poi, DEFAULT_STROKE_WIDTH,
-    THREE_D_DEFAULT_WIDTH,
 };
 use epher_core::Env;
 use epher_i18n::Localizer;
+use epher_ui::THREE_D_DEFAULT_WIDTH;
 
 /// What a `graph`/`graph3d` line did, with the message to print. `error`
 /// marks diagnostics (stderr, not data, ADR-0013).

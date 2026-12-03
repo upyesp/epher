@@ -20,6 +20,7 @@ use epher_store::persist::{
     save_theme,
 };
 use epher_store::{DocStore, FsStore};
+use epher_ui::Insert;
 use unicode_width::UnicodeWidthStr;
 
 /// The TUI's color theme (ADR-0017): dark is the terminal's natural
@@ -329,595 +330,29 @@ pub struct Areas {
     pub examples: bool,
 }
 
-/// The TUI keypad (ADR-0016): the web keypad's banks, one panel. Every
-/// bank mirrors its web tab (the 2026-09-06 amendment withdrew the
-/// condensed exemption), and like the web grid — five rows tall with an
-/// overflow scrollbar — a bank taller than the panel's five key rows
-/// scrolls instead of hiding its lower rows (display, insert-at-end).
-/// The digits bank is a mirror of the
-/// web keypad's `123` tab, same keys, same 5×5 arrangement, and its
-/// three action keys (C, ⌫, =) are spelled by an empty insert string;
-/// [`App::keypad_insert`] performs them (the "=" submit runs through
-/// the entry's submit path in the caller, which owns the store).
-/// The keypad's banks (ADR-0016): every function, constant, and command
-/// the language supports, mirroring the web keypad's tabs in the same
-/// order (digits first, like the web). Labels are the language tokens
-/// themselves (ADR-0007; the language is never localized). Rows may be
-/// ragged; the widest row fixes the grid width.
-const BANKS: &[(&str, &[&[(&str, &str)]])] = &[
-    (
-        "123",
-        &[
-            &[("C", ""), ("⌫", ""), ("(", "("), (")", ")"), ("÷", "/")],
-            &[("7", "7"), ("8", "8"), ("9", "9"), ("×", "*"), ("−", "-")],
-            &[("4", "4"), ("5", "5"), ("6", "6"), ("+", "+"), ("^", "^")],
-            &[("1", "1"), ("2", "2"), ("3", "3"), (";", ";"), (",", ",")],
-            &[("0", "0"), (".", "."), ("⏎", "\n"), ("=", "")],
-        ],
-    ),
-    (
-        "trig",
-        &[
-            &[
-                ("sin", "sin("),
-                ("cos", "cos("),
-                ("tan", "tan("),
-                ("asin", "asin("),
-                ("acos", "acos("),
-            ],
-            &[
-                ("atan", "atan("),
-                ("sinh", "sinh("),
-                ("cosh", "cosh("),
-                ("tanh", "tanh("),
-                ("asinh", "asinh("),
-            ],
-            &[
-                ("acosh", "acosh("),
-                ("atanh", "atanh("),
-                ("deg", "deg("),
-                ("rad", "rad("),
-                ("atan2", "atan2("),
-            ],
-        ],
-    ),
-    (
-        "fn",
-        &[
-            &[
-                ("ln", "ln("),
-                ("log", "log("),
-                ("log2", "log2("),
-                ("logb", "logb("),
-                ("exp", "exp("),
-            ],
-            &[
-                ("sqrt", "sqrt("),
-                ("cbrt", "cbrt("),
-                ("root", "root("),
-                ("hypot", "hypot("),
-                ("abs", "abs("),
-            ],
-            &[
-                ("floor", "floor("),
-                ("ceil", "ceil("),
-                ("round", "round("),
-                ("trunc", "trunc("),
-                ("sign", "sign("),
-            ],
-            &[
-                ("min", "min("),
-                ("max", "max("),
-                ("re", "re("),
-                ("im", "im("),
-                ("arg", "arg("),
-            ],
-            &[
-                ("conj", "conj("),
-                ("derivative", "derivative("),
-                ("integral", "integral("),
-            ],
-        ],
-    ),
-    (
-        "num",
-        &[
-            &[
-                ("gcd", "gcd("),
-                ("lcm", "lcm("),
-                ("mod", "mod("),
-                ("fact", "fact("),
-                ("ncr", "ncr("),
-            ],
-            &[
-                ("npr", "npr("),
-                ("sum", "sum("),
-                ("product", "product("),
-                ("mean", "mean("),
-                ("median", "median("),
-            ],
-            &[
-                ("variance", "variance("),
-                ("stdev", "stdev("),
-                ("%", "%"),
-                ("randint", "randint("),
-                ("random", "random("),
-            ],
-            &[("randseed", "randseed("), ("randn", "randn(")],
-        ],
-    ),
-    (
-        "data",
-        &[
-            &[("[", "["), ("]", "]"), ("{", "{"), ("}", "}"), ("\"", "\"")],
-            &[
-                ("det", "det("),
-                ("inv", "inv("),
-                ("transpose", "transpose("),
-                ("rref", "rref("),
-                ("dim", "dim("),
-            ],
-            &[
-                ("str", "str("),
-                ("len", "len("),
-                ("upper", "upper("),
-                ("lower", "lower("),
-                ("trim", "trim("),
-            ],
-            &[
-                ("substr", "substr("),
-                ("split", "split("),
-                ("join", "join("),
-                ("find", "find("),
-                ("replace", "replace("),
-            ],
-            &[("fixed", "fixed(")],
-        ],
-    ),
-    (
-        "dist",
-        &[
-            &[
-                ("linreg", "linreg("),
-                ("quadreg", "quadreg("),
-                ("expreg", "expreg("),
-                ("powreg", "powreg("),
-                ("logreg", "logreg("),
-            ],
-            &[
-                ("anova", "anova("),
-                ("ttestpaired", "ttestpaired("),
-                ("normcdf", "normcdf("),
-                ("normpdf", "normpdf("),
-                ("invnorm", "invnorm("),
-            ],
-            &[
-                ("tcdf", "tcdf("),
-                ("tpdf", "tpdf("),
-                ("invt", "invt("),
-                ("ttest", "ttest("),
-                ("tinterval", "tinterval("),
-            ],
-            &[
-                ("ztest", "ztest("),
-                ("zinterval", "zinterval("),
-                ("binomcdf", "binomcdf("),
-                ("binompdf", "binompdf("),
-                ("poissoncdf", "poissoncdf("),
-            ],
-            &[
-                ("poissonpdf", "poissonpdf("),
-                ("chi2cdf", "chi2cdf("),
-                ("chi2pdf", "chi2pdf("),
-                ("invchi2", "invchi2("),
-            ],
-        ],
-    ),
-    (
-        "fin",
-        &[
-            &[
-                ("tvm_n", "tvm_n("),
-                ("tvm_i", "tvm_i("),
-                ("tvm_pv", "tvm_pv("),
-                ("tvm_pmt", "tvm_pmt("),
-                ("tvm_fv", "tvm_fv("),
-            ],
-            &[
-                ("npv", "npv("),
-                ("irr", "irr("),
-                ("amort", "amort("),
-                ("compound_interest", "compound_interest("),
-                ("simple_interest", "simple_interest("),
-            ],
-        ],
-    ),
-    (
-        "0x",
-        &[
-            &[
-                ("frac", "frac("),
-                ("dec", "dec("),
-                ("big", "big("),
-                ("bin", "bin("),
-                ("oct", "oct("),
-            ],
-            &[("hex", "hex("), ("!", "!")],
-        ],
-    ),
-    (
-        "var",
-        &[
-            &[
-                ("pi", "pi"),
-                ("e", "e"),
-                ("tau", "tau"),
-                ("phi", "phi"),
-                ("x", "x"),
-            ],
-            &[
-                ("t", "t"),
-                ("ans", "ans"),
-                ("graph", "graph "),
-                ("graph3d", "graph3d "),
-                ("solar3d", "solar3d "),
-            ],
-            &[("table", "table ")],
-        ],
-    ),
-    (
-        "astro",
-        &[
-            &[
-                ("jd", "jd("),
-                ("mjd", "mjd("),
-                ("date", "date("),
-                ("time", "time("),
-                ("iso", "iso("),
-            ],
-            &[
-                ("now", "now("),
-                ("delta_t", "delta_t("),
-                ("lst", "lst("),
-                ("hms2deg", "hms2deg("),
-                ("dms2deg", "dms2deg("),
-            ],
-            &[
-                ("deg2hms", "deg2hms("),
-                ("deg2dms", "deg2dms("),
-                ("kepler", "kepler("),
-                ("ra", "ra("),
-                ("decl", "decl("),
-            ],
-            &[
-                ("dist", "dist("),
-                ("alt", "alt("),
-                ("az", "az("),
-                ("rise", "rise("),
-                ("set", "set("),
-            ],
-            &[
-                ("transit", "transit("),
-                ("mag", "mag("),
-                ("phase", "phase("),
-                ("illum", "illum("),
-                ("diam", "diam("),
-            ],
-            &[
-                ("airmass", "airmass("),
-                ("dawes", "dawes("),
-                ("dist_mod", "dist_mod("),
-                ("mag2jy", "mag2jy("),
-                ("jy2mag", "jy2mag("),
-            ],
-            &[
-                ("march_equinox", "march_equinox("),
-                ("june_solstice", "june_solstice("),
-                ("september_equinox", "september_equinox("),
-                ("december_solstice", "december_solstice("),
-                ("au", "au"),
-            ],
-            &[
-                ("pc", "pc"),
-                ("ly", "ly"),
-                ("c", "c"),
-                ("g", "g"),
-                ("h", "h"),
-            ],
-            &[
-                ("h_bar", "h_bar"),
-                ("k_b", "k_b"),
-                ("sigma_sb", "sigma_sb"),
-                ("m_sun", "m_sun"),
-                ("r_sun", "r_sun"),
-            ],
-            &[
-                ("l_sun", "l_sun"),
-                ("m_earth", "m_earth"),
-                ("r_earth", "r_earth"),
-                ("AU", " AU"),
-                ("pc·", " pc"),
-            ],
-            &[
-                ("ly·", " ly"),
-                ("deg·", " deg"),
-                ("arcmin·", " arcmin"),
-                ("arcsec·", " arcsec"),
-                ("min·", " min"),
-            ],
-            &[("hr·", " hr"), ("d·", " d"), ("yr·", " yr"), ("Jy", " Jy")],
-        ],
-    ),
-];
-
-/// The keypad panel's visible key rows: the fixed eight-row panel (the
-/// bank tab, five key rows, two border rows) that every bank scrolls
-/// or fills (ADR-0016, ADR-0016 amendment).
-const KEYPAD_VISIBLE_ROWS: usize = 5;
+/// The TUI keypad (ADR-0016): one panel over the UI model's banks
+/// (ADR-0100). Like the web grid it shows five key rows and scrolls a
+/// taller bank inside them, so switching banks never moves the panels
+/// below (ADR-0016 amendment). The fixed eight-row panel is the bank tab,
+/// the five key rows and the two border rows.
+const KEYPAD_VISIBLE_ROWS: usize = epher_ui::KEYPAD_VISIBLE_ROWS;
 /// The bank tabs wrap over two rows of five (ADR-0033 amendment): ten
 /// labels do not fit the calculator pane's 44 usable columns on one
 /// row, and the clipped tail hid the astronomy bank.
 const KEYPAD_TAB_ROWS: usize = 2;
 const KEYPAD_TAB_COLS: usize = 5;
 
-/// The keypad banks, for tests and callers that need the grid.
-pub fn banks() -> &'static [(
-    &'static str,
-    &'static [&'static [(&'static str, &'static str)]],
-)] {
-    BANKS
+/// The keypad banks, for tests and callers that need the grid: the UI
+/// model's data (ADR-0100), the same banks the web keypad and the native
+/// apps paint.
+pub fn banks() -> &'static [epher_ui::KeypadBank] {
+    epher_ui::keypad_banks()
 }
 
-/// The FTL key of a keypad token's meaning (ADR-0039): the same
-/// `key-hint-*` messages the web keypad's aria-labels and hint bar
-/// speak. `None` for the self-evident digit keys, whose labels speak
-/// for themselves. Shared by the key-help overlay and its tests, which
-/// assert every non-digit token in every bank maps to something.
-pub fn keypad_hint_key(disp: &str) -> Option<&'static str> {
-    let named = |key: &'static str| Some(key);
-    match disp {
-        // digits bank: glyphs and actions
-        "C" => named("key-hint-clear"),
-        "%" => named("key-hint-percent"),
-        "\u{232b}" => named("key-hint-backspace"),
-        "(" => named("key-hint-lpar"),
-        ")" => named("key-hint-rpar"),
-        "\u{f7}" => named("key-hint-div"),
-        "\u{d7}" => named("key-hint-mul"),
-        "\u{2212}" => named("key-hint-sub"),
-        "+" => named("key-hint-add"),
-        "^" => named("key-hint-pow"),
-        ";" => named("key-hint-semi"),
-        "," => named("key-hint-comma"),
-        "\u{23ce}" => named("key-hint-newline"),
-        "=" => named("key-hint-equals"),
-        // trig
-        "sin" => named("key-hint-sin"),
-        "cos" => named("key-hint-cos"),
-        "tan" => named("key-hint-tan"),
-        "asin" => named("key-hint-asin"),
-        "acos" => named("key-hint-acos"),
-        "atan" => named("key-hint-atan"),
-        "sinh" => named("key-hint-sinh"),
-        "cosh" => named("key-hint-cosh"),
-        "tanh" => named("key-hint-tanh"),
-        "asinh" => named("key-hint-asinh"),
-        "acosh" => named("key-hint-acosh"),
-        "atanh" => named("key-hint-atanh"),
-        "deg" => named("key-hint-deg"),
-        "rad" => named("key-hint-rad"),
-        "atan2" => named("key-hint-atan2"),
-        // functions
-        "ln" => named("key-hint-ln"),
-        "log" => named("key-hint-log"),
-        "log2" => named("key-hint-log2"),
-        "logb" => named("key-hint-logb"),
-        "exp" => named("key-hint-exp"),
-        "sqrt" => named("key-hint-sqrt"),
-        "cbrt" => named("key-hint-cbrt"),
-        "root" => named("key-hint-root"),
-        "hypot" => named("key-hint-hypot"),
-        "abs" => named("key-hint-abs"),
-        "floor" => named("key-hint-floor"),
-        "ceil" => named("key-hint-ceil"),
-        "round" => named("key-hint-round"),
-        "trunc" => named("key-hint-trunc"),
-        "sign" => named("key-hint-sign"),
-        "min" => named("key-hint-min"),
-        "max" => named("key-hint-max"),
-        // number theory and statistics
-        "gcd" => named("key-hint-gcd"),
-        "lcm" => named("key-hint-lcm"),
-        "mod" => named("key-hint-mod"),
-        "fact" => named("key-hint-fact"),
-        "ncr" => named("key-hint-ncr"),
-        "npr" => named("key-hint-npr"),
-        "sum" => named("key-hint-sum"),
-        "product" => named("key-hint-product"),
-        "mean" => named("key-hint-mean"),
-        "median" => named("key-hint-median"),
-        "variance" => named("key-hint-variance"),
-        "stdev" => named("key-hint-stdev"),
-        // conversions and bases ("!" shares fact's meaning)
-        "frac" => named("key-hint-frac"),
-        "dec" => named("key-hint-dec"),
-        "big" => named("key-hint-big"),
-        "bin" => named("key-hint-bin"),
-        "oct" => named("key-hint-oct"),
-        "hex" => named("key-hint-hex"),
-        "!" => named("key-hint-fact"),
-        // var bank: constants and commands
-        "pi" => named("key-hint-pi"),
-        "e" => named("key-hint-e"),
-        "tau" => named("key-hint-tau"),
-        "phi" => named("key-hint-phi"),
-        "x" => named("key-hint-x"),
-        "t" => named("key-hint-t"),
-        "ans" => named("key-hint-ans"),
-        "graph" => named("key-hint-graph"),
-        "graph3d" => named("key-hint-graph3d"),
-        "solar3d" => named("key-hint-solar3d"),
-        "table" => named("key-hint-table"),
-        // astro
-        "jd" => named("key-hint-jd"),
-        "mjd" => named("key-hint-mjd"),
-        "now" => named("key-hint-now"),
-        "delta_t" => named("key-hint-delta_t"),
-        "lst" => named("key-hint-lst"),
-        "hms2deg" => named("key-hint-hms2deg"),
-        "dms2deg" => named("key-hint-dms2deg"),
-        "deg2hms" => named("key-hint-deg2hms"),
-        // date/time readers (ADR-0037 amendment)
-        "date" => named("key-hint-date"),
-        "time" => named("key-hint-time"),
-        "iso" => named("key-hint-iso"),
-        // complex numbers and calculus
-        "re" => named("key-hint-re"),
-        "im" => named("key-hint-im"),
-        "arg" => named("key-hint-arg"),
-        "conj" => named("key-hint-conj"),
-        "derivative" => named("key-hint-derivative"),
-        "integral" => named("key-hint-integral"),
-        // random
-        "randint" => named("key-hint-randint"),
-        "random" => named("key-hint-random"),
-        "randseed" => named("key-hint-randseed"),
-        "randn" => named("key-hint-randn"),
-        // lists and matrices
-        "[" => named("key-hint-lsqb"),
-        "]" => named("key-hint-rsqb"),
-        "{" => named("key-hint-lbrace"),
-        "}" => named("key-hint-rbrace"),
-        "\"" => named("key-hint-quote"),
-        "det" => named("key-hint-det"),
-        "inv" => named("key-hint-inv"),
-        "transpose" => named("key-hint-transpose"),
-        "rref" => named("key-hint-rref"),
-        "dim" => named("key-hint-dim"),
-        "str" => named("key-hint-str"),
-        "len" => named("key-hint-len"),
-        "upper" => named("key-hint-upper"),
-        "lower" => named("key-hint-lower"),
-        "trim" => named("key-hint-trim"),
-        "substr" => named("key-hint-substr"),
-        "split" => named("key-hint-split"),
-        "join" => named("key-hint-join"),
-        "find" => named("key-hint-find"),
-        "replace" => named("key-hint-replace"),
-        "fixed" => named("key-hint-fixed"),
-        // regression and distributions
-        "linreg" => named("key-hint-linreg"),
-        "quadreg" => named("key-hint-quadreg"),
-        "expreg" => named("key-hint-expreg"),
-        "powreg" => named("key-hint-powreg"),
-        "logreg" => named("key-hint-logreg"),
-        "anova" => named("key-hint-anova"),
-        "ttestpaired" => named("key-hint-ttestpaired"),
-        "normcdf" => named("key-hint-normcdf"),
-        "normpdf" => named("key-hint-normpdf"),
-        "invnorm" => named("key-hint-invnorm"),
-        "tcdf" => named("key-hint-tcdf"),
-        "tpdf" => named("key-hint-tpdf"),
-        "invt" => named("key-hint-invt"),
-        "ttest" => named("key-hint-ttest"),
-        "tinterval" => named("key-hint-tinterval"),
-        "ztest" => named("key-hint-ztest"),
-        "zinterval" => named("key-hint-zinterval"),
-        "binomcdf" => named("key-hint-binomcdf"),
-        "binompdf" => named("key-hint-binompdf"),
-        "poissoncdf" => named("key-hint-poissoncdf"),
-        "poissonpdf" => named("key-hint-poissonpdf"),
-        "chi2cdf" => named("key-hint-chi2cdf"),
-        "chi2pdf" => named("key-hint-chi2pdf"),
-        "invchi2" => named("key-hint-invchi2"),
-        // finance
-        "tvm_n" => named("key-hint-tvm-n"),
-        "tvm_i" => named("key-hint-tvm-i"),
-        "tvm_pv" => named("key-hint-tvm-pv"),
-        "tvm_pmt" => named("key-hint-tvm-pmt"),
-        "tvm_fv" => named("key-hint-tvm-fv"),
-        "npv" => named("key-hint-npv"),
-        "irr" => named("key-hint-irr"),
-        "amort" => named("key-hint-amort"),
-        "compound_interest" => named("key-hint-compound-interest"),
-        "simple_interest" => named("key-hint-simple-interest"),
-        // astronomy accessors that were web-only
-        "dms2deg" => named("key-hint-dms2deg"),
-        "deg2dms" => named("key-hint-deg2dms"),
-        "jy2mag" => named("key-hint-jy2mag"),
-        "march_equinox" => named("key-hint-march-equinox"),
-        "june_solstice" => named("key-hint-june-solstice"),
-        "september_equinox" => named("key-hint-september-equinox"),
-        "december_solstice" => named("key-hint-december-solstice"),
-        // astronomy constants (counts in natural units)
-        "au" => named("key-hint-au"),
-        "pc" => named("key-hint-pc"),
-        "ly" => named("key-hint-ly"),
-        "c" => named("key-hint-c"),
-        "g" => named("key-hint-g"),
-        "h" => named("key-hint-h"),
-        "h_bar" => named("key-hint-h-bar"),
-        "k_b" => named("key-hint-k-b"),
-        "sigma_sb" => named("key-hint-sigma-sb"),
-        "m_sun" => named("key-hint-m-sun"),
-        "r_sun" => named("key-hint-r-sun"),
-        "l_sun" => named("key-hint-l-sun"),
-        "m_earth" => named("key-hint-m-earth"),
-        "r_earth" => named("key-hint-r-earth"),
-        "m_moon" => named("key-hint-m-moon"),
-        "r_moon" => named("key-hint-r-moon"),
-        // unit suffixes (the dot marks the leading-space insert)
-        "AU" => named("key-hint-u-au"),
-        "pc\u{b7}" => named("key-hint-u-pc"),
-        "ly\u{b7}" => named("key-hint-u-ly"),
-        "deg\u{b7}" => named("key-hint-u-deg"),
-        "arcmin\u{b7}" => named("key-hint-u-arcmin"),
-        "arcsec\u{b7}" => named("key-hint-u-arcsec"),
-        "min\u{b7}" => named("key-hint-u-min"),
-        "hr\u{b7}" => named("key-hint-u-hr"),
-        "d\u{b7}" => named("key-hint-u-d"),
-        "yr\u{b7}" => named("key-hint-u-yr"),
-        "Jy" => named("key-hint-u-jy"),
-        "deg2dms" => named("key-hint-deg2dms"),
-        "kepler" => named("key-hint-kepler"),
-        "ra" => named("key-hint-ra"),
-        "decl" => named("key-hint-decl"),
-        "dist" => named("key-hint-dist"),
-        "alt" => named("key-hint-alt"),
-        "az" => named("key-hint-az"),
-        "rise" => named("key-hint-rise"),
-        "set" => named("key-hint-set"),
-        "transit" => named("key-hint-transit"),
-        "mag" => named("key-hint-mag"),
-        "phase" => named("key-hint-phase"),
-        "illum" => named("key-hint-illum"),
-        "diam" => named("key-hint-diam"),
-        "airmass" => named("key-hint-airmass"),
-        "dawes" => named("key-hint-dawes"),
-        "dist_mod" => named("key-hint-dist_mod"),
-        "mag2jy" => named("key-hint-mag2jy"),
-        "jy2mag" => named("key-hint-jy2mag"),
-        "march_equinox" => named("key-hint-march_equinox"),
-        "june_solstice" => named("key-hint-june_solstice"),
-        "september_equinox" => named("key-hint-september_equinox"),
-        "december_solstice" => named("key-hint-december_solstice"),
-        "au" => named("key-hint-au"),
-        "pc" => named("key-hint-pc"),
-        "ly" => named("key-hint-ly"),
-        "c" => named("key-hint-c"),
-        "g" => named("key-hint-g"),
-        "h" => named("key-hint-h"),
-        "h_bar" => named("key-hint-h_bar"),
-        "k_b" => named("key-hint-k_b"),
-        "sigma_sb" => named("key-hint-sigma_sb"),
-        "m_sun" => named("key-hint-m_sun"),
-        "r_sun" => named("key-hint-r_sun"),
-        "l_sun" => named("key-hint-l_sun"),
-        "m_earth" => named("key-hint-m_earth"),
-        "r_earth" => named("key-hint-r_earth"),
-        _ => None,
-    }
-}
+/// The FTL key of a keypad token's meaning (ADR-0039): the hint the UI
+/// model carries for the key with this label. `None` for the
+/// self-evident digit keys, whose labels speak for themselves.
+pub use epher_ui::keypad_hint_key;
 
 impl App {
     /// Replace the whole calculator state from a store reload
@@ -1275,7 +710,7 @@ impl App {
 
     /// The highlighted bank's label.
     pub fn keypad_bank(&self) -> &'static str {
-        BANKS[self.kp_bank].0
+        banks()[self.kp_bank].name
     }
 
     /// The highlighted bank's index.
@@ -1288,8 +723,8 @@ impl App {
     /// cycle); it remains as setup for tests and the mouse path's
     /// absolute jumps share `keypad_select_bank`.
     pub fn keypad_cycle(&mut self, dir: isize) {
-        let banks = BANKS.len() as isize;
-        self.kp_bank = (self.kp_bank as isize + dir).rem_euclid(banks) as usize;
+        let count = banks().len() as isize;
+        self.kp_bank = (self.kp_bank as isize + dir).rem_euclid(count) as usize;
         self.kp_row = 0;
         self.kp_col = 0;
         self.kp_scroll = 0;
@@ -1298,16 +733,12 @@ impl App {
     /// Move the highlight, wrapping around the grid edges. Rows may be
     /// ragged, so vertical motion clamps the column to the new row.
     pub fn keypad_move(&mut self, dr: isize, dc: isize) {
-        let rows = BANKS[self.kp_bank].1.len() as isize;
-        let cols = BANKS[self.kp_bank]
-            .1
-            .iter()
-            .map(|r| r.len())
-            .max()
-            .unwrap_or(1) as isize;
+        let bank = banks()[self.kp_bank].keys;
+        let rows = bank.len() as isize;
+        let cols = bank.iter().map(|r| r.len()).max().unwrap_or(1) as isize;
         self.kp_row = (self.kp_row as isize + dr).rem_euclid(rows) as usize;
         self.kp_col = (self.kp_col as isize + dc).rem_euclid(cols) as usize;
-        let len = BANKS[self.kp_bank].1[self.kp_row].len();
+        let len = bank[self.kp_row].len();
         self.kp_col = self.kp_col.min(len.saturating_sub(1));
         // The view follows the highlight (ADR-0016 amendment): arrow
         // travel into the bank's hidden rows scrolls them into view,
@@ -1326,31 +757,37 @@ impl App {
     /// "=" key only marks the highlight, [`Self::keypad_is_submit`] tells
     /// the caller to run the entry's submit path instead.
     pub fn keypad_insert(&mut self) {
-        let row = &BANKS[self.kp_bank].1[self.kp_row];
-        let (disp, token) = row[self.kp_col.min(row.len() - 1)];
-        match (disp, token) {
-            ("C", "") => self.clear_input(),
-            ("⌫", "") => self.pop_char(),
-            _ => {
+        let row = banks()[self.kp_bank].keys[self.kp_row];
+        let key = row[self.kp_col.min(row.len() - 1)];
+        match key.insert {
+            Insert::Clear => self.clear_input(),
+            Insert::Backspace => self.pop_char(),
+            Insert::Text(token) => {
                 for c in token.chars() {
                     self.push_char(c);
                 }
             }
+            Insert::Call(name) => {
+                for c in name.chars().chain(std::iter::once('(')) {
+                    self.push_char(c);
+                }
+            }
+            Insert::Submit => {}
         }
     }
 
     /// Whether the highlighted key is the digits bank's "=": the caller
     /// runs the entry's submit path (it owns the store and localizer).
     pub fn keypad_is_submit(&self) -> bool {
-        let row = &BANKS[self.kp_bank].1[self.kp_row];
-        row[self.kp_col.min(row.len() - 1)].0 == "="
+        let row = banks()[self.kp_bank].keys[self.kp_row];
+        matches!(row[self.kp_col.min(row.len() - 1)].insert, Insert::Submit)
     }
 
     /// Jump to an absolute bank (a bank-tab click or Enter, ADR-0034
     /// and the ADR-0033 amendment), resetting the highlight and
     /// returning the arrows to the keys.
     pub fn keypad_select_bank(&mut self, bank: usize) {
-        self.kp_bank = bank.min(BANKS.len() - 1);
+        self.kp_bank = bank.min(banks().len() - 1);
         self.kp_row = 0;
         self.kp_col = 0;
         self.kp_scroll = 0;
@@ -1403,7 +840,7 @@ impl App {
     /// clamping to the clicked bank's grid instead of wrapping. A click
     /// means the keys: the arrows leave the bank-tab row.
     pub fn keypad_set(&mut self, row: usize, col: usize) {
-        let bank = &BANKS[self.kp_bank].1;
+        let bank = banks()[self.kp_bank].keys;
         self.kp_row = row.min(bank.len().saturating_sub(1));
         let len = bank[self.kp_row].len();
         self.kp_col = col.min(len.saturating_sub(1));
@@ -3781,9 +3218,7 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
                     if app.quit_armed() {
                         let guard_q = key.code == KeyCode::Char('q')
                             && !key.modifiers.intersects(
-                                KeyModifiers::CONTROL
-                                    | KeyModifiers::ALT
-                                    | KeyModifiers::SHIFT,
+                                KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SHIFT,
                             )
                             && app.input().is_empty()
                             && !app.keypad_focused()
@@ -3895,9 +3330,7 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
                             KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                                 return Ok(());
                             }
-                            KeyCode::Esc | KeyCode::Char('q') => {
-                                app.examples_close()
-                            }
+                            KeyCode::Esc | KeyCode::Char('q') => app.examples_close(),
                             KeyCode::Up => app.examples_select(-1),
                             KeyCode::Down => app.examples_select(1),
                             KeyCode::PageUp => app.examples_select(-12),
@@ -4229,9 +3662,7 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
                         {
                             app.graph2d_zoom(0.8);
                         }
-                        KeyCode::Char('-')
-                            if app.input().is_empty() && app.has_2d_plot() =>
-                        {
+                        KeyCode::Char('-') if app.input().is_empty() && app.has_2d_plot() => {
                             app.graph2d_zoom(1.25);
                         }
                         // Space starts/stops the parameter animation
@@ -4317,10 +3748,7 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
                                     Some(PromptKind::OpenScript) => {
                                         Some(localizer.lookup("menu-loaded"))
                                     }
-                                    _ => Some(localizer.lookup_args(
-                                        "saved",
-                                        &[("name", &path)],
-                                    )),
+                                    _ => Some(localizer.lookup_args("saved", &[("name", &path)])),
                                 };
                                 if let Some(msg) = msg {
                                     // Saved/loaded are action feedback,
@@ -4734,7 +4162,7 @@ fn handle_mouse(
                 // banks scroll, so visible row 2 may be bank row 9.
                 let grid_row = row.saturating_sub(areas.keypad.y.saturating_add(3)) as usize;
                 let bank_row = grid_row + areas.kp_scroll as usize;
-                if bank_row < BANKS[app.keypad_bank_index()].1.len() {
+                if bank_row < banks()[app.keypad_bank_index()].keys.len() {
                     let cell_col = (col.saturating_sub(areas.keypad.x.saturating_add(1))
                         / areas.kp_cell_w.max(1)) as usize;
                     if cell_col < areas.kp_cols {
@@ -4972,17 +4400,11 @@ fn menu_rows(app: &App, localizer: &Localizer) -> Vec<PopupRow> {
                 let (h, vv, z) = app.view_offsets();
                 rows.push(PopupRow::Item(
                     15,
-                    format!(
-                        "{}  ◀ {h:+.1} ▶",
-                        localizer.lookup("view-horizontal")
-                    ),
+                    format!("{}  ◀ {h:+.1} ▶", localizer.lookup("view-horizontal")),
                 ));
                 rows.push(PopupRow::Item(
                     16,
-                    format!(
-                        "{}  ◀ {vv:+.1} ▶",
-                        localizer.lookup("view-vertical")
-                    ),
+                    format!("{}  ◀ {vv:+.1} ▶", localizer.lookup("view-vertical")),
                 ));
                 rows.push(PopupRow::Item(
                     17,
@@ -5008,15 +4430,20 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
     // clicks land on what the user saw.
     let mut areas = Areas::default();
 
-    // The theme palette (ADR-0017): dark is the terminal's natural look,
-    // light forces a light canvas, night stays in long-wavelength reds on
-    // near-black. Contrasts: night text #ffb3a8 on #0d0000 = 12.1:1,
-    // hints #d98878 = 7.6:1, selection 7.2:1; light black on white
-    // 15.9:1, result #006e3c 5.9:1, selection white on #006e6e 4.9:1.
-    // `accent` paints a focused panel's border (the ADR-0033 amendment);
-    // `popup_bg` repaints the menu popup's canvas after Clear, whose
-    // reset style let the terminal's own background through (invisible
-    // light-theme menu items).
+    // The theme palette (ADR-0017, ADR-0100): dark is the terminal's
+    // natural look; light forces a light canvas; night stays in
+    // long-wavelength reds on near-black and takes its colours from the
+    // UI model's tokens, the same ones the web stylesheet and the native
+    // apps paint. The light theme's terminal approximations (white canvas,
+    // black text, dark grey hints) and both result tones stay here: they
+    // are the terminal's own choices, not tokens. `accent` paints a
+    // focused panel's border (the ADR-0033 amendment); `popup_bg`
+    // repaints the menu popup's canvas after Clear, whose reset style let
+    // the terminal's own background through (invisible light-theme menu
+    // items).
+    let rgb = |c: epher_ui::Rgb| Color::Rgb(c.r, c.g, c.b);
+    let light = epher_ui::LIGHT;
+    let night = epher_ui::NIGHT;
     let (screen_bg, fg, result_style, hints_style, sel_bg, sel_fg, border_fg, accent, popup_bg) =
         match app.theme() {
             Theme::Light => (
@@ -5029,21 +4456,21 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
                 Color::Rgb(0, 110, 110),
                 Color::White,
                 Color::Black,
-                Color::Rgb(14, 128, 116),
+                rgb(light.accent),
                 Some(Color::White),
             ),
             Theme::Night => (
-                Some(Color::Rgb(13, 0, 0)),
-                Color::Rgb(255, 179, 168),
+                Some(rgb(night.bg)),
+                rgb(night.text),
                 Style::default()
                     .fg(Color::Rgb(255, 110, 96))
                     .add_modifier(Modifier::BOLD),
-                Style::default().fg(Color::Rgb(217, 136, 120)),
-                Color::Rgb(255, 107, 90),
-                Color::Rgb(26, 0, 0),
-                Color::Rgb(170, 64, 51),
-                Color::Rgb(255, 107, 90),
-                Some(Color::Rgb(13, 0, 0)),
+                Style::default().fg(rgb(night.muted)),
+                rgb(night.accent),
+                rgb(night.on_accent),
+                rgb(night.border),
+                rgb(night.accent),
+                Some(rgb(night.bg)),
             ),
             Theme::Dark => (
                 None,
@@ -5128,14 +4555,14 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
             ))),
             rows[0],
         );
-        let bank = &BANKS[app.keypad_bank_index()].1;
+        let bank = banks()[app.keypad_bank_index()].keys;
         let lines: Vec<Line> = bank
             .iter()
             .flat_map(|row| row.iter())
-            .map(|(disp, _)| {
-                let text = match keypad_hint_key(disp) {
-                    Some(key) => format!("{}  {}", disp, localizer.lookup(key)),
-                    None => disp.to_string(),
+            .map(|key| {
+                let text = match key.hint {
+                    Some(hint) => format!("{}  {}", key.label, localizer.lookup(hint)),
+                    None => key.label.to_string(),
                 };
                 Line::from(Span::styled(format!(" {}", text), Style::default().fg(fg)))
             })
@@ -5764,7 +5191,11 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
     // feedback, the app speaking, the hints' ink), the failure tier
     // (an `error: `/`warning: ` prefix, or the file prompts' prefix-less
     // failures), or the answer itself.
-    let status_line = if long_answer { None } else { app.status().map(str::to_string) };
+    let status_line = if long_answer {
+        None
+    } else {
+        app.status().map(str::to_string)
+    };
     let answer_line = match &status_line {
         Some(text) => text.clone(),
         None if long_answer => String::new(),
@@ -5898,7 +5329,7 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
                 }
             }
         } else {
-            let bank = &BANKS[app.keypad_bank_index()].1;
+            let bank = banks()[app.keypad_bank_index()].keys;
             let cols = bank.iter().map(|r| r.len()).max().unwrap_or(1);
             let rows_n = bank.len();
             // Visible key rows: the panel's height minus its two border
@@ -5933,7 +5364,7 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
                 let mut bx = kp_area.x + 1;
                 for c in 0..KEYPAD_TAB_COLS {
                     let b = r * KEYPAD_TAB_COLS + c;
-                    let text = format!(" {} ", BANKS[b].0);
+                    let text = format!(" {} ", banks()[b].name);
                     areas.kp_bank_labels[b] = Rect {
                         x: bx,
                         y: kp_area.y + 1 + r as u16,
@@ -5981,17 +5412,17 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
                     let cells: Vec<Span> = row
                         .iter()
                         .enumerate()
-                        .map(|(c, (disp, _))| {
-                    // The key highlight belongs to focus (the ADR-0033
-                    // amendment): an unfocused keypad highlights only
-                    // the active bank tab, the way the history panel
-                    // shows its selection only while focused; and while
-                    // the arrows sit in the tab zone the cursor is the
-                    // one thing lit, so no key cell glows alongside it.
-                    let selected = app.keypad_focused()
-                        && !app.keypad_tab_active()
-                        && r == app.keypad_row()
-                        && c == app.keypad_col();
+                        .map(|(c, key)| {
+                            // The key highlight belongs to focus (the ADR-0033
+                            // amendment): an unfocused keypad highlights only
+                            // the active bank tab, the way the history panel
+                            // shows its selection only while focused; and while
+                            // the arrows sit in the tab zone the cursor is the
+                            // one thing lit, so no key cell glows alongside it.
+                            let selected = app.keypad_focused()
+                                && !app.keypad_tab_active()
+                                && r == app.keypad_row()
+                                && c == app.keypad_col();
                             let style = if selected {
                                 Style::default()
                                     .bg(sel_bg)
@@ -6000,7 +5431,7 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
                             } else {
                                 Style::default().fg(fg)
                             };
-                            Span::styled(format!(" {:<width$}", disp, width = cell - 1), style)
+                            Span::styled(format!(" {:<width$}", key.label, width = cell - 1), style)
                         })
                         .collect();
                     Line::from(cells)
@@ -6420,9 +5851,7 @@ fn pane_transcript(
         for row in rows {
             let span = match vp::line_kind(line) {
                 vp::LineKind::Error => ratatui::text::Span::styled(row, error_style),
-                _ if Some(i) == final_idx => {
-                    ratatui::text::Span::styled(row, answer_style)
-                }
+                _ if Some(i) == final_idx => ratatui::text::Span::styled(row, answer_style),
                 vp::LineKind::Setup => ratatui::text::Span::styled(row, dim_style),
                 vp::LineKind::Labeled => ratatui::text::Span::raw(row),
             };
@@ -6433,17 +5862,11 @@ fn pane_transcript(
     (out, count)
 }
 
+/// The answer line's routing question (ADR-0056) on this terminal's
+/// layout: the UI model's rule (ADR-0100), with the wide/narrow answer
+/// spelled as the model's narrow flag.
 pub fn answer_fits(text: &str, wide: bool) -> bool {
-    if text.is_empty() || text.contains('\n') {
-        return false;
-    }
-    // The web's conservative caps (ADR-0056): about 44 monospace
-    // characters fit the wide layout's calculator column (46 columns
-    // minus its borders), about 24 fit the narrow stack's phone-like
-    // answer line. A borderline answer moving to the result pane is a
-    // smaller fault than one the answer line clips.
-    let cap = if wide { 44 } else { 24 };
-    text.chars().count() <= cap
+    epher_ui::answer_fits_at(text, !wide)
 }
 
 fn graph_dims(graph_area: ratatui::layout::Rect) -> (usize, usize) {
@@ -6684,10 +6107,7 @@ mod draw_tests {
             }
             screen.push('\n');
         }
-        let want = format!(
-            "{} example scripts",
-            epher_scripts_catalog::count()
-        );
+        let want = format!("{} example scripts", epher_scripts_catalog::count());
         assert!(
             screen.contains(&want),
             "the welcome names the fleet: {want}"
@@ -7011,8 +6431,10 @@ mod draw_tests {
         }
         assert!(!title_row.is_empty(), "the panel retitles in the tab zone");
         let ys: Vec<u16> = lit.iter().map(|(_, y)| *y).collect();
-        assert!(!lit.is_empty() && ys.iter().all(|y| *y == ys[0]),
-            "the cursor is the only filled element, one row, got {lit:?}");
+        assert!(
+            !lit.is_empty() && ys.iter().all(|y| *y == ys[0]),
+            "the cursor is the only filled element, one row, got {lit:?}"
+        );
         assert!(
             dimmer_marker,
             "the active bank keeps its dimmer bold marker"
@@ -7037,9 +6459,7 @@ mod draw_tests {
     #[test]
     fn a_matrix_renders_as_a_grid_one_row_per_line() {
         let mut app = App::default();
-        app.set_result(
-            "= [[1, 10, 78.85, 921.15], [2, 9.21, 79.64, 841.51]]",
-        );
+        app.set_result("= [[1, 10, 78.85, 921.15], [2, 9.21, 79.64, 841.51]]");
         let localizer = Localizer::resolve(None, &[]);
 
         let backend = TestBackend::new(80, 24);

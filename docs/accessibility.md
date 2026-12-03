@@ -9,6 +9,33 @@ understandability, and theme-respect ones; the terminal emulator owns the rest
 Contrast ratios below are computed (WCAG relative-luminance formula); text
 checks use 4.5:1, non-text (UI component boundaries, focus indicators) 3:1.
 
+### Theme contrast from `epher-ui`
+
+The palettes are data in `crates/ui/src/theme.rs` (ADR-0100): the web's CSS
+custom properties, the TUI's ratatui colours and the native colour sets all
+derive from those tokens. The ratios below are computed from those tokens
+with the formula above and asserted by `crates/ui/tests/theme.rs`; the web
+stylesheet is checked against the same tokens by
+`crates/web/tests/theme.rs`, so a colour change cannot land in one place
+only. System resolves to the Light or Dark row, following the OS appearance.
+Curve 0 is the accent, so it is the accent row; curves 1 to 3 are the other
+graph entries.
+
+| Pair | Light | Dark | Night | Floor |
+|---|---|---|---|---|
+| text on canvas | 15.9:1 | 17.0:1 | 12.1:1 | 4.5:1 |
+| text on panel | 16.9:1 | 15.3:1 | 11.6:1 | 4.5:1 |
+| muted text on canvas | 6.3:1 | 6.6:1 | 7.6:1 | 4.5:1 |
+| accent on canvas | 4.5:1 | 9.9:1 | 7.4:1 | 4.5:1 |
+| accent on panel | 4.8:1 | 8.9:1 | 7.1:1 | 4.5:1 |
+| on-accent on accent | 4.8:1 | 10.0:1 | 7.2:1 | 4.5:1 |
+| danger on canvas | 7.0:1 | 7.3:1 | 12.1:1 | 4.5:1 |
+| border vs canvas | 3.5:1 | 3.5:1 | 3.4:1 | 3:1 |
+| border vs panel | 3.7:1 | 3.1:1 | 3.3:1 | 3:1 |
+| curve 1 vs canvas | 5.2:1 | 7.0:1 | 11.6:1 | 3:1 |
+| curve 2 vs canvas | 5.1:1 | 10.3:1 | 10.3:1 | 3:1 |
+| curve 3 vs canvas | 5.2:1 | 8.4:1 | 5.1:1 | 3:1 |
+
 ## Web / PWA (and Tauri shell)
 
 ### Perceivable

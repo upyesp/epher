@@ -1213,6 +1213,7 @@ dependencies = [
  "epher-core",
  "epher-i18n",
  "epher-store",
+ "epher-ui",
 ]
 
 [[package]]
@@ -1238,11 +1239,16 @@ dependencies = [
  "epher-scripts-catalog",
  "epher-shell",
  "epher-store",
+ "epher-ui",
  "ratatui",
  "sys-locale",
  "tempfile",
  "unicode-width 0.2.0",
 ]
+
+[[package]]
+name = "epher-ui"
+version = "0.5.50"
 
 [[package]]
 name = "epher-web"
@@ -1255,6 +1261,7 @@ dependencies = [
  "epher-scripts-catalog",
  "epher-shell",
  "epher-store",
+ "epher-ui",
  "gloo-events 0.2.0",
  "gloo-render 0.1.1",
  "gloo-timers 0.3.0",
