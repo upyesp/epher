@@ -394,6 +394,11 @@ uint64_t uniffi_epher_mobile_fn_clone_store(uint64_t handle, RustCallStatus *_No
 void uniffi_epher_mobile_fn_free_store(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_CONSTRUCTOR_STORE_OPEN
+#define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_CONSTRUCTOR_STORE_OPEN
+uint64_t uniffi_epher_mobile_fn_constructor_store_open(RustBuffer root, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_CONSTRUCTOR_STORE_OPEN_IN_MEMORY
 #define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_CONSTRUCTOR_STORE_OPEN_IN_MEMORY
 uint64_t uniffi_epher_mobile_fn_constructor_store_open_in_memory(RustCallStatus *_Nonnull out_status
@@ -418,6 +423,11 @@ RustBuffer uniffi_epher_mobile_fn_method_store_history(uint64_t ptr, RustCallSta
 #ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_METHOD_STORE_LANGUAGE
 #define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_METHOD_STORE_LANGUAGE
 RustBuffer uniffi_epher_mobile_fn_method_store_language(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_METHOD_STORE_READ_ONLY_WARNING
+#define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_METHOD_STORE_READ_ONLY_WARNING
+RustBuffer uniffi_epher_mobile_fn_method_store_read_only_warning(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_METHOD_STORE_REPLAY_LINES
@@ -465,9 +475,19 @@ void uniffi_epher_mobile_fn_method_store_save_script(uint64_t ptr, RustBuffer na
 void uniffi_epher_mobile_fn_method_store_save_theme(uint64_t ptr, RustBuffer name, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_METHOD_STORE_SCHEMA_VERSION
+#define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_METHOD_STORE_SCHEMA_VERSION
+RustBuffer uniffi_epher_mobile_fn_method_store_schema_version(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_METHOD_STORE_THEME
 #define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_METHOD_STORE_THEME
 RustBuffer uniffi_epher_mobile_fn_method_store_theme(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_FUNC_GUIDE_BLOCKS
+#define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_FUNC_GUIDE_BLOCKS
+RustBuffer uniffi_epher_mobile_fn_func_guide_blocks(RustBuffer markdown, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_FUNC_GUIDE_CHAPTERS
@@ -745,6 +765,12 @@ void ffi_epher_mobile_rust_future_free_void(uint64_t handle
 void ffi_epher_mobile_rust_future_complete_void(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_FUNC_GUIDE_BLOCKS
+#define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_FUNC_GUIDE_BLOCKS
+uint16_t uniffi_epher_mobile_checksum_func_guide_blocks(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_FUNC_GUIDE_CHAPTERS
 #define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_FUNC_GUIDE_CHAPTERS
 uint16_t uniffi_epher_mobile_checksum_func_guide_chapters(void
@@ -907,6 +933,12 @@ uint16_t uniffi_epher_mobile_checksum_method_store_language(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_METHOD_STORE_READ_ONLY_WARNING
+#define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_METHOD_STORE_READ_ONLY_WARNING
+uint16_t uniffi_epher_mobile_checksum_method_store_read_only_warning(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_METHOD_STORE_REPLAY_LINES
 #define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_METHOD_STORE_REPLAY_LINES
 uint16_t uniffi_epher_mobile_checksum_method_store_replay_lines(void
@@ -961,6 +993,12 @@ uint16_t uniffi_epher_mobile_checksum_method_store_save_theme(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_METHOD_STORE_SCHEMA_VERSION
+#define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_METHOD_STORE_SCHEMA_VERSION
+uint16_t uniffi_epher_mobile_checksum_method_store_schema_version(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_METHOD_STORE_THEME
 #define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_METHOD_STORE_THEME
 uint16_t uniffi_epher_mobile_checksum_method_store_theme(void
@@ -976,6 +1014,12 @@ uint16_t uniffi_epher_mobile_checksum_constructor_localizer_resolve(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_CONSTRUCTOR_SESSION_NEW
 #define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_CONSTRUCTOR_SESSION_NEW
 uint16_t uniffi_epher_mobile_checksum_constructor_session_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_CONSTRUCTOR_STORE_OPEN
+#define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_CONSTRUCTOR_STORE_OPEN
+uint16_t uniffi_epher_mobile_checksum_constructor_store_open(void
     
 );
 #endif

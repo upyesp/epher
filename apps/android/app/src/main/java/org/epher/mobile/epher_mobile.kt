@@ -735,6 +735,8 @@ internal object IntegrityCheckingUniffiLib {
     }
 
     internal fun ensureInitialized() = Unit
+    external fun uniffi_epher_mobile_checksum_func_guide_blocks(
+    ): Int
     external fun uniffi_epher_mobile_checksum_func_guide_chapters(
     ): Int
     external fun uniffi_epher_mobile_checksum_func_classify(
@@ -789,6 +791,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_epher_mobile_checksum_method_store_language(
     ): Int
+    external fun uniffi_epher_mobile_checksum_method_store_read_only_warning(
+    ): Int
     external fun uniffi_epher_mobile_checksum_method_store_replay_lines(
     ): Int
     external fun uniffi_epher_mobile_checksum_method_store_save_bindings(
@@ -807,11 +811,15 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_epher_mobile_checksum_method_store_save_theme(
     ): Int
+    external fun uniffi_epher_mobile_checksum_method_store_schema_version(
+    ): Int
     external fun uniffi_epher_mobile_checksum_method_store_theme(
     ): Int
     external fun uniffi_epher_mobile_checksum_constructor_localizer_resolve(
     ): Int
     external fun uniffi_epher_mobile_checksum_constructor_session_new(
+    ): Int
+    external fun uniffi_epher_mobile_checksum_constructor_store_open(
     ): Int
     external fun uniffi_epher_mobile_checksum_constructor_store_open_in_memory(
     ): Int
@@ -896,6 +904,8 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_epher_mobile_fn_free_store(`handle`: Long,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_epher_mobile_fn_constructor_store_open(`root`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Long
     external fun uniffi_epher_mobile_fn_constructor_store_open_in_memory(uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_epher_mobile_fn_method_store_bindings(`ptr`: Long,uniffi_out_err: Pointer, 
@@ -905,6 +915,8 @@ internal object UniffiLib {
     external fun uniffi_epher_mobile_fn_method_store_history(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_epher_mobile_fn_method_store_language(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_epher_mobile_fn_method_store_read_only_warning(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_epher_mobile_fn_method_store_replay_lines(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -924,7 +936,11 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_epher_mobile_fn_method_store_save_theme(`ptr`: Long,`name`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_epher_mobile_fn_method_store_schema_version(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_epher_mobile_fn_method_store_theme(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_epher_mobile_fn_func_guide_blocks(`markdown`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_epher_mobile_fn_func_guide_chapters(`markdown`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1051,6 +1067,9 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if ((lib.uniffi_epher_mobile_checksum_func_guide_blocks() and 0xFFFF) != 58466) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_epher_mobile_checksum_func_guide_chapters() and 0xFFFF) != 37417) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1132,6 +1151,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_epher_mobile_checksum_method_store_language() and 0xFFFF) != 35520) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_epher_mobile_checksum_method_store_read_only_warning() and 0xFFFF) != 10304) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_epher_mobile_checksum_method_store_replay_lines() and 0xFFFF) != 37091) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1159,6 +1181,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_epher_mobile_checksum_method_store_save_theme() and 0xFFFF) != 56498) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_epher_mobile_checksum_method_store_schema_version() and 0xFFFF) != 4029) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_epher_mobile_checksum_method_store_theme() and 0xFFFF) != 607) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1168,7 +1193,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_epher_mobile_checksum_constructor_session_new() and 0xFFFF) != 58209) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_epher_mobile_checksum_constructor_store_open_in_memory() and 0xFFFF) != 47466) {
+    if ((lib.uniffi_epher_mobile_checksum_constructor_store_open() and 0xFFFF) != 19801) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_epher_mobile_checksum_constructor_store_open_in_memory() and 0xFFFF) != 32882) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -1326,6 +1354,33 @@ private class AndroidSystemCleanable(
     private val cleanable: java.lang.ref.Cleaner.Cleanable,
 ) : UniffiCleaner.Cleanable {
     override fun clean() = cleanable.clean()
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterUByte: FfiConverter<UByte, Byte> {
+    override fun lift(value: Byte): UByte {
+        return value.toUByte()
+    }
+
+    fun lift(value: Int): UByte {
+        return value.toUByte()
+    }
+
+    override fun read(buf: ByteBuffer): UByte {
+        return lift(buf.get())
+    }
+
+    override fun lower(value: UByte): Byte {
+        return value.toByte()
+    }
+
+    override fun allocationSize(value: UByte) = 1UL
+
+    override fun write(value: UByte, buf: ByteBuffer) {
+        buf.put(value.toByte())
+    }
 }
 
 /**
@@ -2853,6 +2908,13 @@ public interface StoreInterface {
     fun `language`(): kotlin.String?
     
     /**
+     * The one warning to show when the Store opened read-only, for the
+     * app to display once at launch (ADR-0102). Absent on a writable
+     * Store.
+     */
+    fun `readOnlyWarning`(): kotlin.String?
+    
+    /**
      * The saved lines to replay at startup, in load order: functions,
      * then constants, then scripts (the recipe `persist::load_session`
      * applies natively). Feed each to `Session::submit_quiet`.
@@ -2899,6 +2961,13 @@ public interface StoreInterface {
      * Store the theme name.
      */
     fun `saveTheme`(`name`: kotlin.String)
+    
+    /**
+     * The schema the Store carries, as established at open: the build's
+     * after an adoption or a migration, the marker's when it is newer,
+     * and absent when the marker could not be read.
+     */
+    fun `schemaVersion`(): kotlin.UInt?
     
     /**
      * The stored theme name, when one was set (ADR-0017).
@@ -3090,6 +3159,24 @@ open class Store: Disposable, AutoCloseable, StoreInterface
 
     
     /**
+     * The one warning to show when the Store opened read-only, for the
+     * app to display once at launch (ADR-0102). Absent on a writable
+     * Store.
+     */override fun `readOnlyWarning`(): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_epher_mobile_fn_method_store_read_only_warning(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * The saved lines to replay at startup, in load order: functions,
      * then constants, then scripts (the recipe `persist::load_session`
      * applies natively). Feed each to `Session::submit_quiet`.
@@ -3249,6 +3336,24 @@ open class Store: Disposable, AutoCloseable, StoreInterface
 
     
     /**
+     * The schema the Store carries, as established at open: the build's
+     * after an adoption or a migration, the marker's when it is newer,
+     * and absent when the marker could not be read.
+     */override fun `schemaVersion`(): kotlin.UInt? {
+            return FfiConverterOptionalUInt.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_epher_mobile_fn_method_store_schema_version(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * The stored theme name, when one was set (ADR-0017).
      */
     @Throws(MobileException::class)override fun `theme`(): kotlin.String? {
@@ -3273,8 +3378,28 @@ open class Store: Disposable, AutoCloseable, StoreInterface
     companion object {
         
     /**
-     * A Store held in memory for this process only. The first-run and
-     * test backend; nothing on a phone survives a restart through it.
+     * Open the Store rooted at `root`, the app's platform
+     * application-support directory (ADR-0102). The directory is created
+     * by the first write; the schema door has already run when this
+     * returns, and `read_only_warning` says whether reads are all it
+     * allows.
+     */ fun `open`(`root`: kotlin.String): Store {
+            return FfiConverterTypeStore.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_epher_mobile_fn_constructor_store_open(
+    
+        
+        FfiConverterString.lower(`root`),_status)
+}
+    )
+    }
+    
+
+        
+    /**
+     * A Store held in memory for this process only. The test backend and
+     * the fallback when the app has no writable root yet; nothing
+     * survives a restart through it.
      */ fun `openInMemory`(): Store {
             return FfiConverterTypeStore.lift(
     uniffiRustCall() { _status ->
@@ -3516,6 +3641,57 @@ public object FfiConverterTypeGraphPoint: FfiConverterRustBuffer<GraphPoint> {
     override fun write(value: GraphPoint, buf: ByteBuffer) {
             FfiConverterDouble.write(value.`x`, buf)
             FfiConverterDouble.write(value.`y`, buf)
+    }
+}
+
+
+
+/**
+ * One run of guide text with the inline marks the source applies.
+ */
+data class GuideSpan (
+    var `text`: kotlin.String
+    , 
+    var `strong`: kotlin.Boolean
+    , 
+    var `em`: kotlin.Boolean
+    , 
+    var `code`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGuideSpan: FfiConverterRustBuffer<GuideSpan> {
+    override fun read(buf: ByteBuffer): GuideSpan {
+        return GuideSpan(
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GuideSpan) = (
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterBoolean.allocationSize(value.`strong`) +
+            FfiConverterBoolean.allocationSize(value.`em`) +
+            FfiConverterBoolean.allocationSize(value.`code`)
+    )
+
+    override fun write(value: GuideSpan, buf: ByteBuffer) {
+            FfiConverterString.write(value.`text`, buf)
+            FfiConverterBoolean.write(value.`strong`, buf)
+            FfiConverterBoolean.write(value.`em`, buf)
+            FfiConverterBoolean.write(value.`code`, buf)
     }
 }
 
@@ -3821,6 +3997,228 @@ public object FfiConverterTypeFillSide: FfiConverterRustBuffer<FillSide> {
 
     override fun write(value: FillSide, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * One block of the guide, in source order.
+ */
+sealed class GuideBlock {
+    
+    /**
+     * An ATX heading, `level` 1 to 4.
+     */
+    data class Heading(
+        val `level`: kotlin.UByte, 
+        val `spans`: List<org.epher.mobile.GuideSpan>) : GuideBlock()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * A paragraph: its source lines joined with a space.
+     */
+    data class Paragraph(
+        val `spans`: List<org.epher.mobile.GuideSpan>) : GuideBlock()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * A flat list; `ordered` is true for a numbered run.
+     */
+    data class List(
+        val `ordered`: kotlin.Boolean, 
+        val `items`: List<List<org.epher.mobile.GuideSpan>>) : GuideBlock()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * A pipe table.
+     */
+    data class Table(
+        val `header`: List<List<org.epher.mobile.GuideSpan>>, 
+        val `rows`: List<List<List<org.epher.mobile.GuideSpan>>>) : GuideBlock()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * A blockquote, its lines joined with a space.
+     */
+    data class Quote(
+        val `spans`: List<org.epher.mobile.GuideSpan>) : GuideBlock()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * A fenced code block. `example` is true for the `epher` and `sh`
+     * fences the guide stages as tappable examples (the convention
+     * `render_html` uses), and `source` is the exact text to insert.
+     */
+    data class Code(
+        val `language`: kotlin.String, 
+        val `source`: kotlin.String, 
+        val `example`: kotlin.Boolean) : GuideBlock()
+        
+    {
+        
+
+        companion object
+    }
+    
+
+    
+
+    
+    
+
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGuideBlock : FfiConverterRustBuffer<GuideBlock>{
+    override fun read(buf: ByteBuffer): GuideBlock {
+        return when(buf.getInt()) {
+            1 -> GuideBlock.Heading(
+                FfiConverterUByte.read(buf),
+                FfiConverterSequenceTypeGuideSpan.read(buf),
+                )
+            2 -> GuideBlock.Paragraph(
+                FfiConverterSequenceTypeGuideSpan.read(buf),
+                )
+            3 -> GuideBlock.List(
+                FfiConverterBoolean.read(buf),
+                FfiConverterSequenceSequenceTypeGuideSpan.read(buf),
+                )
+            4 -> GuideBlock.Table(
+                FfiConverterSequenceSequenceTypeGuideSpan.read(buf),
+                FfiConverterSequenceSequenceSequenceTypeGuideSpan.read(buf),
+                )
+            5 -> GuideBlock.Quote(
+                FfiConverterSequenceTypeGuideSpan.read(buf),
+                )
+            6 -> GuideBlock.Code(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                FfiConverterBoolean.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: GuideBlock): ULong = when(value) {
+        is GuideBlock.Heading -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterUByte.allocationSize(value.`level`)
+                + FfiConverterSequenceTypeGuideSpan.allocationSize(value.`spans`)
+            )
+        }
+        is GuideBlock.Paragraph -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterSequenceTypeGuideSpan.allocationSize(value.`spans`)
+            )
+        }
+        is GuideBlock.List -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterBoolean.allocationSize(value.`ordered`)
+                + FfiConverterSequenceSequenceTypeGuideSpan.allocationSize(value.`items`)
+            )
+        }
+        is GuideBlock.Table -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterSequenceSequenceTypeGuideSpan.allocationSize(value.`header`)
+                + FfiConverterSequenceSequenceSequenceTypeGuideSpan.allocationSize(value.`rows`)
+            )
+        }
+        is GuideBlock.Quote -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterSequenceTypeGuideSpan.allocationSize(value.`spans`)
+            )
+        }
+        is GuideBlock.Code -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`language`)
+                + FfiConverterString.allocationSize(value.`source`)
+                + FfiConverterBoolean.allocationSize(value.`example`)
+            )
+        }
+    }
+
+    override fun write(value: GuideBlock, buf: ByteBuffer) {
+        when(value) {
+            is GuideBlock.Heading -> {
+                buf.putInt(1)
+                FfiConverterUByte.write(value.`level`, buf)
+                FfiConverterSequenceTypeGuideSpan.write(value.`spans`, buf)
+                Unit
+            }
+            is GuideBlock.Paragraph -> {
+                buf.putInt(2)
+                FfiConverterSequenceTypeGuideSpan.write(value.`spans`, buf)
+                Unit
+            }
+            is GuideBlock.List -> {
+                buf.putInt(3)
+                FfiConverterBoolean.write(value.`ordered`, buf)
+                FfiConverterSequenceSequenceTypeGuideSpan.write(value.`items`, buf)
+                Unit
+            }
+            is GuideBlock.Table -> {
+                buf.putInt(4)
+                FfiConverterSequenceSequenceTypeGuideSpan.write(value.`header`, buf)
+                FfiConverterSequenceSequenceSequenceTypeGuideSpan.write(value.`rows`, buf)
+                Unit
+            }
+            is GuideBlock.Quote -> {
+                buf.putInt(5)
+                FfiConverterSequenceTypeGuideSpan.write(value.`spans`, buf)
+                Unit
+            }
+            is GuideBlock.Code -> {
+                buf.putInt(6)
+                FfiConverterString.write(value.`language`, buf)
+                FfiConverterString.write(value.`source`, buf)
+                FfiConverterBoolean.write(value.`example`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
     }
 }
 
@@ -4427,6 +4825,38 @@ public object FfiConverterTypeShellCommand : FfiConverterRustBuffer<ShellCommand
 /**
  * @suppress
  */
+public object FfiConverterOptionalUInt: FfiConverterRustBuffer<kotlin.UInt?> {
+    override fun read(buf: ByteBuffer): kotlin.UInt? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterUInt.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.UInt?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterUInt.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.UInt?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterUInt.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?> {
     override fun read(buf: ByteBuffer): kotlin.String? {
         if (buf.get().toInt() == 0) {
@@ -4699,6 +5129,34 @@ public object FfiConverterSequenceTypeGraphPoint: FfiConverterRustBuffer<List<Gr
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeGuideSpan: FfiConverterRustBuffer<List<GuideSpan>> {
+    override fun read(buf: ByteBuffer): List<GuideSpan> {
+        val len = buf.getInt()
+        return List<GuideSpan>(len) {
+            FfiConverterTypeGuideSpan.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<GuideSpan>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeGuideSpan.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<GuideSpan>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeGuideSpan.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeHistoryRow: FfiConverterRustBuffer<List<HistoryRow>> {
     override fun read(buf: ByteBuffer): List<HistoryRow> {
         val len = buf.getInt()
@@ -4748,6 +5206,104 @@ public object FfiConverterSequenceTypeLookupArgument: FfiConverterRustBuffer<Lis
         }
     }
 }
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeGuideBlock: FfiConverterRustBuffer<List<GuideBlock>> {
+    override fun read(buf: ByteBuffer): List<GuideBlock> {
+        val len = buf.getInt()
+        return List<GuideBlock>(len) {
+            FfiConverterTypeGuideBlock.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<GuideBlock>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeGuideBlock.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<GuideBlock>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeGuideBlock.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceSequenceTypeGuideSpan: FfiConverterRustBuffer<List<List<GuideSpan>>> {
+    override fun read(buf: ByteBuffer): List<List<GuideSpan>> {
+        val len = buf.getInt()
+        return List<List<GuideSpan>>(len) {
+            FfiConverterSequenceTypeGuideSpan.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<List<GuideSpan>>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterSequenceTypeGuideSpan.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<List<GuideSpan>>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterSequenceTypeGuideSpan.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceSequenceSequenceTypeGuideSpan: FfiConverterRustBuffer<List<List<List<GuideSpan>>>> {
+    override fun read(buf: ByteBuffer): List<List<List<GuideSpan>>> {
+        val len = buf.getInt()
+        return List<List<List<GuideSpan>>>(len) {
+            FfiConverterSequenceSequenceTypeGuideSpan.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<List<List<GuideSpan>>>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterSequenceSequenceTypeGuideSpan.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<List<List<GuideSpan>>>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterSequenceSequenceTypeGuideSpan.write(it, buf)
+        }
+    }
+}
+        /**
+         * Parse a guide document into its block tree.
+         */ fun `guideBlocks`(`markdown`: kotlin.String): List<GuideBlock> {
+            return FfiConverterSequenceTypeGuideBlock.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_epher_mobile_fn_func_guide_blocks(
+    
+        
+        FfiConverterString.lower(`markdown`),_status)
+}
+    )
+    }
+    
+
         /**
          * The top-level chapter titles (`## ` headings) of a guide document, in
          * order, with inline marks stripped. The in-app table of contents is

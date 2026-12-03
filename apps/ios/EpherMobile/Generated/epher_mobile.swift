@@ -487,6 +487,22 @@ fileprivate final class UniffiHandleMap<T>: @unchecked Sendable {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterUInt8: FfiConverterPrimitive {
+    typealias FfiType = UInt8
+    typealias SwiftType = UInt8
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt8 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: UInt8, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
     typealias FfiType = UInt32
     typealias SwiftType = UInt32
@@ -1380,6 +1396,13 @@ public protocol StoreProtocol: AnyObject, Sendable {
     func language() throws  -> String?
     
     /**
+     * The one warning to show when the Store opened read-only, for the
+     * app to display once at launch (ADR-0102). Absent on a writable
+     * Store.
+     */
+    func readOnlyWarning()  -> String?
+    
+    /**
      * The saved lines to replay at startup, in load order: functions,
      * then constants, then scripts (the recipe `persist::load_session`
      * applies natively). Feed each to `Session::submit_quiet`.
@@ -1426,6 +1449,13 @@ public protocol StoreProtocol: AnyObject, Sendable {
      * Store the theme name.
      */
     func saveTheme(name: String) throws 
+    
+    /**
+     * The schema the Store carries, as established at open: the build's
+     * after an adoption or a migration, the marker's when it is newer,
+     * and absent when the marker could not be read.
+     */
+    func schemaVersion()  -> UInt32?
     
     /**
      * The stored theme name, when one was set (ADR-0017).
@@ -1490,8 +1520,25 @@ open class Store: StoreProtocol, @unchecked Sendable {
 
     
     /**
-     * A Store held in memory for this process only. The first-run and
-     * test backend; nothing on a phone survives a restart through it.
+     * Open the Store rooted at `root`, the app's platform
+     * application-support directory (ADR-0102). The directory is created
+     * by the first write; the schema door has already run when this
+     * returns, and `read_only_warning` says whether reads are all it
+     * allows.
+     */
+public static func `open`(root: String) -> Store  {
+    return try!  FfiConverterTypeStore_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_epher_mobile_fn_constructor_store_open(
+        FfiConverterString.lower(root),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * A Store held in memory for this process only. The test backend and
+     * the fallback when the app has no writable root yet; nothing
+     * survives a restart through it.
      */
 public static func openInMemory() -> Store  {
     return try!  FfiConverterTypeStore_lift(try! rustCall() {
@@ -1548,6 +1595,20 @@ open func language()throws  -> String?  {
     return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeMobileError_lift) {
         uniffiCallStatus in
     uniffi_epher_mobile_fn_method_store_language(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The one warning to show when the Store opened read-only, for the
+     * app to display once at launch (ADR-0102). Absent on a writable
+     * Store.
+     */
+open func readOnlyWarning() -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_epher_mobile_fn_method_store_read_only_warning(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
@@ -1665,6 +1726,20 @@ open func saveTheme(name: String)throws   {try rustCallWithError(FfiConverterTyp
         FfiConverterString.lower(name),uniffiCallStatus
     )
 }
+}
+    
+    /**
+     * The schema the Store carries, as established at open: the build's
+     * after an adoption or a migration, the marker's when it is newer,
+     * and absent when the marker could not be read.
+     */
+open func schemaVersion() -> UInt32?  {
+    return try!  FfiConverterOptionUInt32.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_epher_mobile_fn_method_store_schema_version(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
 }
     
     /**
@@ -1986,6 +2061,71 @@ public func FfiConverterTypeGraphPoint_lift(_ buf: RustBuffer) throws -> GraphPo
 #endif
 @Sendable public func FfiConverterTypeGraphPoint_lower(_ value: GraphPoint) -> RustBuffer {
     return FfiConverterTypeGraphPoint.lower(value)
+}
+
+
+/**
+ * One run of guide text with the inline marks the source applies.
+ */
+public struct GuideSpan: Equatable, Hashable {
+    public var text: String
+    public var strong: Bool
+    public var em: Bool
+    public var code: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(text: String, strong: Bool, em: Bool, code: Bool) {
+        self.text = text
+        self.strong = strong
+        self.em = em
+        self.code = code
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension GuideSpan: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGuideSpan: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GuideSpan {
+        return
+            try GuideSpan(
+                text: FfiConverterString.read(from: &buf), 
+                strong: FfiConverterBool.read(from: &buf), 
+                em: FfiConverterBool.read(from: &buf), 
+                code: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GuideSpan, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterBool.write(value.strong, into: &buf)
+        FfiConverterBool.write(value.em, into: &buf)
+        FfiConverterBool.write(value.code, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGuideSpan_lift(_ buf: RustBuffer) throws -> GuideSpan {
+    return try FfiConverterTypeGuideSpan.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeGuideSpan_lower(_ value: GuideSpan) -> RustBuffer {
+    return FfiConverterTypeGuideSpan.lower(value)
 }
 
 
@@ -2444,6 +2584,146 @@ public func FfiConverterTypeFillSide_lift(_ buf: RustBuffer) throws -> FillSide 
 #endif
 @Sendable public func FfiConverterTypeFillSide_lower(_ value: FillSide) -> RustBuffer {
     return FfiConverterTypeFillSide.lower(value)
+}
+
+
+
+/**
+ * One block of the guide, in source order.
+ */
+
+public enum GuideBlock: Equatable, Hashable {
+    
+    /**
+     * An ATX heading, `level` 1 to 4.
+     */
+    case heading(level: UInt8, spans: [GuideSpan]
+    )
+    /**
+     * A paragraph: its source lines joined with a space.
+     */
+    case paragraph(spans: [GuideSpan]
+    )
+    /**
+     * A flat list; `ordered` is true for a numbered run.
+     */
+    case list(ordered: Bool, items: [[GuideSpan]]
+    )
+    /**
+     * A pipe table.
+     */
+    case table(header: [[GuideSpan]], rows: [[[GuideSpan]]]
+    )
+    /**
+     * A blockquote, its lines joined with a space.
+     */
+    case quote(spans: [GuideSpan]
+    )
+    /**
+     * A fenced code block. `example` is true for the `epher` and `sh`
+     * fences the guide stages as tappable examples (the convention
+     * `render_html` uses), and `source` is the exact text to insert.
+     */
+    case code(language: String, source: String, example: Bool
+    )
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension GuideBlock: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGuideBlock: FfiConverterRustBuffer {
+    typealias SwiftType = GuideBlock
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GuideBlock {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .heading(level: try FfiConverterUInt8.read(from: &buf), spans: try FfiConverterSequenceTypeGuideSpan.read(from: &buf)
+        )
+        
+        case 2: return .paragraph(spans: try FfiConverterSequenceTypeGuideSpan.read(from: &buf)
+        )
+        
+        case 3: return .list(ordered: try FfiConverterBool.read(from: &buf), items: try FfiConverterSequenceSequenceTypeGuideSpan.read(from: &buf)
+        )
+        
+        case 4: return .table(header: try FfiConverterSequenceSequenceTypeGuideSpan.read(from: &buf), rows: try FfiConverterSequenceSequenceSequenceTypeGuideSpan.read(from: &buf)
+        )
+        
+        case 5: return .quote(spans: try FfiConverterSequenceTypeGuideSpan.read(from: &buf)
+        )
+        
+        case 6: return .code(language: try FfiConverterString.read(from: &buf), source: try FfiConverterString.read(from: &buf), example: try FfiConverterBool.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: GuideBlock, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .heading(level,spans):
+            writeInt(&buf, Int32(1))
+            FfiConverterUInt8.write(level, into: &buf)
+            FfiConverterSequenceTypeGuideSpan.write(spans, into: &buf)
+            
+        
+        case let .paragraph(spans):
+            writeInt(&buf, Int32(2))
+            FfiConverterSequenceTypeGuideSpan.write(spans, into: &buf)
+            
+        
+        case let .list(ordered,items):
+            writeInt(&buf, Int32(3))
+            FfiConverterBool.write(ordered, into: &buf)
+            FfiConverterSequenceSequenceTypeGuideSpan.write(items, into: &buf)
+            
+        
+        case let .table(header,rows):
+            writeInt(&buf, Int32(4))
+            FfiConverterSequenceSequenceTypeGuideSpan.write(header, into: &buf)
+            FfiConverterSequenceSequenceSequenceTypeGuideSpan.write(rows, into: &buf)
+            
+        
+        case let .quote(spans):
+            writeInt(&buf, Int32(5))
+            FfiConverterSequenceTypeGuideSpan.write(spans, into: &buf)
+            
+        
+        case let .code(language,source,example):
+            writeInt(&buf, Int32(6))
+            FfiConverterString.write(language, into: &buf)
+            FfiConverterString.write(source, into: &buf)
+            FfiConverterBool.write(example, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGuideBlock_lift(_ buf: RustBuffer) throws -> GuideBlock {
+    return try FfiConverterTypeGuideBlock.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeGuideBlock_lower(_ value: GuideBlock) -> RustBuffer {
+    return FfiConverterTypeGuideBlock.lower(value)
 }
 
 
@@ -2911,6 +3191,30 @@ public func FfiConverterTypeShellCommand_lift(_ buf: RustBuffer) throws -> Shell
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionUInt32: FfiConverterRustBuffer {
+    typealias SwiftType = UInt32?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterUInt32.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterUInt32.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionString: FfiConverterRustBuffer {
     typealias SwiftType = String?
 
@@ -3131,6 +3435,31 @@ fileprivate struct FfiConverterSequenceTypeGraphPoint: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeGuideSpan: FfiConverterRustBuffer {
+    typealias SwiftType = [GuideSpan]
+
+    public static func write(_ value: [GuideSpan], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeGuideSpan.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GuideSpan] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [GuideSpan]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeGuideSpan.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeHistoryRow: FfiConverterRustBuffer {
     typealias SwiftType = [HistoryRow]
 
@@ -3176,6 +3505,92 @@ fileprivate struct FfiConverterSequenceTypeLookupArgument: FfiConverterRustBuffe
         }
         return seq
     }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeGuideBlock: FfiConverterRustBuffer {
+    typealias SwiftType = [GuideBlock]
+
+    public static func write(_ value: [GuideBlock], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeGuideBlock.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GuideBlock] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [GuideBlock]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeGuideBlock.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceSequenceTypeGuideSpan: FfiConverterRustBuffer {
+    typealias SwiftType = [[GuideSpan]]
+
+    public static func write(_ value: [[GuideSpan]], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterSequenceTypeGuideSpan.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [[GuideSpan]] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [[GuideSpan]]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterSequenceTypeGuideSpan.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceSequenceSequenceTypeGuideSpan: FfiConverterRustBuffer {
+    typealias SwiftType = [[[GuideSpan]]]
+
+    public static func write(_ value: [[[GuideSpan]]], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterSequenceSequenceTypeGuideSpan.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [[[GuideSpan]]] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [[[GuideSpan]]]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterSequenceSequenceTypeGuideSpan.read(from: &buf))
+        }
+        return seq
+    }
+}
+/**
+ * Parse a guide document into its block tree.
+ */
+public func guideBlocks(markdown: String) -> [GuideBlock]  {
+    return try!  FfiConverterSequenceTypeGuideBlock.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_epher_mobile_fn_func_guide_blocks(
+        FfiConverterString.lower(markdown),uniffiCallStatus
+    )
+})
 }
 /**
  * The top-level chapter titles (`## ` headings) of a guide document, in
@@ -3236,6 +3651,9 @@ private let initializationResult: InitializationResult = {
     let scaffolding_contract_version = ffi_epher_mobile_uniffi_contract_version()
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
+    }
+    if (uniffi_epher_mobile_checksum_func_guide_blocks() != 58466) {
+        return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_epher_mobile_checksum_func_guide_chapters() != 37417) {
         return InitializationResult.apiChecksumMismatch
@@ -3318,6 +3736,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_epher_mobile_checksum_method_store_language() != 35520) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_epher_mobile_checksum_method_store_read_only_warning() != 10304) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_epher_mobile_checksum_method_store_replay_lines() != 37091) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -3345,6 +3766,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_epher_mobile_checksum_method_store_save_theme() != 56498) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_epher_mobile_checksum_method_store_schema_version() != 4029) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_epher_mobile_checksum_method_store_theme() != 607) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -3354,7 +3778,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_epher_mobile_checksum_constructor_session_new() != 58209) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_epher_mobile_checksum_constructor_store_open_in_memory() != 47466) {
+    if (uniffi_epher_mobile_checksum_constructor_store_open() != 19801) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_epher_mobile_checksum_constructor_store_open_in_memory() != 32882) {
         return InitializationResult.apiChecksumMismatch
     }
 
