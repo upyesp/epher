@@ -4,7 +4,7 @@ use epher_native_catalogs::{
     android_qualifier, apple_locale, load_sources, native_catalog_key, parse_ftl, read_catalogs,
     render, workspace_root, write_from,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::PathBuf;
 
@@ -104,6 +104,112 @@ fn native_keys_are_lowercase_and_tag_the_uppercase_letters() {
     assert_eq!(native_catalog_key("key-hint-m_p"), "key_hint_m_p");
     assert_eq!(native_catalog_key("key-hint-m_P"), "key_hint_m_p_upper_p");
     assert_eq!(native_catalog_key("key-hint-ABc"), "key_hint_abc_upper_ab");
+}
+
+fn is_legal_native_key(name: &str) -> bool {
+    let mut characters = name.chars();
+    characters
+        .next()
+        .is_some_and(|first| first.is_ascii_lowercase())
+        && characters.all(|character| {
+            character.is_ascii_lowercase() || character.is_ascii_digit() || character == '_'
+        })
+}
+
+fn android_names(xml: &str) -> Vec<String> {
+    xml.lines()
+        .filter_map(|line| {
+            let rest = line.trim().strip_prefix("<string name=\"")?;
+            let end = rest.find('"')?;
+            Some(rest[..end].to_string())
+        })
+        .collect()
+}
+
+/// The rule is what aapt2 and Xcode both need: lowercase, no leading digit,
+/// and one name per Fluent id in every locale.
+#[test]
+fn every_emitted_android_name_is_a_lowercase_resource_name() {
+    let root = workspace_root();
+    let sources = load_sources(&root).unwrap();
+    let rendered = render(&sources).unwrap();
+    let english = &sources["en"];
+
+    let mapped: BTreeSet<String> = english
+        .iter()
+        .map(|message| native_catalog_key(&message.key))
+        .collect();
+    assert_eq!(
+        mapped.len(),
+        english.len(),
+        "two .ftl ids share one native key"
+    );
+    for name in &mapped {
+        assert!(
+            is_legal_native_key(name),
+            "{name} is not a legal native key"
+        );
+    }
+
+    for (qualifier, xml) in &rendered.android {
+        let emitted = android_names(xml);
+        assert_eq!(emitted.len(), english.len(), "{qualifier} lost resources");
+        assert_eq!(
+            emitted.iter().cloned().collect::<BTreeSet<_>>(),
+            mapped,
+            "{qualifier} does not carry exactly the mapped names"
+        );
+        for name in &emitted {
+            assert!(
+                is_legal_native_key(name),
+                "{qualifier}: {name} is not a legal native key"
+            );
+        }
+    }
+}
+
+/// The case tag makes the name a function of the id alone, so the output
+/// cannot move between runs or when a new key arrives, and the case pairs
+/// stay apart even where only one member exists today.
+#[test]
+fn the_native_key_mapping_is_stable_and_separates_the_case_pairs() {
+    let root = workspace_root();
+    let sources = load_sources(&root).unwrap();
+    let english = &sources["en"];
+
+    let forwards: BTreeMap<&str, String> = english
+        .iter()
+        .map(|message| (message.key.as_str(), native_catalog_key(&message.key)))
+        .collect();
+    let backwards: BTreeMap<&str, String> = english
+        .iter()
+        .rev()
+        .map(|message| (message.key.as_str(), native_catalog_key(&message.key)))
+        .collect();
+    assert_eq!(
+        forwards, backwards,
+        "the mapping depends on iteration order"
+    );
+
+    for pair in [
+        ("key-hint-g", "key-hint-G"),
+        ("key-hint-l_p", "key-hint-l_P"),
+        ("key-hint-m_p", "key-hint-m_P"),
+        ("key-hint-t_p", "key-hint-t_P"),
+    ] {
+        assert_ne!(
+            native_catalog_key(pair.0),
+            native_catalog_key(pair.1),
+            "{:?} and {:?} share a native key",
+            pair.0,
+            pair.1
+        );
+    }
+
+    assert_eq!(forwards["key-hint-G"], "key_hint_g_upper_g");
+    assert_eq!(forwards["key-hint-l_P"], "key_hint_l_p_upper_p");
+    assert_eq!(forwards["key-hint-m_P"], "key_hint_m_p_upper_p");
+    assert_eq!(forwards["key-hint-t_P"], "key_hint_t_p_upper_p");
 }
 
 #[test]
