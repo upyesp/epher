@@ -54,7 +54,7 @@
         }
       }
     },
-    "animate-stop": {
+    "animate_stop": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -160,7 +160,7 @@
         }
       }
     },
-    "answer-copied": {
+    "answer_copied": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -213,7 +213,7 @@
         }
       }
     },
-    "answer-copy": {
+    "answer_copy": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -266,7 +266,7 @@
         }
       }
     },
-    "answer-copy-failed": {
+    "answer_copy_failed": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -319,7 +319,7 @@
         }
       }
     },
-    "answers-count": {
+    "answers_count": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -372,7 +372,7 @@
         }
       }
     },
-    "app-name": {
+    "app_name": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -425,7 +425,7 @@
         }
       }
     },
-    "autocomplete-label": {
+    "autocomplete_label": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -478,7 +478,7 @@
         }
       }
     },
-    "calc-pane": {
+    "calc_pane": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -531,7 +531,7 @@
         }
       }
     },
-    "clear-entry": {
+    "clear_entry": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -584,7 +584,7 @@
         }
       }
     },
-    "clear-history": {
+    "clear_history": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -637,7 +637,7 @@
         }
       }
     },
-    "constants-group-astronomy": {
+    "constants_group_astronomy": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -690,7 +690,7 @@
         }
       }
     },
-    "constants-group-chemistry": {
+    "constants_group_chemistry": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -743,7 +743,7 @@
         }
       }
     },
-    "constants-group-math": {
+    "constants_group_math": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -796,7 +796,7 @@
         }
       }
     },
-    "constants-group-physics": {
+    "constants_group_physics": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -849,7 +849,7 @@
         }
       }
     },
-    "constants-insert-hint": {
+    "constants_insert_hint": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -902,7 +902,7 @@
         }
       }
     },
-    "constants-no-results": {
+    "constants_no_results": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -955,7 +955,7 @@
         }
       }
     },
-    "constants-search": {
+    "constants_search": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -1008,7 +1008,7 @@
         }
       }
     },
-    "copy-line": {
+    "copy_line": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -1061,7 +1061,7 @@
         }
       }
     },
-    "delete-entry": {
+    "delete_entry": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -1114,7 +1114,7 @@
         }
       }
     },
-    "entry-label": {
+    "entry_label": {
       "comment": "The entry field: its accessible name and its visual placeholder.",
       "extractionState": "manual",
       "localizations": {
@@ -1168,7 +1168,7 @@
         }
       }
     },
-    "entry-placeholder": {
+    "entry_placeholder": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -1274,7 +1274,7 @@
         }
       }
     },
-    "examples-load-hint": {
+    "examples_load_hint": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -1327,7 +1327,7 @@
         }
       }
     },
-    "examples-no-results": {
+    "examples_no_results": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -1380,7 +1380,7 @@
         }
       }
     },
-    "examples-search": {
+    "examples_search": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -1433,590 +1433,7 @@
         }
       }
     },
-    "graph-clear": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مسح الرسم البياني"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Graph leeren"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clear graph"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Borrar gráfica"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Effacer le graphique"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ग्राफ़ साफ़ करें"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Limpar gráfico"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "清空图形"
-          }
-        }
-      }
-    },
-    "graph-cleared": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تم مسح الرسم البياني"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Graph geleert"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Graph cleared"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gráfica borrada"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Graphique effacé"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ग्राफ़ साफ़ हो गया"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gráfico limpo"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "图形已清空"
-          }
-        }
-      }
-    },
-    "graph-copied": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تم نسخ SVG إلى الحافظة"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SVG in die Zwischenablage kopiert"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SVG copied to clipboard"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SVG copiado al portapapeles"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SVG copié dans le presse-papiers"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SVG क्लिपबोर्ड पर कॉपी हो गया"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SVG copiado para a área de transferência"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SVG 已复制到剪贴板"
-          }
-        }
-      }
-    },
-    "graph-copy": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "انسخ SVG"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SVG kopieren"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy SVG"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copiar SVG"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copier le SVG"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SVG कॉपी करें"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copiar SVG"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "复制 SVG"
-          }
-        }
-      }
-    },
-    "graph-copy-failed": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تعذّر نسخ SVG"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SVG konnte nicht kopiert werden"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn't copy the SVG"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo copiar el SVG"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible de copier le SVG"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SVG कॉपी नहीं हो सका"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não foi possível copiar o SVG"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法复制 SVG"
-          }
-        }
-      }
-    },
-    "graph-empty": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لا يوجد رسم بياني"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Es ist nichts geplottet"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nothing is plotted"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No hay ninguna gráfica"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rien n’est tracé"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "कुछ भी आलेखित नहीं है"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nada está plotado"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "尚未绘制图形"
-          }
-        }
-      }
-    },
-    "graph-no-path": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "حدد ملفًا للحفظ فيه"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nennen Sie eine Datei zum Speichern"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Name a file to save to"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Indica un archivo donde guardar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Indiquez un fichier où enregistrer"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "सहेजने के लिए एक फ़ाइल बताएँ"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Indique um arquivo para salvar"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请指定要保存的文件"
-          }
-        }
-      }
-    },
-    "graph-png-failed": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تعذر حفظ PNG"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PNG konnte nicht gespeichert werden"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn't save the PNG"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo guardar el PNG"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible d'enregistrer le PNG"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PNG सहेजा नहीं जा सका"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não foi possível salvar o PNG"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法保存 PNG"
-          }
-        }
-      }
-    },
-    "graph-png-saved": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تم حفظ PNG"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PNG gespeichert"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PNG saved"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PNG guardado"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PNG enregistré"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PNG सहेजा गया"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PNG salvo"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PNG 已保存"
-          }
-        }
-      }
-    },
-    "graph-points": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "نقاط الاهتمام"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Besondere Punkte"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Points of interest"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puntos de interés"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Points d'intérêt"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "रुचि के बिंदु"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pontos de interesse"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "关注点"
-          }
-        }
-      }
-    },
-    "graph-save-png": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "حفظ PNG"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PNG speichern"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save PNG"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guardar PNG"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enregistrer le PNG"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PNG सहेजें"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salvar PNG"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保存 PNG"
-          }
-        }
-      }
-    },
-    "graph3d-hint": {
+    "graph3d_hint": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -2069,7 +1486,590 @@
         }
       }
     },
-    "guide-close": {
+    "graph_clear": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح الرسم البياني"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graph leeren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear graph"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar gráfica"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effacer le graphique"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ग्राफ़ साफ़ करें"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpar gráfico"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清空图形"
+          }
+        }
+      }
+    },
+    "graph_cleared": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم مسح الرسم البياني"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graph geleert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graph cleared"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gráfica borrada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graphique effacé"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ग्राफ़ साफ़ हो गया"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gráfico limpo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图形已清空"
+          }
+        }
+      }
+    },
+    "graph_copied": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم نسخ SVG إلى الحافظة"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SVG in die Zwischenablage kopiert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SVG copied to clipboard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SVG copiado al portapapeles"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SVG copié dans le presse-papiers"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SVG क्लिपबोर्ड पर कॉपी हो गया"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SVG copiado para a área de transferência"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SVG 已复制到剪贴板"
+          }
+        }
+      }
+    },
+    "graph_copy": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انسخ SVG"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SVG kopieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy SVG"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar SVG"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier le SVG"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SVG कॉपी करें"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar SVG"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制 SVG"
+          }
+        }
+      }
+    },
+    "graph_copy_failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر نسخ SVG"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SVG konnte nicht kopiert werden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't copy the SVG"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo copiar el SVG"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de copier le SVG"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SVG कॉपी नहीं हो सका"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível copiar o SVG"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法复制 SVG"
+          }
+        }
+      }
+    },
+    "graph_empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد رسم بياني"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es ist nichts geplottet"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is plotted"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay ninguna gráfica"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien n’est tracé"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कुछ भी आलेखित नहीं है"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada está plotado"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未绘制图形"
+          }
+        }
+      }
+    },
+    "graph_no_path": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدد ملفًا للحفظ فيه"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nennen Sie eine Datei zum Speichern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name a file to save to"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indica un archivo donde guardar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indiquez un fichier où enregistrer"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहेजने के लिए एक फ़ाइल बताएँ"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indique um arquivo para salvar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请指定要保存的文件"
+          }
+        }
+      }
+    },
+    "graph_png_failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذر حفظ PNG"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG konnte nicht gespeichert werden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't save the PNG"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar el PNG"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d'enregistrer le PNG"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG सहेजा नहीं जा सका"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível salvar o PNG"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存 PNG"
+          }
+        }
+      }
+    },
+    "graph_png_saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم حفظ PNG"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG gespeichert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG saved"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG guardado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG enregistré"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG सहेजा गया"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG salvo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG 已保存"
+          }
+        }
+      }
+    },
+    "graph_points": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نقاط الاهتمام"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besondere Punkte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Points of interest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puntos de interés"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Points d'intérêt"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रुचि के बिंदु"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pontos de interesse"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关注点"
+          }
+        }
+      }
+    },
+    "graph_save_png": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حفظ PNG"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG speichern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save PNG"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar PNG"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer le PNG"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG सहेजें"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salvar PNG"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存 PNG"
+          }
+        }
+      }
+    },
+    "guide_close": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -2122,7 +2122,7 @@
         }
       }
     },
-    "guide-contents": {
+    "guide_contents": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -2175,7 +2175,7 @@
         }
       }
     },
-    "guide-hint": {
+    "guide_hint": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -2228,7 +2228,7 @@
         }
       }
     },
-    "guide-hint-close": {
+    "guide_hint_close": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -2281,7 +2281,7 @@
         }
       }
     },
-    "guide-insert-hint": {
+    "guide_insert_hint": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -2334,7 +2334,7 @@
         }
       }
     },
-    "guide-loading": {
+    "guide_loading": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -2387,7 +2387,7 @@
         }
       }
     },
-    "guide-no-results": {
+    "guide_no_results": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -2440,7 +2440,7 @@
         }
       }
     },
-    "guide-search": {
+    "guide_search": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -2493,7 +2493,7 @@
         }
       }
     },
-    "guide-search-placeholder": {
+    "guide_search_placeholder": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -2546,7 +2546,7 @@
         }
       }
     },
-    "guide-unavailable": {
+    "guide_unavailable": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -2599,7 +2599,7 @@
         }
       }
     },
-    "help-no-description": {
+    "help_no_description": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -2705,7 +2705,7 @@
         }
       }
     },
-    "history-cleared": {
+    "history_cleared": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -2758,7 +2758,7 @@
         }
       }
     },
-    "install-cli": {
+    "install_cli": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -2811,7 +2811,7 @@
         }
       }
     },
-    "install-cli-already": {
+    "install_cli_already": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -2864,7 +2864,7 @@
         }
       }
     },
-    "install-cli-failed": {
+    "install_cli_failed": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -2917,7 +2917,7 @@
         }
       }
     },
-    "install-cli-ok": {
+    "install_cli_ok": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -2970,60 +2970,7 @@
         }
       }
     },
-    "key-hint-G": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ثابت الجذب النيوتوني"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Newtons Gravitationskonstante"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Newton's gravitational constant"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Constante gravitacional de Newton"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Constante gravitationnelle de Newton"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "न्यूटन का गुरुत्वाकर्षण नियतांक"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Constante gravitacional de Newton"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "牛顿引力常数"
-          }
-        }
-      }
-    },
-    "key-hint-a_0": {
+    "key_hint_a_0": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -3076,7 +3023,7 @@
         }
       }
     },
-    "key-hint-abs": {
+    "key_hint_abs": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -3129,7 +3076,7 @@
         }
       }
     },
-    "key-hint-acos": {
+    "key_hint_acos": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -3182,7 +3129,7 @@
         }
       }
     },
-    "key-hint-acosh": {
+    "key_hint_acosh": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -3235,7 +3182,7 @@
         }
       }
     },
-    "key-hint-add": {
+    "key_hint_add": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -3288,7 +3235,7 @@
         }
       }
     },
-    "key-hint-airmass": {
+    "key_hint_airmass": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -3341,7 +3288,7 @@
         }
       }
     },
-    "key-hint-alpha": {
+    "key_hint_alpha": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -3394,7 +3341,7 @@
         }
       }
     },
-    "key-hint-alt": {
+    "key_hint_alt": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -3447,7 +3394,7 @@
         }
       }
     },
-    "key-hint-amort": {
+    "key_hint_amort": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -3500,7 +3447,7 @@
         }
       }
     },
-    "key-hint-anova": {
+    "key_hint_anova": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -3553,7 +3500,7 @@
         }
       }
     },
-    "key-hint-ans": {
+    "key_hint_ans": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -3606,7 +3553,7 @@
         }
       }
     },
-    "key-hint-arg": {
+    "key_hint_arg": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -3659,7 +3606,7 @@
         }
       }
     },
-    "key-hint-asin": {
+    "key_hint_asin": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -3712,7 +3659,7 @@
         }
       }
     },
-    "key-hint-asinh": {
+    "key_hint_asinh": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -3765,7 +3712,7 @@
         }
       }
     },
-    "key-hint-atan": {
+    "key_hint_atan": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -3818,7 +3765,7 @@
         }
       }
     },
-    "key-hint-atan2": {
+    "key_hint_atan2": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -3871,7 +3818,7 @@
         }
       }
     },
-    "key-hint-atanh": {
+    "key_hint_atanh": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -3924,7 +3871,7 @@
         }
       }
     },
-    "key-hint-atm": {
+    "key_hint_atm": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -3977,7 +3924,7 @@
         }
       }
     },
-    "key-hint-au": {
+    "key_hint_au": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -4030,7 +3977,7 @@
         }
       }
     },
-    "key-hint-az": {
+    "key_hint_az": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -4083,7 +4030,7 @@
         }
       }
     },
-    "key-hint-backspace": {
+    "key_hint_backspace": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -4136,7 +4083,7 @@
         }
       }
     },
-    "key-hint-big": {
+    "key_hint_big": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -4189,7 +4136,7 @@
         }
       }
     },
-    "key-hint-bin": {
+    "key_hint_bin": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -4242,7 +4189,7 @@
         }
       }
     },
-    "key-hint-binomcdf": {
+    "key_hint_binomcdf": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -4295,7 +4242,7 @@
         }
       }
     },
-    "key-hint-binompdf": {
+    "key_hint_binompdf": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -4348,7 +4295,7 @@
         }
       }
     },
-    "key-hint-bits": {
+    "key_hint_bits": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -4401,7 +4348,7 @@
         }
       }
     },
-    "key-hint-c": {
+    "key_hint_c": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -4454,7 +4401,7 @@
         }
       }
     },
-    "key-hint-cbrt": {
+    "key_hint_cbrt": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -4507,7 +4454,7 @@
         }
       }
     },
-    "key-hint-ceil": {
+    "key_hint_ceil": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -4560,7 +4507,7 @@
         }
       }
     },
-    "key-hint-chi2cdf": {
+    "key_hint_chi2cdf": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -4613,7 +4560,7 @@
         }
       }
     },
-    "key-hint-chi2pdf": {
+    "key_hint_chi2pdf": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -4666,7 +4613,7 @@
         }
       }
     },
-    "key-hint-chisq_gof": {
+    "key_hint_chisq_gof": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -4719,7 +4666,7 @@
         }
       }
     },
-    "key-hint-clear": {
+    "key_hint_clear": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -4772,7 +4719,7 @@
         }
       }
     },
-    "key-hint-comma": {
+    "key_hint_comma": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -4825,7 +4772,7 @@
         }
       }
     },
-    "key-hint-compound_interest": {
+    "key_hint_compound_interest": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -4878,7 +4825,7 @@
         }
       }
     },
-    "key-hint-conj": {
+    "key_hint_conj": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -4931,7 +4878,7 @@
         }
       }
     },
-    "key-hint-cos": {
+    "key_hint_cos": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -4984,7 +4931,7 @@
         }
       }
     },
-    "key-hint-cosh": {
+    "key_hint_cosh": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -5037,7 +4984,7 @@
         }
       }
     },
-    "key-hint-date": {
+    "key_hint_date": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -5090,7 +5037,7 @@
         }
       }
     },
-    "key-hint-dawes": {
+    "key_hint_dawes": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -5143,7 +5090,7 @@
         }
       }
     },
-    "key-hint-dec": {
+    "key_hint_dec": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -5196,7 +5143,7 @@
         }
       }
     },
-    "key-hint-december_solstice": {
+    "key_hint_december_solstice": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -5249,7 +5196,7 @@
         }
       }
     },
-    "key-hint-decl": {
+    "key_hint_decl": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -5302,7 +5249,7 @@
         }
       }
     },
-    "key-hint-deg": {
+    "key_hint_deg": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -5355,7 +5302,7 @@
         }
       }
     },
-    "key-hint-deg2dms": {
+    "key_hint_deg2dms": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -5408,7 +5355,7 @@
         }
       }
     },
-    "key-hint-deg2hms": {
+    "key_hint_deg2hms": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -5461,7 +5408,7 @@
         }
       }
     },
-    "key-hint-delta_t": {
+    "key_hint_delta_t": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -5514,7 +5461,7 @@
         }
       }
     },
-    "key-hint-derivative": {
+    "key_hint_derivative": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -5567,7 +5514,7 @@
         }
       }
     },
-    "key-hint-det": {
+    "key_hint_det": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -5620,7 +5567,7 @@
         }
       }
     },
-    "key-hint-diam": {
+    "key_hint_diam": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -5673,7 +5620,7 @@
         }
       }
     },
-    "key-hint-dim": {
+    "key_hint_dim": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -5726,7 +5673,7 @@
         }
       }
     },
-    "key-hint-dist": {
+    "key_hint_dist": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -5779,7 +5726,7 @@
         }
       }
     },
-    "key-hint-dist_mod": {
+    "key_hint_dist_mod": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -5832,7 +5779,7 @@
         }
       }
     },
-    "key-hint-div": {
+    "key_hint_div": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -5885,7 +5832,7 @@
         }
       }
     },
-    "key-hint-dms2deg": {
+    "key_hint_dms2deg": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -5938,7 +5885,7 @@
         }
       }
     },
-    "key-hint-e": {
+    "key_hint_e": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -5991,7 +5938,7 @@
         }
       }
     },
-    "key-hint-engineering": {
+    "key_hint_engineering": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -6044,7 +5991,7 @@
         }
       }
     },
-    "key-hint-eps_0": {
+    "key_hint_eps_0": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -6097,7 +6044,7 @@
         }
       }
     },
-    "key-hint-equals": {
+    "key_hint_equals": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -6150,7 +6097,7 @@
         }
       }
     },
-    "key-hint-ev": {
+    "key_hint_ev": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -6203,7 +6150,7 @@
         }
       }
     },
-    "key-hint-exact": {
+    "key_hint_exact": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -6256,7 +6203,7 @@
         }
       }
     },
-    "key-hint-exp": {
+    "key_hint_exp": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -6309,7 +6256,7 @@
         }
       }
     },
-    "key-hint-expreg": {
+    "key_hint_expreg": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -6362,7 +6309,7 @@
         }
       }
     },
-    "key-hint-fact": {
+    "key_hint_fact": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -6415,7 +6362,7 @@
         }
       }
     },
-    "key-hint-factors": {
+    "key_hint_factors": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -6468,7 +6415,7 @@
         }
       }
     },
-    "key-hint-faraday": {
+    "key_hint_faraday": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -6521,7 +6468,7 @@
         }
       }
     },
-    "key-hint-find": {
+    "key_hint_find": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -6574,7 +6521,7 @@
         }
       }
     },
-    "key-hint-fixed": {
+    "key_hint_fixed": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -6627,7 +6574,7 @@
         }
       }
     },
-    "key-hint-floor": {
+    "key_hint_floor": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -6680,7 +6627,7 @@
         }
       }
     },
-    "key-hint-frac": {
+    "key_hint_frac": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -6733,7 +6680,7 @@
         }
       }
     },
-    "key-hint-g": {
+    "key_hint_g": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -6786,7 +6733,60 @@
         }
       }
     },
-    "key-hint-gamma": {
+    "key_hint_g_upper_g": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ثابت الجذب النيوتوني"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Newtons Gravitationskonstante"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Newton's gravitational constant"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Constante gravitacional de Newton"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Constante gravitationnelle de Newton"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "न्यूटन का गुरुत्वाकर्षण नियतांक"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Constante gravitacional de Newton"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "牛顿引力常数"
+          }
+        }
+      }
+    },
+    "key_hint_gamma": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -6839,7 +6839,7 @@
         }
       }
     },
-    "key-hint-gcd": {
+    "key_hint_gcd": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -6892,7 +6892,7 @@
         }
       }
     },
-    "key-hint-graph": {
+    "key_hint_graph": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -6945,7 +6945,7 @@
         }
       }
     },
-    "key-hint-graph3d": {
+    "key_hint_graph3d": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -6998,7 +6998,7 @@
         }
       }
     },
-    "key-hint-grouped": {
+    "key_hint_grouped": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -7051,7 +7051,7 @@
         }
       }
     },
-    "key-hint-h": {
+    "key_hint_h": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -7104,7 +7104,7 @@
         }
       }
     },
-    "key-hint-h_bar": {
+    "key_hint_h_bar": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -7157,7 +7157,7 @@
         }
       }
     },
-    "key-hint-hex": {
+    "key_hint_hex": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -7210,7 +7210,7 @@
         }
       }
     },
-    "key-hint-hms2deg": {
+    "key_hint_hms2deg": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -7263,7 +7263,7 @@
         }
       }
     },
-    "key-hint-hypot": {
+    "key_hint_hypot": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -7316,7 +7316,7 @@
         }
       }
     },
-    "key-hint-i": {
+    "key_hint_i": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -7369,7 +7369,7 @@
         }
       }
     },
-    "key-hint-illum": {
+    "key_hint_illum": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -7422,7 +7422,7 @@
         }
       }
     },
-    "key-hint-im": {
+    "key_hint_im": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -7475,7 +7475,7 @@
         }
       }
     },
-    "key-hint-integral": {
+    "key_hint_integral": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -7528,7 +7528,7 @@
         }
       }
     },
-    "key-hint-inv": {
+    "key_hint_inv": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -7581,7 +7581,7 @@
         }
       }
     },
-    "key-hint-invchi2": {
+    "key_hint_invchi2": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -7634,7 +7634,7 @@
         }
       }
     },
-    "key-hint-invnorm": {
+    "key_hint_invnorm": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -7687,7 +7687,7 @@
         }
       }
     },
-    "key-hint-invt": {
+    "key_hint_invt": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -7740,7 +7740,7 @@
         }
       }
     },
-    "key-hint-irr": {
+    "key_hint_irr": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -7793,7 +7793,7 @@
         }
       }
     },
-    "key-hint-iso": {
+    "key_hint_iso": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -7846,7 +7846,7 @@
         }
       }
     },
-    "key-hint-isprime": {
+    "key_hint_isprime": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -7899,7 +7899,7 @@
         }
       }
     },
-    "key-hint-j": {
+    "key_hint_j": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -7952,7 +7952,7 @@
         }
       }
     },
-    "key-hint-jd": {
+    "key_hint_jd": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -8005,7 +8005,7 @@
         }
       }
     },
-    "key-hint-join": {
+    "key_hint_join": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -8058,7 +8058,7 @@
         }
       }
     },
-    "key-hint-june_solstice": {
+    "key_hint_june_solstice": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -8111,7 +8111,7 @@
         }
       }
     },
-    "key-hint-jy2mag": {
+    "key_hint_jy2mag": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -8164,7 +8164,7 @@
         }
       }
     },
-    "key-hint-k": {
+    "key_hint_k": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -8217,7 +8217,7 @@
         }
       }
     },
-    "key-hint-k_b": {
+    "key_hint_k_b": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -8270,7 +8270,7 @@
         }
       }
     },
-    "key-hint-kepler": {
+    "key_hint_kepler": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -8323,7 +8323,7 @@
         }
       }
     },
-    "key-hint-l_P": {
+    "key_hint_l_p_upper_p": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -8376,7 +8376,7 @@
         }
       }
     },
-    "key-hint-l_sun": {
+    "key_hint_l_sun": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -8429,7 +8429,7 @@
         }
       }
     },
-    "key-hint-lambda_c": {
+    "key_hint_lambda_c": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -8482,7 +8482,7 @@
         }
       }
     },
-    "key-hint-lbrace": {
+    "key_hint_lbrace": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -8535,7 +8535,7 @@
         }
       }
     },
-    "key-hint-lcm": {
+    "key_hint_lcm": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -8588,7 +8588,7 @@
         }
       }
     },
-    "key-hint-len": {
+    "key_hint_len": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -8641,7 +8641,7 @@
         }
       }
     },
-    "key-hint-linreg": {
+    "key_hint_linreg": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -8694,7 +8694,7 @@
         }
       }
     },
-    "key-hint-ln": {
+    "key_hint_ln": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -8747,7 +8747,7 @@
         }
       }
     },
-    "key-hint-log": {
+    "key_hint_log": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -8800,7 +8800,7 @@
         }
       }
     },
-    "key-hint-log2": {
+    "key_hint_log2": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -8853,7 +8853,7 @@
         }
       }
     },
-    "key-hint-logb": {
+    "key_hint_logb": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -8906,7 +8906,7 @@
         }
       }
     },
-    "key-hint-logreg": {
+    "key_hint_logreg": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -8959,7 +8959,7 @@
         }
       }
     },
-    "key-hint-lower": {
+    "key_hint_lower": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -9012,7 +9012,7 @@
         }
       }
     },
-    "key-hint-lpar": {
+    "key_hint_lpar": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -9065,7 +9065,7 @@
         }
       }
     },
-    "key-hint-lsqb": {
+    "key_hint_lsqb": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -9118,7 +9118,7 @@
         }
       }
     },
-    "key-hint-lst": {
+    "key_hint_lst": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -9171,7 +9171,7 @@
         }
       }
     },
-    "key-hint-ly": {
+    "key_hint_ly": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -9224,60 +9224,7 @@
         }
       }
     },
-    "key-hint-m_P": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "كتلة بلانك"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planck-Masse"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planck mass"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Masa de Planck"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Masse de Planck"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "प्लैंक द्रव्यमान"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Massa de Planck"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "普朗克质量"
-          }
-        }
-      }
-    },
-    "key-hint-m_e": {
+    "key_hint_m_e": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -9330,7 +9277,7 @@
         }
       }
     },
-    "key-hint-m_earth": {
+    "key_hint_m_earth": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -9383,7 +9330,7 @@
         }
       }
     },
-    "key-hint-m_moon": {
+    "key_hint_m_moon": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -9436,7 +9383,7 @@
         }
       }
     },
-    "key-hint-m_n": {
+    "key_hint_m_n": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -9489,7 +9436,7 @@
         }
       }
     },
-    "key-hint-m_p": {
+    "key_hint_m_p": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -9542,7 +9489,60 @@
         }
       }
     },
-    "key-hint-m_sun": {
+    "key_hint_m_p_upper_p": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كتلة بلانك"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planck-Masse"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planck mass"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masa de Planck"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masse de Planck"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "प्लैंक द्रव्यमान"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Massa de Planck"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "普朗克质量"
+          }
+        }
+      }
+    },
+    "key_hint_m_sun": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -9595,7 +9595,7 @@
         }
       }
     },
-    "key-hint-m_u": {
+    "key_hint_m_u": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -9648,7 +9648,7 @@
         }
       }
     },
-    "key-hint-mag": {
+    "key_hint_mag": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -9701,7 +9701,7 @@
         }
       }
     },
-    "key-hint-mag2jy": {
+    "key_hint_mag2jy": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -9754,7 +9754,7 @@
         }
       }
     },
-    "key-hint-march_equinox": {
+    "key_hint_march_equinox": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -9807,7 +9807,7 @@
         }
       }
     },
-    "key-hint-max": {
+    "key_hint_max": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -9860,7 +9860,7 @@
         }
       }
     },
-    "key-hint-mean": {
+    "key_hint_mean": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -9913,7 +9913,7 @@
         }
       }
     },
-    "key-hint-median": {
+    "key_hint_median": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -9966,7 +9966,7 @@
         }
       }
     },
-    "key-hint-min": {
+    "key_hint_min": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -10019,7 +10019,7 @@
         }
       }
     },
-    "key-hint-mjd": {
+    "key_hint_mjd": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -10072,7 +10072,7 @@
         }
       }
     },
-    "key-hint-mod": {
+    "key_hint_mod": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -10125,7 +10125,7 @@
         }
       }
     },
-    "key-hint-mode": {
+    "key_hint_mode": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -10178,7 +10178,7 @@
         }
       }
     },
-    "key-hint-modpow": {
+    "key_hint_modpow": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -10231,7 +10231,7 @@
         }
       }
     },
-    "key-hint-mu_0": {
+    "key_hint_mu_0": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -10284,7 +10284,7 @@
         }
       }
     },
-    "key-hint-mu_b": {
+    "key_hint_mu_b": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -10337,7 +10337,7 @@
         }
       }
     },
-    "key-hint-mu_n": {
+    "key_hint_mu_n": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -10390,7 +10390,7 @@
         }
       }
     },
-    "key-hint-mul": {
+    "key_hint_mul": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -10443,7 +10443,7 @@
         }
       }
     },
-    "key-hint-n_a": {
+    "key_hint_n_a": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -10496,7 +10496,7 @@
         }
       }
     },
-    "key-hint-ncr": {
+    "key_hint_ncr": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -10549,7 +10549,7 @@
         }
       }
     },
-    "key-hint-ndivisors": {
+    "key_hint_ndivisors": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -10602,7 +10602,7 @@
         }
       }
     },
-    "key-hint-newline": {
+    "key_hint_newline": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -10655,7 +10655,7 @@
         }
       }
     },
-    "key-hint-nextprime": {
+    "key_hint_nextprime": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -10708,7 +10708,7 @@
         }
       }
     },
-    "key-hint-normcdf": {
+    "key_hint_normcdf": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -10761,7 +10761,7 @@
         }
       }
     },
-    "key-hint-normpdf": {
+    "key_hint_normpdf": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -10814,7 +10814,7 @@
         }
       }
     },
-    "key-hint-now": {
+    "key_hint_now": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -10867,7 +10867,7 @@
         }
       }
     },
-    "key-hint-npr": {
+    "key_hint_npr": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -10920,7 +10920,7 @@
         }
       }
     },
-    "key-hint-npv": {
+    "key_hint_npv": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -10973,7 +10973,7 @@
         }
       }
     },
-    "key-hint-oct": {
+    "key_hint_oct": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -11026,7 +11026,7 @@
         }
       }
     },
-    "key-hint-pc": {
+    "key_hint_pc": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -11079,7 +11079,7 @@
         }
       }
     },
-    "key-hint-percent": {
+    "key_hint_percent": {
       "comment": "Percentage, number theory, and physical constants (ADR-0042)",
       "extractionState": "manual",
       "localizations": {
@@ -11133,7 +11133,7 @@
         }
       }
     },
-    "key-hint-phase": {
+    "key_hint_phase": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -11186,7 +11186,7 @@
         }
       }
     },
-    "key-hint-phi": {
+    "key_hint_phi": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -11239,7 +11239,7 @@
         }
       }
     },
-    "key-hint-phi_0": {
+    "key_hint_phi_0": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -11292,7 +11292,7 @@
         }
       }
     },
-    "key-hint-pi": {
+    "key_hint_pi": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -11345,7 +11345,7 @@
         }
       }
     },
-    "key-hint-poissoncdf": {
+    "key_hint_poissoncdf": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -11398,7 +11398,7 @@
         }
       }
     },
-    "key-hint-poissonpdf": {
+    "key_hint_poissonpdf": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -11451,7 +11451,7 @@
         }
       }
     },
-    "key-hint-pow": {
+    "key_hint_pow": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -11504,7 +11504,7 @@
         }
       }
     },
-    "key-hint-powreg": {
+    "key_hint_powreg": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -11557,7 +11557,7 @@
         }
       }
     },
-    "key-hint-prevprime": {
+    "key_hint_prevprime": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -11610,7 +11610,7 @@
         }
       }
     },
-    "key-hint-product": {
+    "key_hint_product": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -11663,7 +11663,7 @@
         }
       }
     },
-    "key-hint-q_e": {
+    "key_hint_q_e": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -11716,7 +11716,7 @@
         }
       }
     },
-    "key-hint-quadreg": {
+    "key_hint_quadreg": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -11769,7 +11769,7 @@
         }
       }
     },
-    "key-hint-quartile": {
+    "key_hint_quartile": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -11822,7 +11822,7 @@
         }
       }
     },
-    "key-hint-quote": {
+    "key_hint_quote": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -11875,7 +11875,7 @@
         }
       }
     },
-    "key-hint-r_e": {
+    "key_hint_r_e": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -11928,7 +11928,7 @@
         }
       }
     },
-    "key-hint-r_earth": {
+    "key_hint_r_earth": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -11981,7 +11981,7 @@
         }
       }
     },
-    "key-hint-r_gas": {
+    "key_hint_r_gas": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -12034,7 +12034,7 @@
         }
       }
     },
-    "key-hint-r_inf": {
+    "key_hint_r_inf": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -12087,7 +12087,7 @@
         }
       }
     },
-    "key-hint-r_moon": {
+    "key_hint_r_moon": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -12140,7 +12140,7 @@
         }
       }
     },
-    "key-hint-r_sun": {
+    "key_hint_r_sun": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -12193,7 +12193,7 @@
         }
       }
     },
-    "key-hint-ra": {
+    "key_hint_ra": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -12246,7 +12246,7 @@
         }
       }
     },
-    "key-hint-rad": {
+    "key_hint_rad": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -12299,7 +12299,7 @@
         }
       }
     },
-    "key-hint-randint": {
+    "key_hint_randint": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -12352,7 +12352,7 @@
         }
       }
     },
-    "key-hint-randn": {
+    "key_hint_randn": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -12405,7 +12405,7 @@
         }
       }
     },
-    "key-hint-random": {
+    "key_hint_random": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -12458,7 +12458,7 @@
         }
       }
     },
-    "key-hint-randseed": {
+    "key_hint_randseed": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -12511,7 +12511,7 @@
         }
       }
     },
-    "key-hint-range": {
+    "key_hint_range": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -12564,7 +12564,7 @@
         }
       }
     },
-    "key-hint-rbrace": {
+    "key_hint_rbrace": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -12617,7 +12617,7 @@
         }
       }
     },
-    "key-hint-re": {
+    "key_hint_re": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -12670,7 +12670,7 @@
         }
       }
     },
-    "key-hint-ref": {
+    "key_hint_ref": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -12723,7 +12723,7 @@
         }
       }
     },
-    "key-hint-replace": {
+    "key_hint_replace": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -12776,7 +12776,7 @@
         }
       }
     },
-    "key-hint-rise": {
+    "key_hint_rise": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -12829,7 +12829,7 @@
         }
       }
     },
-    "key-hint-root": {
+    "key_hint_root": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -12882,7 +12882,7 @@
         }
       }
     },
-    "key-hint-round": {
+    "key_hint_round": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -12935,7 +12935,7 @@
         }
       }
     },
-    "key-hint-rpar": {
+    "key_hint_rpar": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -12988,7 +12988,7 @@
         }
       }
     },
-    "key-hint-rref": {
+    "key_hint_rref": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -13041,7 +13041,7 @@
         }
       }
     },
-    "key-hint-rsqb": {
+    "key_hint_rsqb": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -13094,7 +13094,7 @@
         }
       }
     },
-    "key-hint-scientific": {
+    "key_hint_scientific": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -13147,7 +13147,7 @@
         }
       }
     },
-    "key-hint-semi": {
+    "key_hint_semi": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -13200,7 +13200,7 @@
         }
       }
     },
-    "key-hint-september_equinox": {
+    "key_hint_september_equinox": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -13253,7 +13253,7 @@
         }
       }
     },
-    "key-hint-set": {
+    "key_hint_set": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -13306,7 +13306,7 @@
         }
       }
     },
-    "key-hint-sigma_sb": {
+    "key_hint_sigma_sb": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -13359,7 +13359,7 @@
         }
       }
     },
-    "key-hint-sign": {
+    "key_hint_sign": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -13412,7 +13412,7 @@
         }
       }
     },
-    "key-hint-simple_interest": {
+    "key_hint_simple_interest": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -13465,7 +13465,7 @@
         }
       }
     },
-    "key-hint-sin": {
+    "key_hint_sin": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -13518,7 +13518,7 @@
         }
       }
     },
-    "key-hint-sinh": {
+    "key_hint_sinh": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -13571,7 +13571,7 @@
         }
       }
     },
-    "key-hint-solar3d": {
+    "key_hint_solar3d": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -13624,7 +13624,7 @@
         }
       }
     },
-    "key-hint-sort": {
+    "key_hint_sort": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -13677,7 +13677,7 @@
         }
       }
     },
-    "key-hint-split": {
+    "key_hint_split": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -13730,7 +13730,7 @@
         }
       }
     },
-    "key-hint-sqrt": {
+    "key_hint_sqrt": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -13783,7 +13783,7 @@
         }
       }
     },
-    "key-hint-stdev": {
+    "key_hint_stdev": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -13836,7 +13836,7 @@
         }
       }
     },
-    "key-hint-str": {
+    "key_hint_str": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -13889,7 +13889,7 @@
         }
       }
     },
-    "key-hint-sub": {
+    "key_hint_sub": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -13942,7 +13942,7 @@
         }
       }
     },
-    "key-hint-substr": {
+    "key_hint_substr": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -13995,7 +13995,7 @@
         }
       }
     },
-    "key-hint-sum": {
+    "key_hint_sum": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -14048,7 +14048,7 @@
         }
       }
     },
-    "key-hint-t": {
+    "key_hint_t": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -14101,7 +14101,7 @@
         }
       }
     },
-    "key-hint-t_P": {
+    "key_hint_t_p_upper_p": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -14154,7 +14154,7 @@
         }
       }
     },
-    "key-hint-table": {
+    "key_hint_table": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -14207,7 +14207,7 @@
         }
       }
     },
-    "key-hint-tan": {
+    "key_hint_tan": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -14260,7 +14260,7 @@
         }
       }
     },
-    "key-hint-tanh": {
+    "key_hint_tanh": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -14313,7 +14313,7 @@
         }
       }
     },
-    "key-hint-tau": {
+    "key_hint_tau": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -14366,7 +14366,7 @@
         }
       }
     },
-    "key-hint-tcdf": {
+    "key_hint_tcdf": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -14419,7 +14419,7 @@
         }
       }
     },
-    "key-hint-time": {
+    "key_hint_time": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -14472,7 +14472,7 @@
         }
       }
     },
-    "key-hint-tinterval": {
+    "key_hint_tinterval": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -14525,7 +14525,7 @@
         }
       }
     },
-    "key-hint-totient": {
+    "key_hint_totient": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -14578,7 +14578,7 @@
         }
       }
     },
-    "key-hint-tpdf": {
+    "key_hint_tpdf": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -14631,7 +14631,7 @@
         }
       }
     },
-    "key-hint-trace": {
+    "key_hint_trace": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -14684,7 +14684,7 @@
         }
       }
     },
-    "key-hint-transit": {
+    "key_hint_transit": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -14737,7 +14737,7 @@
         }
       }
     },
-    "key-hint-transpose": {
+    "key_hint_transpose": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -14790,7 +14790,7 @@
         }
       }
     },
-    "key-hint-trim": {
+    "key_hint_trim": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -14843,7 +14843,7 @@
         }
       }
     },
-    "key-hint-trunc": {
+    "key_hint_trunc": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -14896,7 +14896,7 @@
         }
       }
     },
-    "key-hint-ttest": {
+    "key_hint_ttest": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -14949,7 +14949,7 @@
         }
       }
     },
-    "key-hint-ttestpaired": {
+    "key_hint_ttestpaired": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -15002,7 +15002,7 @@
         }
       }
     },
-    "key-hint-tvm_fv": {
+    "key_hint_tvm_fv": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -15055,7 +15055,7 @@
         }
       }
     },
-    "key-hint-tvm_i": {
+    "key_hint_tvm_i": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -15108,7 +15108,7 @@
         }
       }
     },
-    "key-hint-tvm_n": {
+    "key_hint_tvm_n": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -15161,7 +15161,7 @@
         }
       }
     },
-    "key-hint-tvm_pmt": {
+    "key_hint_tvm_pmt": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -15214,7 +15214,7 @@
         }
       }
     },
-    "key-hint-tvm_pv": {
+    "key_hint_tvm_pv": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -15267,7 +15267,7 @@
         }
       }
     },
-    "key-hint-u-arcmin": {
+    "key_hint_u_arcmin": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -15320,7 +15320,7 @@
         }
       }
     },
-    "key-hint-u-arcsec": {
+    "key_hint_u_arcsec": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -15373,7 +15373,7 @@
         }
       }
     },
-    "key-hint-u-au": {
+    "key_hint_u_au": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -15426,7 +15426,7 @@
         }
       }
     },
-    "key-hint-u-d": {
+    "key_hint_u_d": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -15479,7 +15479,7 @@
         }
       }
     },
-    "key-hint-u-deg": {
+    "key_hint_u_deg": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -15532,7 +15532,7 @@
         }
       }
     },
-    "key-hint-u-hr": {
+    "key_hint_u_hr": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -15585,7 +15585,7 @@
         }
       }
     },
-    "key-hint-u-jy": {
+    "key_hint_u_jy": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -15638,7 +15638,7 @@
         }
       }
     },
-    "key-hint-u-ly": {
+    "key_hint_u_ly": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -15691,7 +15691,7 @@
         }
       }
     },
-    "key-hint-u-min": {
+    "key_hint_u_min": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -15744,7 +15744,7 @@
         }
       }
     },
-    "key-hint-u-pc": {
+    "key_hint_u_pc": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -15797,7 +15797,7 @@
         }
       }
     },
-    "key-hint-u-yr": {
+    "key_hint_u_yr": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -15850,7 +15850,7 @@
         }
       }
     },
-    "key-hint-upper": {
+    "key_hint_upper": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -15903,7 +15903,7 @@
         }
       }
     },
-    "key-hint-variance": {
+    "key_hint_variance": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -15956,7 +15956,7 @@
         }
       }
     },
-    "key-hint-wien": {
+    "key_hint_wien": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -16009,7 +16009,7 @@
         }
       }
     },
-    "key-hint-x": {
+    "key_hint_x": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -16062,7 +16062,7 @@
         }
       }
     },
-    "key-hint-xor": {
+    "key_hint_xor": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -16115,7 +16115,7 @@
         }
       }
     },
-    "key-hint-z_0": {
+    "key_hint_z_0": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -16168,7 +16168,7 @@
         }
       }
     },
-    "key-hint-zinterval": {
+    "key_hint_zinterval": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -16221,7 +16221,7 @@
         }
       }
     },
-    "key-hint-ztest": {
+    "key_hint_ztest": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -16327,7 +16327,7 @@
         }
       }
     },
-    "keypad-hint-idle": {
+    "keypad_hint_idle": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -16380,7 +16380,7 @@
         }
       }
     },
-    "keypad-hints": {
+    "keypad_hints": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -16433,7 +16433,7 @@
         }
       }
     },
-    "keypad-tab-astro": {
+    "keypad_tab_astro": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -16486,7 +16486,7 @@
         }
       }
     },
-    "keypad-tab-const": {
+    "keypad_tab_const": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -16539,7 +16539,7 @@
         }
       }
     },
-    "keypad-tab-conv": {
+    "keypad_tab_conv": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -16592,7 +16592,7 @@
         }
       }
     },
-    "keypad-tab-data": {
+    "keypad_tab_data": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -16645,7 +16645,7 @@
         }
       }
     },
-    "keypad-tab-digits": {
+    "keypad_tab_digits": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -16698,7 +16698,7 @@
         }
       }
     },
-    "keypad-tab-dist": {
+    "keypad_tab_dist": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -16751,7 +16751,7 @@
         }
       }
     },
-    "keypad-tab-fin": {
+    "keypad_tab_fin": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -16804,7 +16804,7 @@
         }
       }
     },
-    "keypad-tab-func": {
+    "keypad_tab_func": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -16857,7 +16857,7 @@
         }
       }
     },
-    "keypad-tab-num": {
+    "keypad_tab_num": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -16910,7 +16910,7 @@
         }
       }
     },
-    "keypad-tab-trig": {
+    "keypad_tab_trig": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -16963,7 +16963,7 @@
         }
       }
     },
-    "language-set": {
+    "language_set": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -17016,7 +17016,7 @@
         }
       }
     },
-    "load-failed": {
+    "load_failed": {
       "comment": "Script loading (ADR-0040)",
       "extractionState": "manual",
       "localizations": {
@@ -17123,7 +17123,7 @@
         }
       }
     },
-    "menu-constants": {
+    "menu_constants": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -17176,7 +17176,7 @@
         }
       }
     },
-    "menu-copy": {
+    "menu_copy": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -17229,7 +17229,7 @@
         }
       }
     },
-    "menu-cut": {
+    "menu_cut": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -17282,7 +17282,7 @@
         }
       }
     },
-    "menu-edit": {
+    "menu_edit": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -17335,7 +17335,7 @@
         }
       }
     },
-    "menu-example-scripts": {
+    "menu_example_scripts": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -17388,7 +17388,7 @@
         }
       }
     },
-    "menu-file": {
+    "menu_file": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -17441,7 +17441,7 @@
         }
       }
     },
-    "menu-graph": {
+    "menu_graph": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -17494,7 +17494,7 @@
         }
       }
     },
-    "menu-guide": {
+    "menu_guide": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -17547,7 +17547,7 @@
         }
       }
     },
-    "menu-help": {
+    "menu_help": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -17600,7 +17600,7 @@
         }
       }
     },
-    "menu-key-help": {
+    "menu_key_help": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -17653,7 +17653,7 @@
         }
       }
     },
-    "menu-language": {
+    "menu_language": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -17706,7 +17706,7 @@
         }
       }
     },
-    "menu-loaded": {
+    "menu_loaded": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -17759,7 +17759,7 @@
         }
       }
     },
-    "menu-open-script": {
+    "menu_open_script": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -17812,7 +17812,7 @@
         }
       }
     },
-    "menu-paste": {
+    "menu_paste": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -17865,7 +17865,7 @@
         }
       }
     },
-    "menu-quit": {
+    "menu_quit": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -17918,7 +17918,7 @@
         }
       }
     },
-    "menu-results": {
+    "menu_results": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -17971,7 +17971,7 @@
         }
       }
     },
-    "menu-save-script": {
+    "menu_save_script": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -18024,7 +18024,7 @@
         }
       }
     },
-    "menu-saved": {
+    "menu_saved": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -18077,7 +18077,7 @@
         }
       }
     },
-    "menu-settings": {
+    "menu_settings": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -18130,7 +18130,7 @@
         }
       }
     },
-    "menu-theme": {
+    "menu_theme": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -18183,7 +18183,7 @@
         }
       }
     },
-    "more-values": {
+    "more_values": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -18236,7 +18236,7 @@
         }
       }
     },
-    "no-definition": {
+    "no_definition": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -18289,7 +18289,7 @@
         }
       }
     },
-    "nothing-to-save": {
+    "nothing_to_save": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -18342,7 +18342,7 @@
         }
       }
     },
-    "paste-blocked": {
+    "paste_blocked": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -18395,7 +18395,7 @@
         }
       }
     },
-    "poi-copied": {
+    "poi_copied": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -18448,7 +18448,7 @@
         }
       }
     },
-    "poi-copy": {
+    "poi_copy": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -18501,7 +18501,7 @@
         }
       }
     },
-    "poi-intersection": {
+    "poi_intersection": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -18554,7 +18554,7 @@
         }
       }
     },
-    "poi-maximum": {
+    "poi_maximum": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -18607,7 +18607,7 @@
         }
       }
     },
-    "poi-minimum": {
+    "poi_minimum": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -18660,7 +18660,7 @@
         }
       }
     },
-    "poi-none": {
+    "poi_none": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -18713,7 +18713,7 @@
         }
       }
     },
-    "poi-root": {
+    "poi_root": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -18819,7 +18819,7 @@
         }
       }
     },
-    "quit-tab-hint": {
+    "quit_tab_hint": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -18872,7 +18872,7 @@
         }
       }
     },
-    "reset-ok": {
+    "reset_ok": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -18925,7 +18925,7 @@
         }
       }
     },
-    "result-pane": {
+    "result_pane": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -18978,7 +18978,7 @@
         }
       }
     },
-    "results-auto": {
+    "results_auto": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -19031,7 +19031,7 @@
         }
       }
     },
-    "results-engineering": {
+    "results_engineering": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -19084,7 +19084,7 @@
         }
       }
     },
-    "results-fractions": {
+    "results_fractions": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -19137,7 +19137,7 @@
         }
       }
     },
-    "results-notation": {
+    "results_notation": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -19190,7 +19190,7 @@
         }
       }
     },
-    "results-off": {
+    "results_off": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -19243,7 +19243,7 @@
         }
       }
     },
-    "results-on": {
+    "results_on": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -19296,7 +19296,7 @@
         }
       }
     },
-    "results-scientific": {
+    "results_scientific": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -19349,7 +19349,7 @@
         }
       }
     },
-    "results-separators": {
+    "results_separators": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -19402,7 +19402,7 @@
         }
       }
     },
-    "save-empty": {
+    "save_empty": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -19508,7 +19508,7 @@
         }
       }
     },
-    "saved-script": {
+    "saved_script": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -19561,7 +19561,7 @@
         }
       }
     },
-    "settings-markers": {
+    "settings_markers": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -19614,7 +19614,7 @@
         }
       }
     },
-    "share-copied": {
+    "share_copied": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -19667,7 +19667,7 @@
         }
       }
     },
-    "share-failed": {
+    "share_failed": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -19720,7 +19720,7 @@
         }
       }
     },
-    "share-item": {
+    "share_item": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -19773,7 +19773,7 @@
         }
       }
     },
-    "share-text": {
+    "share_text": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -19826,7 +19826,7 @@
         }
       }
     },
-    "short-numbers": {
+    "short_numbers": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -19879,7 +19879,7 @@
         }
       }
     },
-    "solar3d-title": {
+    "solar3d_title": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -19932,7 +19932,7 @@
         }
       }
     },
-    "theme-dark": {
+    "theme_dark": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -19985,7 +19985,7 @@
         }
       }
     },
-    "theme-light": {
+    "theme_light": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -20038,7 +20038,7 @@
         }
       }
     },
-    "theme-night": {
+    "theme_night": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -20091,7 +20091,7 @@
         }
       }
     },
-    "theme-set": {
+    "theme_set": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -20144,7 +20144,7 @@
         }
       }
     },
-    "tui-constants-hint": {
+    "tui_constants_hint": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -20197,7 +20197,7 @@
         }
       }
     },
-    "tui-copied": {
+    "tui_copied": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -20250,7 +20250,7 @@
         }
       }
     },
-    "tui-cut": {
+    "tui_cut": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -20303,7 +20303,7 @@
         }
       }
     },
-    "tui-examples-hint": {
+    "tui_examples_hint": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -20356,7 +20356,7 @@
         }
       }
     },
-    "tui-examples-welcome": {
+    "tui_examples_welcome": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -20409,7 +20409,7 @@
         }
       }
     },
-    "tui-expression": {
+    "tui_expression": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -20462,7 +20462,7 @@
         }
       }
     },
-    "tui-graph": {
+    "tui_graph": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -20515,7 +20515,7 @@
         }
       }
     },
-    "tui-hint-base-a": {
+    "tui_hint_base_a": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -20568,7 +20568,7 @@
         }
       }
     },
-    "tui-hint-base-b": {
+    "tui_hint_base_b": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -20621,7 +20621,7 @@
         }
       }
     },
-    "tui-hint-pan": {
+    "tui_hint_pan": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -20674,7 +20674,7 @@
         }
       }
     },
-    "tui-hint-play": {
+    "tui_hint_play": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -20727,7 +20727,7 @@
         }
       }
     },
-    "tui-hint-recall": {
+    "tui_hint_recall": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -20780,7 +20780,7 @@
         }
       }
     },
-    "tui-hint-rotate": {
+    "tui_hint_rotate": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -20833,7 +20833,7 @@
         }
       }
     },
-    "tui-history": {
+    "tui_history": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -20886,7 +20886,7 @@
         }
       }
     },
-    "tui-history-cleared": {
+    "tui_history_cleared": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -20939,7 +20939,7 @@
         }
       }
     },
-    "tui-history-restored": {
+    "tui_history_restored": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -20992,7 +20992,7 @@
         }
       }
     },
-    "tui-key-help-hint": {
+    "tui_key_help_hint": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -21045,7 +21045,7 @@
         }
       }
     },
-    "tui-key-help-hint-fit": {
+    "tui_key_help_hint_fit": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -21098,7 +21098,7 @@
         }
       }
     },
-    "tui-keypad": {
+    "tui_keypad": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -21151,7 +21151,7 @@
         }
       }
     },
-    "tui-keypad-active": {
+    "tui_keypad_active": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -21204,7 +21204,7 @@
         }
       }
     },
-    "tui-keypad-tabs": {
+    "tui_keypad_tabs": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -21257,7 +21257,7 @@
         }
       }
     },
-    "tui-open-failed": {
+    "tui_open_failed": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -21310,7 +21310,7 @@
         }
       }
     },
-    "tui-open-prompt": {
+    "tui_open_prompt": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -21363,7 +21363,7 @@
         }
       }
     },
-    "tui-paste-hint": {
+    "tui_paste_hint": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -21416,7 +21416,7 @@
         }
       }
     },
-    "tui-play-need-const": {
+    "tui_play_need_const": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -21469,7 +21469,7 @@
         }
       }
     },
-    "tui-quit-guard": {
+    "tui_quit_guard": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -21522,7 +21522,7 @@
         }
       }
     },
-    "tui-save-failed": {
+    "tui_save_failed": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -21575,7 +21575,7 @@
         }
       }
     },
-    "tui-save-prompt": {
+    "tui_save_prompt": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -21628,7 +21628,7 @@
         }
       }
     },
-    "tui-settings-exact": {
+    "tui_settings_exact": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -21681,7 +21681,7 @@
         }
       }
     },
-    "tui-settings-language": {
+    "tui_settings_language": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -21734,7 +21734,7 @@
         }
       }
     },
-    "tui-settings-notation": {
+    "tui_settings_notation": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -21787,7 +21787,7 @@
         }
       }
     },
-    "tui-settings-results": {
+    "tui_settings_results": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -21840,7 +21840,7 @@
         }
       }
     },
-    "tui-settings-separators": {
+    "tui_settings_separators": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -21893,7 +21893,7 @@
         }
       }
     },
-    "tui-settings-theme": {
+    "tui_settings_theme": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -21946,7 +21946,7 @@
         }
       }
     },
-    "tui-settings-view": {
+    "tui_settings_view": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -21999,7 +21999,7 @@
         }
       }
     },
-    "tui-view-hint": {
+    "tui_view_hint": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -22052,7 +22052,7 @@
         }
       }
     },
-    "tune-line-width": {
+    "tune_line_width": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -22105,7 +22105,7 @@
         }
       }
     },
-    "tune-reset": {
+    "tune_reset": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -22158,7 +22158,7 @@
         }
       }
     },
-    "tune-rot-h": {
+    "tune_rot_h": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -22211,7 +22211,7 @@
         }
       }
     },
-    "tune-rot-v": {
+    "tune_rot_v": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -22264,7 +22264,7 @@
         }
       }
     },
-    "tune-zoom": {
+    "tune_zoom": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -22317,7 +22317,7 @@
         }
       }
     },
-    "unsupported-language": {
+    "unsupported_language": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -22370,7 +22370,7 @@
         }
       }
     },
-    "unsupported-theme": {
+    "unsupported_theme": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -22423,7 +22423,7 @@
         }
       }
     },
-    "view-horizontal": {
+    "view_horizontal": {
       "comment": "ADR-0031: the 3D fine-control sliders (the TUI Settings menu\nspells the same three rows).",
       "extractionState": "manual",
       "localizations": {
@@ -22477,7 +22477,7 @@
         }
       }
     },
-    "view-vertical": {
+    "view_vertical": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -22530,7 +22530,7 @@
         }
       }
     },
-    "view-zoom": {
+    "view_zoom": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -22583,7 +22583,7 @@
         }
       }
     },
-    "web-examples-hint": {
+    "web_examples_hint": {
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -22636,7 +22636,7 @@
         }
       }
     },
-    "web-session-only": {
+    "web_session_only": {
       "extractionState": "manual",
       "localizations": {
         "ar": {

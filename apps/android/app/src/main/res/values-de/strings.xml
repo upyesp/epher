@@ -57,7 +57,6 @@
   <string name="install_cli_already">Der epher-Befehl ist bereits installiert.</string>
   <string name="install_cli_failed">Der epher-Befehl konnte nicht installiert werden:</string>
   <string name="install_cli_ok">Installiert: gib epher in einem beliebigen Terminal ein.</string>
-  <string name="key_hint_G">Newtons Gravitationskonstante</string>
   <string name="key_hint_a_0">Bohrscher Radius</string>
   <string name="key_hint_abs">Absoluter Betrag</string>
   <string name="key_hint_acos">Umgekehrter Kosinus, der Winkel zum Kosinus</string>
@@ -129,6 +128,7 @@
   <string name="key_hint_floor">Abrunden</string>
   <string name="key_hint_frac">Exakter Bruch n/d</string>
   <string name="key_hint_g">Gravitationskonstante</string>
+  <string name="key_hint_g_upper_g">Newtons Gravitationskonstante</string>
   <string name="key_hint_gamma">Euler-Mascheroni-Konstante, etwa 0,5772</string>
   <string name="key_hint_gcd">Größter gemeinsamer Teiler</string>
   <string name="key_hint_graph">Einen 2D-Graphen zeichnen: graph sin(x)</string>
@@ -158,7 +158,7 @@
   <string name="key_hint_k">Quaternionseinheit k, 3k ist 3 mal k</string>
   <string name="key_hint_k_b">Boltzmann-Konstante</string>
   <string name="key_hint_kepler">Keplers Gleichung lösen</string>
-  <string name="key_hint_l_P">Planck-Länge</string>
+  <string name="key_hint_l_p_upper_p">Planck-Länge</string>
   <string name="key_hint_l_sun">Leuchtkraft der Sonne</string>
   <string name="key_hint_lambda_c">Compton-Wellenlänge</string>
   <string name="key_hint_lbrace">Eine Liste von Werten öffnen</string>
@@ -175,12 +175,12 @@
   <string name="key_hint_lsqb">Eine Matrix öffnen: [[1,2],[3,4]]</string>
   <string name="key_hint_lst">Lokale Sternzeit an einem Längengrad</string>
   <string name="key_hint_ly">Lichtjahr</string>
-  <string name="key_hint_m_P">Planck-Masse</string>
   <string name="key_hint_m_e">Masse des Elektrons</string>
   <string name="key_hint_m_earth">Masse der Erde</string>
   <string name="key_hint_m_moon">Masse des Mondes</string>
   <string name="key_hint_m_n">Masse des Neutrons</string>
   <string name="key_hint_m_p">Masse des Protons</string>
+  <string name="key_hint_m_p_upper_p">Planck-Masse</string>
   <string name="key_hint_m_sun">Masse der Sonne</string>
   <string name="key_hint_m_u">Atomare Masseneinheit</string>
   <string name="key_hint_mag">Scheinbare Helligkeit (Magnitude)</string>
@@ -267,7 +267,7 @@
   <string name="key_hint_substr">Teil eines Textes: substr(\"hello\", 2, 3) ist ell</string>
   <string name="key_hint_sum">Summe der Werte</string>
   <string name="key_hint_t">die Animationsvariable t</string>
-  <string name="key_hint_t_P">Planck-Zeit</string>
+  <string name="key_hint_t_p_upper_p">Planck-Zeit</string>
   <string name="key_hint_table">Eine Wertetabelle zeigen: table sin(x)</string>
   <string name="key_hint_tan">Tangens eines Winkels, im Bogenmaß</string>
   <string name="key_hint_tanh">Hyperbolischer Tangens</string>

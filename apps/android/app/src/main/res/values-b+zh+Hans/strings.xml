@@ -57,7 +57,6 @@
   <string name="install_cli_already">epher 命令已安装。</string>
   <string name="install_cli_failed">无法安装 epher 命令：</string>
   <string name="install_cli_ok">已安装：在任何终端输入 epher 即可。</string>
-  <string name="key_hint_G">牛顿引力常数</string>
   <string name="key_hint_a_0">玻尔半径</string>
   <string name="key_hint_abs">绝对值</string>
   <string name="key_hint_acos">反余弦，由余弦值求角</string>
@@ -129,6 +128,7 @@
   <string name="key_hint_floor">向下取整</string>
   <string name="key_hint_frac">精确分数 n/d</string>
   <string name="key_hint_g">引力常数</string>
+  <string name="key_hint_g_upper_g">牛顿引力常数</string>
   <string name="key_hint_gamma">欧拉-马歇罗尼常数，约 0.5772</string>
   <string name="key_hint_gcd">最大公约数</string>
   <string name="key_hint_graph">绘制二维曲线：graph sin(x)</string>
@@ -158,7 +158,7 @@
   <string name="key_hint_k">四元数单位 k，3k 即 3 乘 k</string>
   <string name="key_hint_k_b">玻尔兹曼常数</string>
   <string name="key_hint_kepler">求解开普勒方程</string>
-  <string name="key_hint_l_P">普朗克长度</string>
+  <string name="key_hint_l_p_upper_p">普朗克长度</string>
   <string name="key_hint_l_sun">太阳光度</string>
   <string name="key_hint_lambda_c">康普顿波长</string>
   <string name="key_hint_lbrace">打开数值列表</string>
@@ -175,12 +175,12 @@
   <string name="key_hint_lsqb">打开矩阵：[[1,2],[3,4]]</string>
   <string name="key_hint_lst">某经度上的当地恒星时</string>
   <string name="key_hint_ly">光年</string>
-  <string name="key_hint_m_P">普朗克质量</string>
   <string name="key_hint_m_e">电子质量</string>
   <string name="key_hint_m_earth">地球质量</string>
   <string name="key_hint_m_moon">月球质量</string>
   <string name="key_hint_m_n">中子质量</string>
   <string name="key_hint_m_p">质子质量</string>
+  <string name="key_hint_m_p_upper_p">普朗克质量</string>
   <string name="key_hint_m_sun">太阳质量</string>
   <string name="key_hint_m_u">原子质量单位</string>
   <string name="key_hint_mag">视星等，亮度</string>
@@ -267,7 +267,7 @@
   <string name="key_hint_substr">文本的一部分：substr(\"hello\", 2, 3) 得 ell</string>
   <string name="key_hint_sum">各值之和</string>
   <string name="key_hint_t">动画变量 t</string>
-  <string name="key_hint_t_P">普朗克时间</string>
+  <string name="key_hint_t_p_upper_p">普朗克时间</string>
   <string name="key_hint_table">显示数值表：table sin(x)</string>
   <string name="key_hint_tan">角的正切，弧度制</string>
   <string name="key_hint_tanh">双曲正切</string>

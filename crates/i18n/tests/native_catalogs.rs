@@ -1,9 +1,9 @@
 //! The native string catalogs are derived output (ADR-0101): every key the
-//! Fluent catalogs define must be present in every locale's Apple and
-//! Android catalog, and no catalog may invent a key the `.ftl` sources lack.
+//! Fluent catalogs define must map into every locale's Apple and Android
+//! catalog, and no catalog may invent a key the `.ftl` sources lack.
 
 use epher_native_catalogs::{
-    android_qualifier, android_resource_name, apple_locale, read_catalogs, workspace_root,
+    android_qualifier, apple_locale, native_catalog_key, read_catalogs, workspace_root,
     ANDROID_RES_DIR,
 };
 use std::collections::BTreeSet;
@@ -56,9 +56,15 @@ fn generated_catalogs_carry_every_key_in_every_locale() {
     let catalogs = read_catalogs(&root, &supported()).expect("the native catalogs are missing");
     let english = ftl_keys("en");
 
+    let native: BTreeSet<String> = english.iter().map(|key| native_catalog_key(key)).collect();
+    assert_eq!(
+        native.len(),
+        english.len(),
+        "two .ftl keys share one native catalog key"
+    );
     assert_eq!(
         catalogs.ios.keys().cloned().collect::<BTreeSet<_>>(),
-        english,
+        native,
         "the Apple catalog has a key the .ftl catalogs lack"
     );
     for locale in epher_i18n::SUPPORTED_LOCALES {
@@ -69,18 +75,14 @@ fn generated_catalogs_carry_every_key_in_every_locale() {
             .filter(|(_, translations)| translations.contains_key(&apple))
             .map(|(key, _)| key.clone())
             .collect();
-        assert_eq!(in_apple, english, "{locale} lost Apple translations");
+        assert_eq!(in_apple, native, "{locale} lost Apple translations");
 
-        let mapped: BTreeSet<String> = english
-            .iter()
-            .map(|key| android_resource_name(key))
-            .collect();
         assert_eq!(
             catalogs.android[*locale]
                 .keys()
                 .cloned()
                 .collect::<BTreeSet<_>>(),
-            mapped,
+            native,
             "{locale} lost Android resources"
         );
     }

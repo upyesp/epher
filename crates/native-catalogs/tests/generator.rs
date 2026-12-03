@@ -1,7 +1,7 @@
 //! The generator's public behaviour: Fluent in, platform catalogs out.
 
 use epher_native_catalogs::{
-    android_qualifier, android_resource_name, apple_locale, load_sources, parse_ftl, read_catalogs,
+    android_qualifier, apple_locale, load_sources, native_catalog_key, parse_ftl, read_catalogs,
     render, workspace_root, write_from,
 };
 use std::collections::BTreeMap;
@@ -26,8 +26,11 @@ fn sources(entries: &[(&str, &str)]) -> BTreeMap<String, Vec<epher_native_catalo
 }
 
 fn ios_value(rendered: &epher_native_catalogs::Rendered, key: &str, locale: &str) -> String {
+    // The Apple catalog is keyed by the shared native catalog key, not by the
+    // Fluent id.
+    let key = native_catalog_key(key);
     let json: serde_json::Value = serde_json::from_str(&rendered.ios).unwrap();
-    json["strings"][key]["localizations"][locale]["stringUnit"]["value"]
+    json["strings"][key.as_str()]["localizations"][locale]["stringUnit"]["value"]
         .as_str()
         .unwrap_or_else(|| panic!("missing {locale} value for {key}"))
         .to_string()
@@ -94,16 +97,17 @@ fn rejects_message_attributes() {
 }
 
 #[test]
-fn android_names_keep_case_and_replace_hyphens() {
-    assert_eq!(android_resource_name("app-name"), "app_name");
-    assert_eq!(android_resource_name("key-hint-g"), "key_hint_g");
-    assert_eq!(android_resource_name("key-hint-G"), "key_hint_G");
-    assert_eq!(android_resource_name("key-hint-m_p"), "key_hint_m_p");
-    assert_eq!(android_resource_name("key-hint-m_P"), "key_hint_m_P");
+fn native_keys_are_lowercase_and_tag_the_uppercase_letters() {
+    assert_eq!(native_catalog_key("app-name"), "app_name");
+    assert_eq!(native_catalog_key("key-hint-g"), "key_hint_g");
+    assert_eq!(native_catalog_key("key-hint-G"), "key_hint_g_upper_g");
+    assert_eq!(native_catalog_key("key-hint-m_p"), "key_hint_m_p");
+    assert_eq!(native_catalog_key("key-hint-m_P"), "key_hint_m_p_upper_p");
+    assert_eq!(native_catalog_key("key-hint-ABc"), "key_hint_abc_upper_ab");
 }
 
 #[test]
-fn two_fluent_keys_that_map_to_one_android_name_fail_loudly() {
+fn two_fluent_keys_that_map_to_one_native_key_fail_loudly() {
     let error = render(&sources(&[("en", "a-b = one\na_b = two\n")])).unwrap_err();
     assert!(
         error.to_string().contains("a_b"),
@@ -162,7 +166,10 @@ fn apple_values_are_plain_text_with_doubled_percent_only_when_formatted() {
 fn fluent_comments_travel_to_the_apple_catalog() {
     let rendered = render(&sources(&[("en", "# translator note\napp-name = epher\n")])).unwrap();
     let json: serde_json::Value = serde_json::from_str(&rendered.ios).unwrap();
-    assert_eq!(json["strings"]["app-name"]["comment"], "translator note");
+    assert_eq!(
+        json["strings"][native_catalog_key("app-name").as_str()]["comment"],
+        "translator note"
+    );
 }
 
 #[test]
@@ -221,7 +228,7 @@ fn write_then_read_round_trips_and_prunes_stale_generated_dirs() {
     let catalogs = read_catalogs(&out_root, &["en".to_string(), "fr".to_string()]).unwrap();
     assert_eq!(
         catalogs.ios.keys().cloned().collect::<Vec<_>>(),
-        vec!["app-name".to_string(), "saved".to_string()]
+        vec!["app_name".to_string(), "saved".to_string()]
     );
     assert_eq!(
         catalogs.android["fr"].keys().cloned().collect::<Vec<_>>(),

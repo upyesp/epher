@@ -57,7 +57,6 @@
   <string name="install_cli_already">epher कमांड पहले से इंस्टॉल है।</string>
   <string name="install_cli_failed">epher कमांड इंस्टॉल नहीं हो सकी:</string>
   <string name="install_cli_ok">इंस्टॉल हो गया: किसी भी टर्मिनल में epher टाइप करें।</string>
-  <string name="key_hint_G">न्यूटन का गुरुत्वाकर्षण नियतांक</string>
   <string name="key_hint_a_0">बोर त्रिज्या</string>
   <string name="key_hint_abs">निरपेक्ष मान</string>
   <string name="key_hint_acos">प्रतिलोम कोज्या, कोज्या से कोण</string>
@@ -129,6 +128,7 @@
   <string name="key_hint_floor">नीचे की ओर पूर्णांकित करें</string>
   <string name="key_hint_frac">यथार्थ भिन्न n/d</string>
   <string name="key_hint_g">गुरुत्वाकर्षण स्थिरांक</string>
+  <string name="key_hint_g_upper_g">न्यूटन का गुरुत्वाकर्षण नियतांक</string>
   <string name="key_hint_gamma">यूलर-माशेरोनी नियतांक, लगभग 0.5772</string>
   <string name="key_hint_gcd">महत्तम समापवर्तक</string>
   <string name="key_hint_graph">2D ग्राफ़ बनाएँ: graph sin(x)</string>
@@ -158,7 +158,7 @@
   <string name="key_hint_k">क्वाटरनियन इकाई k, 3k का अर्थ 3 गुणा k</string>
   <string name="key_hint_k_b">बोल्ट्ज़मान स्थिरांक</string>
   <string name="key_hint_kepler">केप्लर समीकरण हल करें</string>
-  <string name="key_hint_l_P">प्लैंक लंबाई</string>
+  <string name="key_hint_l_p_upper_p">प्लैंक लंबाई</string>
   <string name="key_hint_l_sun">सूर्य की दीप्ति</string>
   <string name="key_hint_lambda_c">कॉम्पटन तरंगदैर्घ्य</string>
   <string name="key_hint_lbrace">मानों की सूची खोलें</string>
@@ -175,12 +175,12 @@
   <string name="key_hint_lsqb">मैट्रिक्स खोलें: [[1,2],[3,4]]</string>
   <string name="key_hint_lst">किसी देशांतर पर स्थानीय नाक्षत्र समय</string>
   <string name="key_hint_ly">प्रकाश वर्ष</string>
-  <string name="key_hint_m_P">प्लैंक द्रव्यमान</string>
   <string name="key_hint_m_e">इलेक्ट्रॉन का द्रव्यमान</string>
   <string name="key_hint_m_earth">पृथ्वी का द्रव्यमान</string>
   <string name="key_hint_m_moon">चंद्रमा का द्रव्यमान</string>
   <string name="key_hint_m_n">न्यूट्रॉन का द्रव्यमान</string>
   <string name="key_hint_m_p">प्रोटॉन का द्रव्यमान</string>
+  <string name="key_hint_m_p_upper_p">प्लैंक द्रव्यमान</string>
   <string name="key_hint_m_sun">सूर्य का द्रव्यमान</string>
   <string name="key_hint_m_u">परमाणु द्रव्यमान इकाई</string>
   <string name="key_hint_mag">आभासी कांतिमान, चमक</string>
@@ -267,7 +267,7 @@
   <string name="key_hint_substr">टेक्स्ट का अंश: substr(\"hello\", 2, 3) = ell</string>
   <string name="key_hint_sum">मानों का योग</string>
   <string name="key_hint_t">एनिमेशन चर t</string>
-  <string name="key_hint_t_P">प्लैंक समय</string>
+  <string name="key_hint_t_p_upper_p">प्लैंक समय</string>
   <string name="key_hint_table">मानों की तालिका दिखाएँ: table sin(x)</string>
   <string name="key_hint_tan">कोण की स्पर्शज्या, रेडियन में</string>
   <string name="key_hint_tanh">अतिपरवलयिक स्पर्शज्या</string>

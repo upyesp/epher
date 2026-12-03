@@ -219,12 +219,46 @@ fn convert_pattern(pattern: fluent_syntax::ast::Pattern<&str>) -> Result<Vec<Seg
     Ok(segments)
 }
 
-/// Android resource names are not the Fluent ids: hyphens are not legal in a
-/// resource name, so they become underscores. Case is kept because the
-/// catalog has two keys that differ only by case (`key-hint-g` and
-/// `key-hint-G`); the Android framework itself uses camelCase resource names.
-pub fn android_resource_name(key: &str) -> String {
-    key.replace('-', "_")
+/// One Fluent id, one native catalog key, shared by the Apple and Android
+/// catalogs.
+///
+/// Hyphens become underscores and every letter is lowercased. Android
+/// resource names must match `[a-z][a-z0-9_]*`, and Xcode derives Swift
+/// symbols from the keys, so an id that keeps its case would fail aapt2 and
+/// would collide with its lowercase twin in Swift (`key-hint-g` is the gram
+/// and `key-hint-G` the gravitational constant).
+///
+/// Lowercasing alone merges those twins, so an id that carries uppercase
+/// letters also carries a case tag: `_upper_`, then those letters lowercased
+/// in order. `key-hint-G` becomes `key_hint_g_upper_g`, which still names the
+/// id it came from. The tag is a function of the id alone, never of the rest
+/// of the catalog, so adding a key cannot rename one that already exists:
+/// tagging only the pairs that collide today would rename `key_hint_g` the
+/// day `key-hint-G` appeared, and would make the natural lowercase partners
+/// `key-hint-l_p` and `key-hint-t_p` collide with `key-hint-l_P` and
+/// `key-hint-t_P`.
+///
+/// Two ids can still meet: `a-b` and `a_b` fold to the same name, and an id
+/// can spell another id's case tag out. `render` fails loudly on those rather
+/// than let one resource shadow the other.
+pub fn native_catalog_key(key: &str) -> String {
+    let mut name = String::with_capacity(key.len());
+    let mut uppercase = String::new();
+    for character in key.chars() {
+        match character {
+            '-' => name.push('_'),
+            'A'..='Z' => {
+                name.push(character.to_ascii_lowercase());
+                uppercase.push(character.to_ascii_lowercase());
+            }
+            other => name.push(other),
+        }
+    }
+    if !uppercase.is_empty() {
+        name.push_str("_upper_");
+        name.push_str(&uppercase);
+    }
+    name
 }
 
 pub fn apple_locale(locale: &str) -> String {
@@ -322,10 +356,12 @@ pub fn render(sources: &BTreeMap<String, Vec<Message>>) -> Result<Rendered, Erro
         return Err(Error::message("en.ftl repeats a message key"));
     }
 
+    let native_keys = native_keys_for(english)?;
+
     let mut xcstrings = BTreeMap::new();
     for message in english {
         xcstrings.insert(
-            message.key.clone(),
+            native_keys[message.key.as_str()].clone(),
             XcMessage {
                 comment: message.comment.clone(),
                 extraction_state: "manual".to_string(),
@@ -367,7 +403,6 @@ pub fn render(sources: &BTreeMap<String, Vec<Message>>) -> Result<Rendered, Erro
             )));
         }
 
-        let mut android_names: BTreeMap<String, String> = BTreeMap::new();
         let mut android_messages: BTreeMap<String, AndroidString> = BTreeMap::new();
         let mut missing = Vec::new();
 
@@ -388,7 +423,7 @@ pub fn render(sources: &BTreeMap<String, Vec<Message>>) -> Result<Rendered, Erro
 
             let apple = render_apple(message, positions);
             xcstrings
-                .get_mut(*key)
+                .get_mut(&native_keys[*key])
                 .expect("every English key has a catalog entry")
                 .localizations
                 .insert(
@@ -401,17 +436,8 @@ pub fn render(sources: &BTreeMap<String, Vec<Message>>) -> Result<Rendered, Erro
                     },
                 );
 
-            let android_name = android_resource_name(key);
-            if let Some(other) = android_names.insert(android_name.clone(), (*key).to_string()) {
-                if other != *key {
-                    return Err(Error::message(format!(
-                        "{locale}.ftl: {other} and {key} both map to the Android resource {android_name}; rename one"
-                    )));
-                }
-            }
-            validate_android_name(locale, &android_name)?;
             android_messages.insert(
-                android_name,
+                native_keys[*key].clone(),
                 AndroidString {
                     value: render_android(message, positions),
                     formatted: !positions.is_empty(),
@@ -548,16 +574,38 @@ fn android_xml(messages: &BTreeMap<String, AndroidString>) -> String {
     xml
 }
 
-fn validate_android_name(locale: &str, name: &str) -> Result<(), Error> {
+/// Map every English id to its native catalog key, refusing two ids that
+/// would share one. This is the hard-error backstop behind
+/// [`native_catalog_key`]: the mapping is injective for the case pairs, but a
+/// future id can still fold onto another one or spell a case tag out.
+fn native_keys_for(english: &[Message]) -> Result<BTreeMap<String, String>, Error> {
+    let mut native_keys = BTreeMap::new();
+    let mut claimed: BTreeMap<String, String> = BTreeMap::new();
+    for message in english {
+        let name = native_catalog_key(&message.key);
+        validate_native_key(&message.key, &name)?;
+        if let Some(other) = claimed.insert(name.clone(), message.key.clone()) {
+            return Err(Error::message(format!(
+                "en.ftl: {other} and {} both map to the native catalog key {name}; rename one",
+                message.key
+            )));
+        }
+        native_keys.insert(message.key.clone(), name);
+    }
+    Ok(native_keys)
+}
+
+fn validate_native_key(key: &str, name: &str) -> Result<(), Error> {
     let mut characters = name.chars();
-    let first_is_letter = characters
+    let first_is_lowercase = characters
         .next()
-        .is_some_and(|first| first.is_ascii_alphabetic());
-    let rest_is_legal =
-        characters.all(|character| character.is_ascii_alphanumeric() || character == '_');
-    if !first_is_letter || !rest_is_legal {
+        .is_some_and(|first| first.is_ascii_lowercase());
+    let rest_is_legal = characters.all(|character| {
+        character.is_ascii_lowercase() || character.is_ascii_digit() || character == '_'
+    });
+    if !first_is_lowercase || !rest_is_legal {
         return Err(Error::message(format!(
-            "{locale}.ftl: {name} is not a legal Android resource name"
+            "{key}: {name} is not a legal native catalog key (lowercase a-z, 0-9 and _, not starting with a digit)"
         )));
     }
     Ok(())
