@@ -21,12 +21,6 @@ impl Rgb {
         Rgb { r, g, b }
     }
 
-    /// The colour as a CSS hex literal, `#rrggbb`: what the stylesheet
-    /// carries and what an exported document writes.
-    pub fn hex(&self) -> String {
-        format!("#{:02x}{:02x}{:02x}", self.r, self.g, self.b)
-    }
-
     /// WCAG relative luminance (1.4.3's formula).
     fn luminance(&self) -> f64 {
         fn channel(c: u8) -> f64 {
