@@ -303,6 +303,30 @@ async function focusNotObscured(page, maxStops = 60) {
 
     const violations = await runAxe(page);
     check(`[pwa/${code}] axe: zero WCAG 2.2 A/AA violations`, violations.length === 0, violations.join(' | '));
+
+    // WCAG 1.4.10 reflow on the app itself, per locale: the top bar's
+    // min-content is localized (381px in es/pt, 368 fr, 341 en) and once
+    // scrolled the hamburger off-screen at 320px — fixed 2026-12-03
+    // (shrinkable pane-switch, brand word visually-hidden below 360px).
+    // Both edges: RTL spills left, LTR right.
+    await page.setViewport({ width: 320, height: 700 });
+    await sleep(400);
+    const reflow = await page.evaluate(() => {
+      const b = document.querySelector('.hamburger-btn')?.getBoundingClientRect();
+      return {
+        sw: document.documentElement.scrollWidth, iw: window.innerWidth,
+        burger: b ? { left: Math.round(b.left), right: Math.round(b.right) } : null,
+      };
+    });
+    check(`[pwa/${code}] reflows at 320px (no page overflow)`, reflow.sw <= reflow.iw + 2,
+      `scrollWidth=${reflow.sw}`);
+    check(`[pwa/${code}] hamburger inside the viewport at 320px`,
+      reflow.burger !== null && reflow.burger.left >= -1 && reflow.burger.right <= reflow.iw + 1,
+      reflow.burger ? `left=${reflow.burger.left} right=${reflow.burger.right}` : 'no hamburger');
+    // Back to the desktop layout: the next locale's menu walk needs the
+    // visible menubar, which the mobile hamburger layout hides.
+    await page.setViewport({ width: 1280, height: 900 });
+    await sleep(400);
   }
 
   // Back to English for the deep probes.
