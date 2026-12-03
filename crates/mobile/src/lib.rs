@@ -9,6 +9,14 @@
 //! them. The crate is native only: every other frontend keeps calling the
 //! same crates directly, and the web app is not a client of this facade.
 //!
+//! # Every exported call blocks
+//!
+//! UniFFI exports synchronous functions only, so a `Session` call runs on
+//! the worker and returns when the actor answers, and a Store call holds
+//! its lock for the duration. An app must therefore call from a background
+//! executor, never from its UI main thread, or a slow evaluation freezes
+//! the interface.
+//!
 //! # The session is confined to one thread
 //!
 //! `epher_core::Session` is `!Send`: `Env` carries `Rc<HashMap<..>>`,
@@ -41,9 +49,7 @@
 //! parses are cheap; a cache would need a second confined worker for no
 //! perceptible gain.
 //!
-//! Calls block until the worker answers, which is what UniFFI generates;
-//! an app calls them from a background executor rather than the main
-//! thread. A job that panics takes the worker with it: the panic unwinds
+//! A job that panics takes the worker with it: the panic unwinds
 //! on the worker thread, the waiting caller sees
 //! [`MobileError::SessionUnavailable`], and later calls fail the same way
 //! instead of touching a half-updated session.
