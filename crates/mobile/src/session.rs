@@ -8,7 +8,8 @@ use epher_core::{DisplayPrefs, HistoryEntry, Notation, ValueBindings};
 
 use crate::actor::Worker;
 use crate::localizer::Localizer;
-use crate::shell::{PreparedCommand, ShellCommand};
+use crate::shell::{HandledCommand, PreparedCommand, ShellCommand};
+use crate::store::Store;
 use crate::MobileError;
 
 /// One history row as an app renders it: the expression as typed and the
@@ -172,33 +173,15 @@ impl Session {
     /// The session's value bindings (user assignments plus `ans`), sorted
     /// by name so the list is stable across calls.
     pub fn bindings(&self) -> Result<Vec<Binding>, MobileError> {
-        self.worker.call(|session| {
-            let mut out = Vec::new();
-            for (name, value) in session.bindings() {
-                let json = serde_json::to_string(value).map_err(|e| MobileError::Bindings {
-                    message: e.to_string(),
-                })?;
-                out.push(Binding {
-                    name: name.clone(),
-                    json,
-                });
-            }
-            out.sort_by(|a, b| a.name.cmp(&b.name));
-            Ok(out)
-        })?
+        self.worker
+            .call(|session| bindings_to_rows(session.bindings()))?
     }
 
     /// Restore bindings saved by `bindings` (the shared snapshot the
     /// native frontends keep in the store). Reserved unit names are
     /// dropped by core, exactly as on the desktop.
     pub fn restore_bindings(&self, bindings: Vec<Binding>) -> Result<(), MobileError> {
-        let mut restored = ValueBindings::new();
-        for binding in &bindings {
-            let value = serde_json::from_str(&binding.json).map_err(|e| MobileError::Bindings {
-                message: format!("{}: {e}", binding.name),
-            })?;
-            restored.insert(binding.name.clone(), value);
-        }
+        let restored = rows_to_bindings(bindings)?;
         self.worker
             .call(move |session| session.restore_bindings(&restored))
     }
@@ -233,4 +216,51 @@ impl Session {
                 .map_err(|message| MobileError::Rejected { message })
         })?
     }
+
+    /// Prepare, persist and answer a command, the policy the native shells
+    /// share (ADR-0010): `save` writes the document, `language` and `theme`
+    /// write their settings, `reset` and `clear history` mutate the session
+    /// and touch no store. The app shows the returned message as it is.
+    pub fn run_command(
+        &self,
+        command: ShellCommand,
+        store: Arc<Store>,
+        localizer: Arc<Localizer>,
+    ) -> Result<HandledCommand, MobileError> {
+        let command = command.into();
+        self.worker.call(move |session| {
+            let localizer = localizer.build();
+            let handled =
+                store.with_doc(|doc| epher_shell::run_command(&command, session, doc, &localizer));
+            HandledCommand::from(handled)
+        })
+    }
+}
+
+/// Serialise a binding snapshot for the FFI, sorted by name.
+pub(crate) fn bindings_to_rows(bindings: &ValueBindings) -> Result<Vec<Binding>, MobileError> {
+    let mut out = Vec::with_capacity(bindings.len());
+    for (name, value) in bindings {
+        let json = serde_json::to_string(value).map_err(|e| MobileError::Bindings {
+            message: format!("{name}: {e}"),
+        })?;
+        out.push(Binding {
+            name: name.clone(),
+            json,
+        });
+    }
+    out.sort_by(|a, b| a.name.cmp(&b.name));
+    Ok(out)
+}
+
+/// Read a binding snapshot back into the core's map.
+pub(crate) fn rows_to_bindings(rows: Vec<Binding>) -> Result<ValueBindings, MobileError> {
+    let mut restored = ValueBindings::new();
+    for binding in rows {
+        let value = serde_json::from_str(&binding.json).map_err(|e| MobileError::Bindings {
+            message: format!("{}: {e}", binding.name),
+        })?;
+        restored.insert(binding.name, value);
+    }
+    Ok(restored)
 }

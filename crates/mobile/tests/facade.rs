@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use epher_mobile::{Localizer, Session};
+use epher_mobile::{Localizer, Session, Store};
 
 /// Every FFI handle must be `Send + Sync`: UniFFI lowers an object to a
 /// reference-counted handle the foreign language may clone onto any
@@ -17,6 +17,7 @@ fn assert_send_sync<T: Send + Sync>() {}
 fn facade_handles_are_send_and_sync() {
     assert_send_sync::<Session>();
     assert_send_sync::<Localizer>();
+    assert_send_sync::<Store>();
 }
 
 #[test]

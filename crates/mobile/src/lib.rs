@@ -53,10 +53,12 @@ mod error;
 mod localizer;
 mod session;
 mod shell;
+mod store;
 
 pub use error::MobileError;
 pub use localizer::{Localizer, LookupArgument};
 pub use session::{Binding, DisplayPreferences, HistoryRow, ResultNotation, Session};
 pub use shell::{classify, message, HandledCommand, PreparedCommand, ShellCommand};
+pub use store::Store;
 
 uniffi::setup_scaffolding!();
