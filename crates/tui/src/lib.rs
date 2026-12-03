@@ -20,6 +20,7 @@ use epher_store::persist::{
     save_theme,
 };
 use epher_store::{DocStore, FsStore};
+use epher_ui::Insert;
 use unicode_width::UnicodeWidthStr;
 
 /// The TUI's color theme (ADR-0017): dark is the terminal's natural
@@ -329,19 +330,11 @@ pub struct Areas {
     pub examples: bool,
 }
 
-/// The TUI keypad (ADR-0016): the web keypad's banks, one panel. Every
-/// bank mirrors its web tab (the 2026-09-06 amendment withdrew the
-/// condensed exemption), and like the web grid — five rows tall with an
-/// overflow scrollbar — a bank taller than the panel's five key rows
-/// scrolls instead of hiding its lower rows (display, insert-at-end).
-/// The digits bank is a mirror of the
-/// web keypad's `123` tab, same keys, same 5×5 arrangement, and its
-/// three action keys (C, ⌫, =) are spelled by an empty insert string;
-/// [`App::keypad_insert`] performs them (the "=" submit runs through
-/// the entry's submit path in the caller, which owns the store).
-/// The keypad panel's visible key rows: the fixed eight-row panel (the
-/// bank tab, five key rows, two border rows) that every bank scrolls
-/// or fills (ADR-0016, ADR-0016 amendment).
+/// The TUI keypad (ADR-0016): one panel over the UI model's banks
+/// (ADR-0100). Like the web grid it shows five key rows and scrolls a
+/// taller bank inside them, so switching banks never moves the panels
+/// below (ADR-0016 amendment). The fixed eight-row panel is the bank tab,
+/// the five key rows and the two border rows.
 const KEYPAD_VISIBLE_ROWS: usize = epher_ui::KEYPAD_VISIBLE_ROWS;
 /// The bank tabs wrap over two rows of five (ADR-0033 amendment): ten
 /// labels do not fit the calculator pane's 44 usable columns on one
@@ -730,8 +723,8 @@ impl App {
     /// cycle); it remains as setup for tests and the mouse path's
     /// absolute jumps share `keypad_select_bank`.
     pub fn keypad_cycle(&mut self, dir: isize) {
-        let banks = banks().len() as isize;
-        self.kp_bank = (self.kp_bank as isize + dir).rem_euclid(banks) as usize;
+        let count = banks().len() as isize;
+        self.kp_bank = (self.kp_bank as isize + dir).rem_euclid(count) as usize;
         self.kp_row = 0;
         self.kp_col = 0;
         self.kp_scroll = 0;
@@ -740,16 +733,12 @@ impl App {
     /// Move the highlight, wrapping around the grid edges. Rows may be
     /// ragged, so vertical motion clamps the column to the new row.
     pub fn keypad_move(&mut self, dr: isize, dc: isize) {
-        let rows = banks()[self.kp_bank].keys.len() as isize;
-        let cols = banks()[self.kp_bank]
-            .keys
-            .iter()
-            .map(|r| r.len())
-            .max()
-            .unwrap_or(1) as isize;
+        let bank = banks()[self.kp_bank].keys;
+        let rows = bank.len() as isize;
+        let cols = bank.iter().map(|r| r.len()).max().unwrap_or(1) as isize;
         self.kp_row = (self.kp_row as isize + dr).rem_euclid(rows) as usize;
         self.kp_col = (self.kp_col as isize + dc).rem_euclid(cols) as usize;
-        let len = banks()[self.kp_bank].keys[self.kp_row].len();
+        let len = bank[self.kp_row].len();
         self.kp_col = self.kp_col.min(len.saturating_sub(1));
         // The view follows the highlight (ADR-0016 amendment): arrow
         // travel into the bank's hidden rows scrolls them into view,
@@ -771,19 +760,19 @@ impl App {
         let row = banks()[self.kp_bank].keys[self.kp_row];
         let key = row[self.kp_col.min(row.len() - 1)];
         match key.insert {
-            epher_ui::Insert::Clear => self.clear_input(),
-            epher_ui::Insert::Backspace => self.pop_char(),
-            epher_ui::Insert::Text(token) => {
+            Insert::Clear => self.clear_input(),
+            Insert::Backspace => self.pop_char(),
+            Insert::Text(token) => {
                 for c in token.chars() {
                     self.push_char(c);
                 }
             }
-            epher_ui::Insert::Call(name) => {
+            Insert::Call(name) => {
                 for c in name.chars().chain(std::iter::once('(')) {
                     self.push_char(c);
                 }
             }
-            epher_ui::Insert::Submit => {}
+            Insert::Submit => {}
         }
     }
 
@@ -791,10 +780,7 @@ impl App {
     /// runs the entry's submit path (it owns the store and localizer).
     pub fn keypad_is_submit(&self) -> bool {
         let row = banks()[self.kp_bank].keys[self.kp_row];
-        matches!(
-            row[self.kp_col.min(row.len() - 1)].insert,
-            epher_ui::Insert::Submit
-        )
+        matches!(row[self.kp_col.min(row.len() - 1)].insert, Insert::Submit)
     }
 
     /// Jump to an absolute bank (a bank-tab click or Enter, ADR-0034
