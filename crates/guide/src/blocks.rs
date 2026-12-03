@@ -9,7 +9,7 @@
 //! must agree, the tests in `lib.rs` hold them to it, the fence
 //! convention in particular.
 
-use crate::{heading, is_ol_line, strip_links};
+use crate::{heading, is_ol_line, is_table_separator, strip_links, table_cells};
 
 /// One run of guide text with the inline marks the source applies to
 /// it. `strong`, `em` and `code` mirror the three inline constructs
@@ -111,6 +111,69 @@ pub fn blocks(md: &str) -> Vec<Block> {
                 spans: spans(rest),
             });
             i += 1;
+            continue;
+        }
+        if line.starts_with('|') && i + 1 < lines.len() && is_table_separator(lines[i + 1]) {
+            let header: Vec<Vec<Span>> = table_cells(line).into_iter().map(spans).collect();
+            i += 2;
+            let mut rows = Vec::new();
+            while i < lines.len() && lines[i].starts_with('|') {
+                let cells = table_cells(lines[i]);
+                // Pad short rows and drop extra cells, so every row has
+                // one entry per column like the HTML table's `<td>`s.
+                rows.push(
+                    (0..header.len())
+                        .map(|n| spans(cells.get(n).copied().unwrap_or("")))
+                        .collect(),
+                );
+                i += 1;
+            }
+            out.push(Block::Table(Table { header, rows }));
+            continue;
+        }
+        if line == ">" || line.starts_with("> ") {
+            let mut parts = Vec::new();
+            while i < lines.len() && (lines[i] == ">" || lines[i].starts_with("> ")) {
+                let rest = lines[i].strip_prefix("> ").unwrap_or("");
+                if !rest.is_empty() {
+                    parts.push(rest);
+                }
+                i += 1;
+            }
+            out.push(Block::Quote(spans(&parts.join(" "))));
+            continue;
+        }
+        if line.starts_with("- ") || line.starts_with("* ") {
+            let mut items = Vec::new();
+            while i < lines.len() {
+                match lines[i]
+                    .strip_prefix("- ")
+                    .or_else(|| lines[i].strip_prefix("* "))
+                {
+                    Some(item) => {
+                        items.push(spans(item));
+                        i += 1;
+                    }
+                    None => break,
+                }
+            }
+            out.push(Block::List(List {
+                ordered: false,
+                items,
+            }));
+            continue;
+        }
+        if is_ol_line(line) {
+            let mut items = Vec::new();
+            while i < lines.len() && is_ol_line(lines[i]) {
+                let dot = lines[i].find('.').unwrap();
+                items.push(spans(&lines[i][dot + 2..]));
+                i += 1;
+            }
+            out.push(Block::List(List {
+                ordered: true,
+                items,
+            }));
             continue;
         }
         let mut parts = vec![line];
@@ -225,6 +288,41 @@ mod tests {
                 code("code"),
                 plain(", and a wrapped line."),
             ])
+        );
+    }
+
+    #[test]
+    fn lists_tables_and_quotes_keep_their_shape() {
+        let md = "- one\n- two **bold**\n\n1. first\n2. second\n\n\
+                  | a | b |\n|---|---|\n| 1 | 2 |\n| 3 |\n| 4 | 5 | 6 |\n\n> note\n> wrapped.\n";
+        let b = blocks(md);
+        assert_eq!(
+            b,
+            vec![
+                Block::List(List {
+                    ordered: false,
+                    items: vec![
+                        vec![plain("one")],
+                        vec![plain("two "), marked("bold", true, false)],
+                    ],
+                }),
+                Block::List(List {
+                    ordered: true,
+                    items: vec![vec![plain("first")], vec![plain("second")]],
+                }),
+                Block::Table(Table {
+                    header: vec![vec![plain("a")], vec![plain("b")]],
+                    // The short row is padded, the long one truncated to
+                    // the header's width, as `render_html` does.
+                    rows: vec![
+                        vec![vec![plain("1")], vec![plain("2")]],
+                        vec![vec![plain("3")], Vec::new()],
+                        vec![vec![plain("4")], vec![plain("5")]],
+                    ],
+                }),
+                Block::Quote(vec![plain("note wrapped.")]),
+            ],
+            "{b:?}"
         );
     }
 }
