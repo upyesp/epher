@@ -32,6 +32,7 @@ checks use 4.5:1, non-text (UI component boundaries, focus indicators) 3:1.
 |---|---|---|
 | 2.1.1 Keyboard | PASS | Native input + keypad buttons; Enter activates from the field; every keypad and menu button is reachable and activatable; the menu bar closes on Escape and every item is an ordinary tab stop (ADR-0017); the guide overlay closes with Escape and its Close button takes focus on open (ADR-0018); scrollable regions (result box, history box, graph pane, mobile menu panel, guide body) carry `tabindex="0"` so their content is keyboard-scrollable; the TUI keypad is always on screen and takes focus with Tab, switches its banks with Tab/Shift+Tab, moves with arrows, inserts with Enter, and returns focus with Escape (ADR-0019, ADR-0033); the TUI also takes the pointer (ADR-0034); on touch layouts, on-screen keypad presses never summon the device keyboard; they insert, compose, and submit without refocusing the entry, which only a tap on the entry itself focuses (ADR-0035): menus and popup items, keypad bank tabs and cells, and history lines all click, and the graph panel drags (2D pan / 3D orbit), wheels (zoom), and double-clicks (reset view); the TUI menus open with F9, move with arrows, activate with Enter, close with Escape; the TUI guide pager scrolls with Up/Down/PgUp/PgDn/Home/End and closes with Esc/q. |
 | 2.1.2 No keyboard trap | PASS | Keypad buttons are ordinary tab stops; the TUI keypad focus closes with Esc (Tab cycles its banks, ADR-0019); both menu systems close with Escape; dropdowns hold no focus; the guide overlay closes with Escape or the Close button, which holds focus on open. |
+| 2.3.3 Animation from interactions | PASS | Motion inventory: short color/opacity transitions (120–240ms) and a one-shot guide-hit flash; the mobile pane jump is an instant `set_scroll_left` step — deliberately the reduced-motion behavior. A global `prefers-reduced-motion` guard ("no animations exist today; guard any future motion") zeroes every animation/transition duration, forces `scroll-behavior: auto`, and drops the keypad-clip height transition; the deep suite sweeps computed styles under a reduced-motion browser and fails on any duration above the guard's 0.01ms floor or an infinite iteration count. |
 | 2.4.1 Bypass blocks | N/A | Single screen; nothing to skip. |
 | 2.4.2 Page titled | PASS | `<title>epher</title>`. |
 | 2.4.3 Focus order | PASS | Document order: menu rail → input → answer → history → keypad → graph pane; on mobile the pane switch buttons follow the menus in the same top bar. |
@@ -39,6 +40,7 @@ checks use 4.5:1, non-text (UI component boundaries, focus indicators) 3:1.
 | 2.4.6 Headings & labels | **FIXED** | Entry has `aria-label`; the keypad's bare `=` key is named by its hint: ": Calculate the result" (ADR-0039). |
 | 2.4.7 Focus visible | **FIXED** | Was: no styles (browser-default ring on a dark theme, inconsistent). Now: `:focus-visible` accent outline (9.9:1 vs `--bg`, 8.9:1 vs `--panel`); the accent button gets an inset dark-teal ring (10.0:1 on the accent surface; an outer ring would not contrast). |
 | 2.4.11 Focus not obscured | PASS | No sticky/overlay content (AA; 2.4.12 AAA not targeted). |
+| 2.5.7 Dragging movements (AA) | PASS | The drag-operable surfaces — 2D pan, 3D orbit (both `touch-action: none`), wheel zoom, the mobile pane swipe — each have a single-pointer/keyboard spelling: the tuning-strip sliders (ADR-0041) are `input[type="range"]` (single-pointer actuation on the track, arrow keys on focus, named by `aria-label`), double-click resets the view, and the pane-switch buttons are the non-swipe spelling of the swipe (ADR-0016). Asserted while a 2D and a 3D plot are live (named sliders present) and in the swipe layout (pane-switch present) by the deep suite. |
 | 2.5.8 Target size (AA) | PASS | Keypad buttons ≥44×44px in a 5-column grid (64px with captions on, ADR-0041); tab buttons ≥44px wide and ≥34px tall, the hints toggle ≥40×34px; the history trash is a standard 44×44px icon button beside the heading (ADR-0041); menu bar buttons ≥44px and menu items ≥40px tall; guide example buttons are ≥44px tall and the graph toolbar's icon buttons (Clear, Copy SVG) ≥44px; the tuning strip's sliders (ADR-0041) sit on ≥32px rows with wide 7.5rem tracks; legend checkboxes ≥32px tall, the graph options ≥40px tall; the install-cli button is ≥48px tall (padding `0.5rem 1rem` on `0.95rem` text, ~48px). |
 
 ### Understandable
@@ -47,6 +49,7 @@ checks use 4.5:1, non-text (UI component boundaries, focus indicators) 3:1.
 |---|---|---|
 | 3.1.1 Language of page | **FIXED** | The landing page's static `html lang="en"` was updated at runtime by app.js, but the PWA never touched `lang` or `dir`; a runtime language switch (or a stored non-English preference) left the document `lang="en"` and LTR, so screen readers kept the wrong voice and Arabic never mirrored. Now a `use_effect_with` keyed on the localizer's locale sets `lang` and `dir` (`rtl` for Arabic) at boot and on every switch (ADR-0008); verified per locale by the deep suite. The guide pages set both per locale at build time. |
 | 3.2.1/3.2.2 On focus/input | PASS | Focus lands in the field on load (intentional: it is the whole app); submit only updates the result region. |
+| 3.2.3/3.2.6 Consistent navigation & help | PASS | The PWA is one fixed screen (ADR-0016) — the menu rail/hamburger, entry, and Help (guide) sit in the same place every launch; the site's header is one shared component, so nav and the Docs/help link keep the same relative order on every page. |
 | 3.3.1 Error identification | **FIXED** | Errors already appear as text (announced); now also `aria-invalid="true"` + `aria-describedby="epher-result"` on the input while an error is showing. |
 | 3.3.2 Labels | **FIXED** | The input always had an `aria-label`, but it (and the placeholder) were hardcoded English; a Spanish VoiceOver user heard "expression" mid-Spanish UI. Now localized via the `entry-label` / `entry-placeholder` Fluent keys (8 locales). Placeholder is a hint only. |
 | 3.3.3 Error suggestion | PASS | Core error strings are descriptive ("division by zero", "unknown name …"). |
@@ -241,7 +244,10 @@ automated axe scan runs in the `a11y` Playwright suite (ADR-0009).
    override without loss, 2.4.11 focus-not-obscured on a real Tab walk
    (with a re-settle so a one-frame skip-link style swap doesn't read
    as an overlay), and forced-colors (Windows High Contrast) field
-   boundaries. Both suites gate every deploy in CI (the
+   boundaries; 2.5.7 single-pointer alternatives asserted while a 2D and
+   a 3D plot are live plus the pane-switch buttons in the swipe layout;
+   and the reduced-motion guard's 0.01ms floor read back on every
+   element (2.3.3). Both suites gate every deploy in CI (the
    `a11y` job of the shared site build, which preview and pages
    publish jobs require). The real-screen-reader leg's own harness
    hardening (2026-10-31, first fully-clean run after the OS-session
