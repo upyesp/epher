@@ -408,7 +408,7 @@ impl Env {
 }
 
 /// A parsed piece of mathematics that can be evaluated to a [`Value`], a domain
-/// noun (see `CONTEXT.md`). Public so it can be produced by multiple input
+/// noun (see `GLOSSARY.md`). Public so it can be produced by multiple input
 /// forms (plain text, LaTeX) and consumed by both [`eval`] and the graphing
 /// Sampler; treated opaquely by tests.
 #[derive(Debug, Clone, PartialEq)]
@@ -471,7 +471,7 @@ pub enum CmpOp {
     Ne,
 }
 
-/// One statement of a [`Script`], the unit of the script seam (CONTEXT.md).
+/// One statement of a [`Script`], the unit of the script seam (GLOSSARY.md).
 /// Assignment mutates the [`Env`]; a constant definition binds an immutable
 /// name (ADR-0012); plain expressions just evaluate.
 #[derive(Debug, Clone, PartialEq)]

@@ -14,7 +14,7 @@ have no immutability to express at all. Alternatives rejected: an
 uppercase-naming convention (Python style) is invisible to the language and
 unenforceable; overloading `def` (a zero-parameter function already fills that
 niche, and "constant" and "function" are different domain nouns in
-`CONTEXT.md`).
+`GLOSSARY.md`).
 
 Semantics:
 

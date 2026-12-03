@@ -69,7 +69,7 @@ a semantic-tokens setting.
   answers meaning (semantic tokens), and the reference remains the
   normative text for both; the grammar documents its one deliberate
   looseness (chained comparisons parse, the language rejects them).
-- Marketplace work has an explicit gate recorded in CONTEXT.md, so
+- Marketplace work has an explicit gate recorded in GLOSSARY.md, so
   it cannot begin by inference.
 
 ## Amendment (2026-09-12): Emacs joins as a config family
