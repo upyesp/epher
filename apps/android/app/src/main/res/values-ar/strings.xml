@@ -57,7 +57,6 @@
   <string name="install_cli_already">أمر epher مثبَّت بالفعل.</string>
   <string name="install_cli_failed">تعذّر تثبيت أمر epher:</string>
   <string name="install_cli_ok">تم التثبيت: اكتب epher في أي طرفية.</string>
-  <string name="key_hint_G">ثابت الجذب النيوتوني</string>
   <string name="key_hint_a_0">نصف قطر بور</string>
   <string name="key_hint_abs">القيمة المطلقة</string>
   <string name="key_hint_acos">جيب التمام العكسي، الزاوية من جيب التمام</string>
@@ -129,6 +128,7 @@
   <string name="key_hint_floor">التقريب إلى الأسفل</string>
   <string name="key_hint_frac">الكسر الدقيق n/d</string>
   <string name="key_hint_g">ثابت الجذب العام</string>
+  <string name="key_hint_g_upper_g">ثابت الجذب النيوتوني</string>
   <string name="key_hint_gamma">ثابت أويلر-ماسكيروني، نحو 0.5772</string>
   <string name="key_hint_gcd">القاسم المشترك الأكبر</string>
   <string name="key_hint_graph">رسم منحنى ثنائي الأبعاد: graph sin(x)</string>
@@ -158,7 +158,7 @@
   <string name="key_hint_k">وحدة الكواترنيون k، ‏3k تساوي 3 في k</string>
   <string name="key_hint_k_b">ثابت بولتزمان</string>
   <string name="key_hint_kepler">حل معادلة كبلر</string>
-  <string name="key_hint_l_P">طول بلانك</string>
+  <string name="key_hint_l_p_upper_p">طول بلانك</string>
   <string name="key_hint_l_sun">لمعان الشمس</string>
   <string name="key_hint_lambda_c">طول موجة كومبتون</string>
   <string name="key_hint_lbrace">بدء قائمة قيم</string>
@@ -175,12 +175,12 @@
   <string name="key_hint_lsqb">بدء مصفوفة: [[1,2],[3,4]]</string>
   <string name="key_hint_lst">الوقت النجمي المحلي عند خط طول</string>
   <string name="key_hint_ly">سنة ضوئية</string>
-  <string name="key_hint_m_P">كتلة بلانك</string>
   <string name="key_hint_m_e">كتلة الإلكترون</string>
   <string name="key_hint_m_earth">كتلة الأرض</string>
   <string name="key_hint_m_moon">كتلة القمر</string>
   <string name="key_hint_m_n">كتلة النيوترون</string>
   <string name="key_hint_m_p">كتلة البروتون</string>
+  <string name="key_hint_m_p_upper_p">كتلة بلانك</string>
   <string name="key_hint_m_sun">كتلة الشمس</string>
   <string name="key_hint_m_u">وحدة الكتلة الذرية</string>
   <string name="key_hint_mag">القدر الظاهري، اللمعان</string>
@@ -267,7 +267,7 @@
   <string name="key_hint_substr">جزء من نص: substr(\"hello\", 2, 3) تساوي ell</string>
   <string name="key_hint_sum">مجموع القيم</string>
   <string name="key_hint_t">متغير التحريك t</string>
-  <string name="key_hint_t_P">زمن بلانك</string>
+  <string name="key_hint_t_p_upper_p">زمن بلانك</string>
   <string name="key_hint_table">عرض جدول قيم: table sin(x)</string>
   <string name="key_hint_tan">ظل زاوية، بالتقدير الدائري</string>
   <string name="key_hint_tanh">الظل الزائدي</string>

@@ -57,7 +57,6 @@
   <string name="install_cli_already">The epher command is already installed.</string>
   <string name="install_cli_failed">Could not install the epher command:</string>
   <string name="install_cli_ok">Installed: type epher in any terminal.</string>
-  <string name="key_hint_G">Newton\'s gravitational constant</string>
   <string name="key_hint_a_0">Bohr radius</string>
   <string name="key_hint_abs">Absolute value</string>
   <string name="key_hint_acos">Inverse cosine, the angle from a cosine</string>
@@ -129,6 +128,7 @@
   <string name="key_hint_floor">Round down</string>
   <string name="key_hint_frac">Exact fraction n/d</string>
   <string name="key_hint_g">Gravitational constant</string>
+  <string name="key_hint_g_upper_g">Newton\'s gravitational constant</string>
   <string name="key_hint_gamma">Euler-Mascheroni constant, about 0.5772</string>
   <string name="key_hint_gcd">Greatest common divisor</string>
   <string name="key_hint_graph">Plot a 2D graph: graph sin(x)</string>
@@ -158,7 +158,7 @@
   <string name="key_hint_k">Quaternion unit k, 3k is 3 times k</string>
   <string name="key_hint_k_b">Boltzmann constant</string>
   <string name="key_hint_kepler">Solve Kepler\'s equation</string>
-  <string name="key_hint_l_P">Planck length</string>
+  <string name="key_hint_l_p_upper_p">Planck length</string>
   <string name="key_hint_l_sun">Luminosity of the Sun</string>
   <string name="key_hint_lambda_c">Compton wavelength</string>
   <string name="key_hint_lbrace">Open a list of values</string>
@@ -175,12 +175,12 @@
   <string name="key_hint_lsqb">Open a matrix: [[1,2],[3,4]]</string>
   <string name="key_hint_lst">Local sidereal time at a longitude</string>
   <string name="key_hint_ly">Light year</string>
-  <string name="key_hint_m_P">Planck mass</string>
   <string name="key_hint_m_e">Mass of the electron</string>
   <string name="key_hint_m_earth">Mass of the Earth</string>
   <string name="key_hint_m_moon">Mass of the Moon</string>
   <string name="key_hint_m_n">Mass of the neutron</string>
   <string name="key_hint_m_p">Mass of the proton</string>
+  <string name="key_hint_m_p_upper_p">Planck mass</string>
   <string name="key_hint_m_sun">Mass of the Sun</string>
   <string name="key_hint_m_u">Atomic mass unit</string>
   <string name="key_hint_mag">Apparent magnitude, brightness</string>
@@ -267,7 +267,7 @@
   <string name="key_hint_substr">Part of a text: substr(\"hello\", 2, 3) is ell</string>
   <string name="key_hint_sum">Sum of the values</string>
   <string name="key_hint_t">The animation variable t</string>
-  <string name="key_hint_t_P">Planck time</string>
+  <string name="key_hint_t_p_upper_p">Planck time</string>
   <string name="key_hint_table">Show a table of values: table sin(x)</string>
   <string name="key_hint_tan">Tangent of an angle, radians</string>
   <string name="key_hint_tanh">Hyperbolic tangent</string>
