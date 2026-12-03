@@ -58,7 +58,7 @@ for line in md.splitlines():
             else:
                 functions[name] = (sig, desc)
 
-# --- house style: no em-dashes in in-app copy (CONTEXT.md) ---------------
+# --- house style: no em-dashes in in-app copy (GLOSSARY.md) ---------------
 def clean(s):
     s = s.replace(" \u2014 ", ": ").replace("\u2014", "-")
     return s.replace("\\", "\\\\").replace('"', '\\"')

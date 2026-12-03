@@ -303,6 +303,30 @@ async function focusNotObscured(page, maxStops = 60) {
 
     const violations = await runAxe(page);
     check(`[pwa/${code}] axe: zero WCAG 2.2 A/AA violations`, violations.length === 0, violations.join(' | '));
+
+    // WCAG 1.4.10 reflow on the app itself, per locale: the top bar's
+    // min-content is localized (381px in es/pt, 368 fr, 341 en) and once
+    // scrolled the hamburger off-screen at 320px — fixed 2026-12-03
+    // (shrinkable pane-switch, brand word visually-hidden below 360px).
+    // Both edges: RTL spills left, LTR right.
+    await page.setViewport({ width: 320, height: 700 });
+    await sleep(400);
+    const reflow = await page.evaluate(() => {
+      const b = document.querySelector('.hamburger-btn')?.getBoundingClientRect();
+      return {
+        sw: document.documentElement.scrollWidth, iw: window.innerWidth,
+        burger: b ? { left: Math.round(b.left), right: Math.round(b.right) } : null,
+      };
+    });
+    check(`[pwa/${code}] reflows at 320px (no page overflow)`, reflow.sw <= reflow.iw + 2,
+      `scrollWidth=${reflow.sw}`);
+    check(`[pwa/${code}] hamburger inside the viewport at 320px`,
+      reflow.burger !== null && reflow.burger.left >= -1 && reflow.burger.right <= reflow.iw + 1,
+      reflow.burger ? `left=${reflow.burger.left} right=${reflow.burger.right}` : 'no hamburger');
+    // Back to the desktop layout: the next locale's menu walk needs the
+    // visible menubar, which the mobile hamburger layout hides.
+    await page.setViewport({ width: 1280, height: 900 });
+    await sleep(400);
   }
 
   // Back to English for the deep probes.
@@ -359,6 +383,80 @@ async function focusNotObscured(page, maxStops = 60) {
   check('[pwa] forced-colors: field keeps a boundary, text visible',
     fc.border !== null && fc.h1 !== null, JSON.stringify(fc));
   await cdp.send('Emulation.setEmulatedMedia', { features: [] });
+
+  // WCAG 2.5.7: the plots are drag-operable (2D pan, 3D orbit — both
+  // touch-action: none — and wheel zoom), so while a draggable plot is
+  // live the single-pointer/keyboard alternatives must actually be
+  // present and named: the tuning-strip range sliders (single-pointer
+  // actuation on the track, arrow keys on focus) and, in the swipe
+  // layout, the pane-switch buttons that are the non-swipe spelling
+  // (ADR-0016).
+  async function drawPlot(expr) {
+    await page.click('textarea[aria-label="expression"]', { clickCount: 3 });
+    await page.keyboard.press('Backspace');
+    await page.type('textarea[aria-label="expression"]', expr, { delay: 5 });
+    await page.keyboard.press('Enter');
+    await sleep(900);
+  }
+  const alternatives = () => page.evaluate(() => {
+    const name = (el) => (el.getAttribute('aria-label') || el.getAttribute('title') || '').trim();
+    return {
+      sliders: [...document.querySelectorAll('input[type="range"]')]
+        .filter((el) => el.offsetParent !== null)
+        .map(name).filter(Boolean),
+      paneSwitch: [...document.querySelectorAll('.pane-switch button')]
+        .filter((el) => el.offsetParent !== null).length,
+    };
+  });
+  await drawPlot('graph sin(x) + x / 2');
+  let alt = await alternatives();
+  check('[pwa] 2.5.7 2D drag: named single-pointer alternatives present',
+    alt.sliders.length >= 1, `sliders=[${alt.sliders.join(', ')}]`);
+  await drawPlot('graph3d sin(x) * cos(y)');
+  alt = await alternatives();
+  check('[pwa] 2.5.7 3D drag: named single-pointer alternatives present',
+    alt.sliders.length >= 3, `sliders=[${alt.sliders.join(', ')}]`);
+  await page.setViewport({ width: 375, height: 812 });
+  await sleep(400);
+  alt = await alternatives();
+  check('[pwa] 2.5.7 pane swipe: pane-switch buttons present', alt.paneSwitch >= 2,
+    `${alt.paneSwitch} buttons`);
+  await page.setViewport({ width: 1280, height: 900 });
+  await sleep(400);
+
+  // WCAG 2.3.3: the stylesheet's prefers-reduced-motion guard (the "no
+  // animations exist today; guard any future motion" block) must bind.
+  // This browser runs with --force-prefers-reduced-motion, so the guard's
+  // 0.01ms/×1 floor should read back on every element; anything above it
+  // means new motion slipped past the guard (later !important, inline
+  // styles, a new keyframe rule after it).
+  const motion = await page.evaluate(() => {
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return { precondition: false };
+    }
+    const maxOf = (v) => String(v).split(',')
+      .reduce((m, part) => Math.max(m, parseFloat(part) || 0), 0);
+    const bad = [];
+    for (const el of document.querySelectorAll('*')) {
+      const cs = getComputedStyle(el);
+      const dur = Math.max(maxOf(cs.transitionDuration), maxOf(cs.animationDuration));
+      const iterBad = /infinite/.test(cs.animationIterationCount) || maxOf(cs.animationIterationCount) > 1;
+      if (dur > 0.02 || iterBad) {
+        bad.push(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} dur=${cs.transitionDuration}/${cs.animationDuration} iter=${cs.animationIterationCount}`);
+        if (bad.length > 4) break;
+      }
+    }
+    const panes = document.getElementById('panes');
+    return {
+      precondition: true, bad,
+      panesScroll: panes ? getComputedStyle(panes).scrollBehavior : null,
+    };
+  });
+  check('[pwa] 2.3.3 reduced-motion guard binds on every element',
+    motion.precondition === true && motion.bad.length === 0 && motion.panesScroll !== 'smooth',
+    motion.precondition === false
+      ? 'reduced-motion flag not in effect'
+      : `panes scroll-behavior=${motion.panesScroll}; ${motion.bad.join(' | ') || 'all durations at the 0.01ms floor'}`);
   await cdp.detach();
 
   await page.close();

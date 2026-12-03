@@ -1,6 +1,6 @@
 # Agent notes
 
-Project context lives in `CONTEXT.md`; decisions in `docs/adr/`.
+Project context lives in `GLOSSARY.md`; decisions in `docs/adr/`.
 
 ## Codebase graph
 
@@ -17,3 +17,17 @@ cheaper than reading `crates/core/src/lib.rs` (the largest single file).
 
 Note: the graph's own ADR store (`manage_adr`, currently empty) is separate from
 `docs/adr/`, which holds this repo's real decision records. Do not duplicate them.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in this repo's GitHub Issues, used through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five canonical triage roles map to label strings of the same name. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout, `GLOSSARY.md` at the repo root plus `docs/adr/`. See `docs/agents/domain.md`.

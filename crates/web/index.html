@@ -215,6 +215,23 @@
       height: 22px;
       flex: none;
     }
+    /* ≤360px phones: the word leaves, the mark and the accessible name
+       stay (the span goes visually-hidden, not display:none). Without
+       this the top bar's min-content exceeds 320px in seven of the
+       eight locales (WCAG 1.4.10 reflow, found 2026-12-03). */
+    @media (max-width: 359.98px) {
+      .brand-link span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        border: 0;
+        clip-path: inset(50%);
+        overflow: hidden;
+        white-space: nowrap;
+      }
+    }
     /* Desktop rail: the mark over the word, the same width as the
        menu-top icon buttons below it. */
     .menu-brand {
@@ -345,7 +362,12 @@
       justify-content: center;
       gap: 0.5rem;
       margin-left: auto;
-      flex: none;
+      /* Shrinkable under width pressure (WCAG 1.4.10): the localized
+         labels make this row the widest thing in the top bar (381px of
+         min-content in es/pt, 368 fr, 345 de/ar, 341 en), which once
+         scrolled the hamburger off-screen at 320px. The buttons below
+         take the shrink, floored at 44px. */
+      min-width: 0;
     }
     .pane-switch button {
       min-height: 44px;
@@ -360,6 +382,12 @@
       /* Text-styled buttons carry an underline (ADR-0035 amendment). */
       text-decoration: underline;
       text-underline-offset: 3px;
+      /* Under pressure the label ellipsizes; the accessible name is the
+         aria-label (full text), and min-width keeps the target size
+         floor (2.5.8). */
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .pane-switch button[aria-pressed="true"] {
       border-color: var(--accent);

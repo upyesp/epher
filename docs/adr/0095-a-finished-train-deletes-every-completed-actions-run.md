@@ -30,7 +30,7 @@ been re-driven to green.
   a run (a job summary, a flake's error line) has to be written down
   during the train, in the commit, the release notes, or the
   operator's log, not fetched afterwards.
-- The delete is the last step of running the train (CONTEXT.md,
+- The delete is the last step of running the train (GLOSSARY.md,
   Delivery), done before the train is reported done.
 
 ## Alternatives considered
