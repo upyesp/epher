@@ -10,6 +10,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 epher-core = { path = "../core" }
+epher-ui = { path = "../ui" }
 epher-shell = { path = "../shell" }
 epher-store = { path = "../store" }
 epher-i18n = { path = "../i18n" }
