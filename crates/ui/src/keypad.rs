@@ -83,6 +83,10 @@ impl KeypadKey {
 /// One bank: a keypad tab and its keys, row by row.
 #[derive(Debug, Clone, Copy)]
 pub struct KeypadBank {
+    /// The bank's name in the ADRs and in a terminal's narrow tab
+    /// strip: `123`, `trig`, `fn`, `num`, `data`, `dist`, `fin`, `0x`,
+    /// `var`, `astro`. Short and ASCII where the glyph is not.
+    pub name: &'static str,
     /// The tab's HTML id on the web (`keypad-tab-<id>`), stable enough
     /// for the tablist's `aria-controls` and the frontends' tests.
     pub id: &'static str,
@@ -119,6 +123,7 @@ const fn spanning(key: KeypadKey) -> KeypadKey {
 /// project owner's explicit approval (ADR-0042 amendment).
 static BANKS: &[KeypadBank] = &[
     KeypadBank {
+        name: "123",
         id: "digits",
         label: "123",
         i18n: "keypad-tab-digits",
@@ -220,6 +225,7 @@ static BANKS: &[KeypadBank] = &[
         ],
     },
     KeypadBank {
+        name: "trig",
         id: "trig",
         label: "trig",
         i18n: "keypad-tab-trig",
@@ -323,6 +329,7 @@ static BANKS: &[KeypadBank] = &[
         ],
     },
     KeypadBank {
+        name: "fn",
         id: "func",
         label: "ƒ",
         i18n: "keypad-tab-func",
@@ -478,6 +485,7 @@ static BANKS: &[KeypadBank] = &[
         ],
     },
     KeypadBank {
+        name: "num",
         id: "num",
         label: "nΣ",
         i18n: "keypad-tab-num",
@@ -595,6 +603,7 @@ static BANKS: &[KeypadBank] = &[
         ],
     },
     KeypadBank {
+        name: "data",
         id: "data",
         label: "data",
         i18n: "keypad-tab-data",
@@ -736,6 +745,7 @@ static BANKS: &[KeypadBank] = &[
         ],
     },
     KeypadBank {
+        name: "dist",
         id: "dist",
         label: "dist",
         i18n: "keypad-tab-dist",
@@ -897,6 +907,7 @@ static BANKS: &[KeypadBank] = &[
         ],
     },
     KeypadBank {
+        name: "fin",
         id: "fin",
         label: "$",
         i18n: "keypad-tab-fin",
@@ -968,6 +979,7 @@ static BANKS: &[KeypadBank] = &[
         ],
     },
     KeypadBank {
+        name: "0x",
         id: "conv",
         label: "0x",
         i18n: "keypad-tab-conv",
@@ -1021,6 +1033,7 @@ static BANKS: &[KeypadBank] = &[
         ],
     },
     KeypadBank {
+        name: "var",
         id: "const",
         label: "π∇",
         i18n: "keypad-tab-const",
@@ -1098,6 +1111,7 @@ static BANKS: &[KeypadBank] = &[
         ],
     },
     KeypadBank {
+        name: "astro",
         id: "astro",
         label: "☉",
         i18n: "keypad-tab-astro",

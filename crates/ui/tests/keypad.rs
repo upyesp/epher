@@ -10,6 +10,11 @@ fn the_banks_are_the_ten_frontends_show_in_order() {
         labels,
         ["123", "trig", "ƒ", "nΣ", "data", "dist", "$", "0x", "π∇", "☉"]
     );
+    let names: Vec<&str> = keypad_banks().iter().map(|b| b.name).collect();
+    assert_eq!(
+        names,
+        ["123", "trig", "fn", "num", "data", "dist", "fin", "0x", "var", "astro"]
+    );
     let ids: Vec<&str> = keypad_banks().iter().map(|b| b.id).collect();
     assert_eq!(
         ids,
