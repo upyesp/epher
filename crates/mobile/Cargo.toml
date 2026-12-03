@@ -19,12 +19,17 @@ cli = ["uniffi/cli"]
 [dependencies]
 epher-core = { path = "../core" }
 epher-shell = { path = "../shell" }
-epher-store = { path = "../store" }
+# `fs` is `FsStore` alone after the #308 split: the watcher is its own
+# feature, and a phone has no second participant to watch for (ADR-0102).
+epher-store = { path = "../store", features = ["fs"] }
 epher-guide = { path = "../guide" }
 epher-i18n = { path = "../i18n" }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 uniffi = "0.33"
+
+[dev-dependencies]
+tempfile = "3"
 
 [[bin]]
 name = "uniffi-bindgen"

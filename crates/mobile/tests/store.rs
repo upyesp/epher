@@ -1,11 +1,13 @@
 //! The Store's document surface through the facade (ADR-0002, ADR-0102):
 //! history, the shared binding snapshot, saved definitions, and settings.
 //!
-//! These run over the in-memory backend until #308 splits `FsStore` from
-//! the `notify` watcher; the schema and the calls are the ones the
-//! filesystem backend will serve.
+//! The in-memory backend serves the fast tests; the root-backed one is
+//! the surface an app opens, and it runs the schema door too (ADR-0102).
 
-use epher_mobile::{DisplayPreferences, Localizer, ResultNotation, Session, ShellCommand, Store};
+use epher_mobile::{
+    DisplayPreferences, HistoryRow, Localizer, MobileError, ResultNotation, Session, ShellCommand,
+    Store,
+};
 
 #[test]
 fn history_round_trips_between_a_session_and_the_store() {
@@ -136,4 +138,41 @@ fn a_refused_command_writes_nothing() {
         .unwrap();
     assert!(handled.error);
     assert!(store.replay_lines().unwrap().is_empty());
+}
+
+#[test]
+fn a_store_rooted_at_a_directory_persists_across_reopening() {
+    let dir = tempfile::tempdir().expect("a temporary directory");
+    let root = dir.path().join("store");
+    let store = Store::open(root.display().to_string());
+    assert_eq!(store.schema_version(), Some(1));
+    assert_eq!(store.read_only_warning(), None);
+    store
+        .save_history(vec![HistoryRow {
+            expr: "2 + 2".to_string(),
+            out: Some("= 4".to_string()),
+        }])
+        .unwrap();
+    store.save_language("fr".to_string()).unwrap();
+    drop(store);
+
+    let reopened = Store::open(root.display().to_string());
+    let history = reopened.history().unwrap();
+    assert_eq!(history.len(), 1);
+    assert_eq!(history[0].expr, "2 + 2");
+    assert_eq!(reopened.language().unwrap().as_deref(), Some("fr"));
+}
+
+#[test]
+fn a_newer_store_opens_read_only_with_one_warning() {
+    let dir = tempfile::tempdir().expect("a temporary directory");
+    std::fs::write(dir.path().join("version.json"), b"99").expect("the marker writes");
+    let store = Store::open(dir.path().display().to_string());
+    assert_eq!(store.schema_version(), Some(99));
+    let warning = store.read_only_warning().expect("a read-only warning");
+    assert!(warning.contains("read-only"), "{warning}");
+    match store.save_history(Vec::<HistoryRow>::new()) {
+        Err(MobileError::Store { message }) => assert!(message.contains("read-only"), "{message}"),
+        other => panic!("a write to a newer store must be refused, got {other:?}"),
+    }
 }

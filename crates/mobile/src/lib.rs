@@ -59,7 +59,7 @@ mod store;
 
 pub use error::MobileError;
 pub use graph::{CurveShape, FillSide, Graph, GraphCurve, GraphPoint, TracePoint, ViewBox};
-pub use guide::guide_chapters;
+pub use guide::{guide_blocks, guide_chapters, GuideBlock, GuideSpan};
 pub use localizer::{Localizer, LookupArgument};
 pub use session::{Binding, DisplayPreferences, HistoryRow, ResultNotation, Session};
 pub use shell::{classify, message, HandledCommand, PreparedCommand, ShellCommand};
