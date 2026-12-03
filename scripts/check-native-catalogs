@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# The iOS and Android string catalogs are generated from the Fluent sources
+# (ADR-0101). CI regenerates them into a temporary tree and fails on any
+# diff, the way check-version-lock guards the version copies: an edit to a
+# .ftl file must carry its derived catalogs, and nobody edits the catalogs by
+# hand.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# The CI image puts rustup's cargo on PATH; a developer shell may not.
+if ! command -v cargo >/dev/null 2>&1; then
+  export PATH="$HOME/.cargo/bin:$PATH"
+fi
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+cargo run --quiet --locked -p epher-native-catalogs -- --out "$tmp"
+
+status=0
+for tree in apps/ios apps/android; do
+  if [ ! -d "$tree" ]; then
+    echo "::error::native catalogs are missing: $tree"
+    status=1
+    continue
+  fi
+  if ! diff -rq "$tree" "$tmp/$tree"; then
+    echo "::error::$tree differs from the catalogs generated from crates/i18n/locales"
+    status=1
+  fi
+done
+
+if [ "$status" -ne 0 ]; then
+  echo "regenerate with: cargo run -p epher-native-catalogs -- --write"
+fi
+exit "$status"

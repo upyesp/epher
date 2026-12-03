@@ -1,0 +1,13 @@
+[package]
+name = "epher-native-catalogs"
+version = "0.5.50"
+edition = "2021"
+license = "MIT"
+description = "Generate and drift-check the iOS and Android string catalogs from the Fluent sources (ADR-0101)."
+publish = false
+
+[dependencies]
+fluent-syntax = "0.12"
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }

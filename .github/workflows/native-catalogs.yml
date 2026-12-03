@@ -1,0 +1,25 @@
+# The generated native string catalogs (ADR-0101): the .ftl files are the
+# only place a string is written, and the iOS and Android catalogs are
+# derived output committed to the tree. This guard regenerates them into a
+# temporary directory and fails the PR on any diff, the job version-lock.yml
+# does for the version copies.
+name: native-catalogs
+
+on:
+  pull_request:
+    branches: [staging, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  catalogs:
+    name: native catalogs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: scripts/check-native-catalogs
