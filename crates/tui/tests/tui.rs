@@ -293,7 +293,7 @@ use epher_store::{DocStore, FsStore};
 
 fn scratch_store() -> (DocStore<FsStore>, tempfile::TempDir) {
     let dir = tempfile::tempdir().unwrap();
-    let store = DocStore::new(FsStore::new(dir.path()));
+    let store = DocStore::new(FsStore::open(dir.path()));
     (store, dir)
 }
 
@@ -1031,7 +1031,7 @@ fn menu_navigation_and_actions() {
 fn clear_graph_empties_the_pane() {
     let dir = std::env::temp_dir().join(format!("epher-tui-clear-{}", std::process::id()));
     let _ = std::fs::create_dir_all(&dir);
-    let store = epher_store::DocStore::new(epher_store::FsStore::new(&dir));
+    let store = epher_store::DocStore::new(epher_store::FsStore::open(&dir));
     let localizer = epher_i18n::Localizer::resolve(None, &[]);
     let mut app = App::with_session(epher_core::Session::new());
     app.submit_line("graph x ^ 2", &store, &localizer);

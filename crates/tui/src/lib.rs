@@ -3127,7 +3127,12 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
     use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 
     let store_dir = default_store_dir();
-    let store = DocStore::new(FsStore::new(&store_dir));
+    // The schema door (ADR-0102): the TUI opens the shared Store through
+    // the same migration seam as the CLI and the desktop shell.
+    let store = DocStore::new(FsStore::open(&store_dir));
+    if let Some(warning) = store.storage().read_only_warning() {
+        eprintln!("warning: {warning}");
+    }
     // Publish/subscribe (ADR-0010 amendment): the TUI writes its state
     // immediately at every submit, and this watcher delivers a signal
     // whenever another frontend (desktop app, CLI, another TUI) changes
@@ -6757,7 +6762,7 @@ mod keypad_dock_tests {
     fn tui_store() -> DocStore<FsStore> {
         let dir = std::env::temp_dir().join(format!("epher-tui-kp-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
-        DocStore::new(FsStore::new(dir))
+        DocStore::new(FsStore::open(dir))
     }
 
     fn draw_once(app: &mut App, localizer: &Localizer, w: u16, h: u16) -> ratatui::buffer::Buffer {
@@ -6989,7 +6994,7 @@ mod keypad_scroll_tests {
     fn tui_store() -> DocStore<FsStore> {
         let dir = std::env::temp_dir().join(format!("epher-tui-kps-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
-        DocStore::new(FsStore::new(dir))
+        DocStore::new(FsStore::open(dir))
     }
 
     fn draw_once(app: &mut App, localizer: &Localizer, w: u16, h: u16) -> ratatui::buffer::Buffer {

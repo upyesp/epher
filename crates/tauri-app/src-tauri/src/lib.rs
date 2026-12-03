@@ -50,9 +50,18 @@ pub struct DesktopStore {
 impl DesktopStore {
     pub fn with_dir(dir: impl Into<PathBuf>) -> Self {
         Self {
-            store: DocStore::new(FsStore::new(dir)),
+            // The schema door (ADR-0102): the shell's Store opens through
+            // the same migration seam as the CLI, the REPL and the TUI.
+            store: DocStore::new(FsStore::open(dir)),
             webview_confirmed: AtomicBool::new(false),
         }
+    }
+
+    /// The one warning the shell prints when its Store opened read-only
+    /// (ADR-0102): a newer Store still loads and reads, and every save
+    /// refuses with [`epher_store::StoreError::ReadOnly`].
+    pub fn read_only_warning(&self) -> Option<String> {
+        self.store.storage().read_only_warning()
     }
 
     /// The webview reports whether the state it just applied parsed
@@ -430,6 +439,13 @@ pub fn run() {
 /// `.epher` file association): it lands in [`PendingOpen`] for the
 /// webview to pick up.
 fn run_desktop(pending_script: Option<PathBuf>) {
+    // Open the Store before the Linux stderr guard below: a read-only
+    // warning (ADR-0102) is meant for the terminal that launched the GUI,
+    // and the guard swallows startup output by design.
+    let store = DesktopStore::with_dir(persist::default_store_dir());
+    if let Some(warning) = store.read_only_warning() {
+        eprintln!("warning: {warning}");
+    }
     // The driver stack's probing noise: launching the GUI from a terminal
     // on a machine without working 3D acceleration prints a wall of libEGL
     // and driver warnings (DRI3, DRI2, VMware svga) that reads as if epher
@@ -444,7 +460,7 @@ fn run_desktop(pending_script: Option<PathBuf>) {
     let startup_stderr = StartupStderr::suppress();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .manage(DesktopStore::with_dir(persist::default_store_dir()))
+        .manage(store)
         .manage(PendingOpen(Mutex::new(pending_script)))
         .invoke_handler(tauri::generate_handler![
             init,
@@ -973,9 +989,48 @@ mod tests {
         desktop.save_constant("c", "const c = 5").unwrap();
         desktop.save_script("vars", "y = 7").unwrap();
 
-        let mut session = load_session(&DocStore::new(FsStore::new(dir.path()))).unwrap();
+        let mut session = load_session(&DocStore::new(FsStore::open(dir.path()))).unwrap();
         assert!(session.def_sources().contains_key("f"));
         assert_eq!(session.submit("f(3) + y"), "= 21");
+    }
+
+    // The desktop opens through the schema door like every native
+    // frontend (ADR-0102): a newer Store still loads (reads succeed, so
+    // the guide and the graph keep working), and a save is refused with
+    // the distinct read-only error, so an older shell never overwrites a
+    // newer build's data. The one warning is on the store's door.
+    #[test]
+    fn a_newer_store_still_loads_but_the_desktop_refuses_saves() {
+        let dir = tempfile::tempdir().unwrap();
+        // Another frontend's data at schema 1, then a newer build's marker.
+        let tui = DocStore::new(FsStore::open(dir.path()));
+        persist::save_history(
+            &tui,
+            &[epher_core::HistoryEntry::new("2+2", Some("= 4".into()))],
+        )
+        .unwrap();
+        std::fs::write(dir.path().join("version.json"), "2").unwrap();
+
+        let desktop = DesktopStore::with_dir(dir.path());
+        assert!(
+            desktop.read_only_warning().is_some(),
+            "one warning for the frontend to print at startup"
+        );
+        desktop.set_webview_confirmed(true);
+        let state = desktop.init().unwrap();
+        assert_eq!(state.history.len(), 1, "a newer Store is still readable");
+        assert_eq!(state.history[0].expr, "2+2");
+        match desktop.save_language("fr") {
+            Err(epher_store::StoreError::ReadOnly(epher_store::ReadOnly::Newer {
+                store: 2,
+                supported: 1,
+            })) => {}
+            other => panic!("expected a read-only refusal, got {other:?}"),
+        }
+        assert!(
+            !dir.path().join("setting/language.json").exists(),
+            "nothing was written over the newer Store"
+        );
     }
 
     #[test]
@@ -998,7 +1053,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let desktop = DesktopStore::with_dir(dir.path());
         // The TUI's settings keys write these files (ADR-0043).
-        let tui = DocStore::new(FsStore::new(dir.path()));
+        let tui = DocStore::new(FsStore::open(dir.path()));
         persist::save_exact(&tui, false).unwrap();
         persist::save_format(&tui, "engineering").unwrap();
         persist::save_separators(&tui, true).unwrap();

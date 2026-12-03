@@ -1,19 +1,101 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::migrate;
+use crate::schema::ReadOnly;
 use crate::{Storage, StoreError, StoreResult};
 
-/// Filesystem-backed [`Storage`] for native frontends (CLI/TUI/desktop), one
-/// human-readable JSON file per key under `dir` (ADR-0002). Writes are atomic
-/// (temp file + rename), so concurrent writers don't tear documents.
+/// Filesystem-backed [`Storage`] for native frontends (CLI/TUI/desktop/mobile),
+/// one human-readable JSON file per key under `dir` (ADR-0002). Writes are
+/// atomic (temp file + rename), so concurrent writers don't tear documents.
 #[derive(Debug, Clone)]
 pub struct FsStore {
     dir: PathBuf,
+    /// The schema this Store carries, established by [`Self::open`]: the
+    /// build's after an adoption or a migration, the marker's when newer,
+    /// and `None` when the marker could not be read.
+    schema: Option<u32>,
+    /// Set when the door refused the schema (ADR-0102): every write is
+    /// refused with [`StoreError::ReadOnly`] while reads keep working.
+    read_only: Option<ReadOnly>,
 }
 
 impl FsStore {
-    pub fn new(dir: impl Into<PathBuf>) -> Self {
-        Self { dir: dir.into() }
+    /// The one door every native frontend opens its Store through
+    /// (ADR-0102): read the schema marker at the root, adopt an unmarked
+    /// Store as schema 1, migrate an older one forward, and come up
+    /// read-only when it is newer than this build.
+    ///
+    /// The root is the caller's: the CLI/TUI/desktop pass
+    /// `default_store_dir`, a phone passes its application-support
+    /// directory. Nothing here reaches for an environment variable or a
+    /// home directory (ADR-0102).
+    pub fn open(dir: impl Into<PathBuf>) -> Self {
+        let dir = dir.into();
+        // The door (ADR-0102): read the marker, adopt schema 1 in place,
+        // migrate forward, or come up read-only. It runs before this
+        // constructor returns, so no write can precede it.
+        let door = migrate::prepare(&dir);
+        Self {
+            dir,
+            schema: door.schema,
+            read_only: door.read_only,
+        }
+    }
+
+    /// The Store without the schema door: the migration runner and tests
+    /// build one to read or write the marker itself.
+    pub(crate) fn raw(dir: PathBuf) -> Self {
+        Self {
+            dir,
+            schema: Some(crate::schema::SCHEMA_VERSION),
+            read_only: None,
+        }
+    }
+
+    /// The schema this Store carries, as established at open: the
+    /// build's after an adoption or a migration, the marker's when it is
+    /// newer, and `None` when the marker could not be read.
+    pub fn schema_version(&self) -> Option<u32> {
+        self.schema
+    }
+
+    /// Whether the Store opened read-only: reads work, every write is
+    /// refused with [`StoreError::ReadOnly`] (ADR-0102).
+    pub fn is_read_only(&self) -> bool {
+        self.read_only.is_some()
+    }
+
+    /// Why the Store is read-only, for a frontend that wants to say more
+    /// than the one warning text.
+    pub fn read_only(&self) -> Option<ReadOnly> {
+        self.read_only
+    }
+
+    /// The one warning a frontend prints when the Store opened read-only
+    /// (ADR-0102): the caller prints it once at startup, not per refused
+    /// save.
+    pub fn read_only_warning(&self) -> Option<String> {
+        self.read_only.map(|reason| match reason {
+            ReadOnly::Newer { store, supported } => format!(
+                "the saved data is schema {store}, newer than this build of epher \
+                 (schema {supported}), so it opened read-only and nothing will be \
+                 saved; install a newer epher to save changes"
+            ),
+            ReadOnly::Unknown => "the saved data's schema could not be established \
+                 (version.json is unreadable, or a migration failed), so it opened \
+                 read-only and nothing will be saved; repair the store or install a \
+                 newer epher to save again"
+                .to_string(),
+        })
+    }
+
+    /// The read-only gate in front of every write (ADR-0102).
+    fn guard_write(&self) -> StoreResult<()> {
+        match self.read_only {
+            Some(reason) => Err(StoreError::ReadOnly(reason)),
+            None => Ok(()),
+        }
     }
 
     fn path_for(&self, key: &str) -> StoreResult<PathBuf> {
@@ -52,6 +134,7 @@ impl Storage for FsStore {
     }
 
     fn put(&self, key: &str, value: &[u8]) -> StoreResult<()> {
+        self.guard_write()?;
         let path = self.path_for(key)?;
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).map_err(|e| StoreError::Storage(e.to_string()))?;
@@ -96,6 +179,7 @@ impl Storage for FsStore {
     }
 
     fn remove(&self, key: &str) -> StoreResult<()> {
+        self.guard_write()?;
         let path = self.path_for(key)?;
         match fs::remove_file(&path) {
             Ok(()) => Ok(()),

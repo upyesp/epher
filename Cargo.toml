@@ -5,6 +5,7 @@ members = [
     "crates/store",
     "crates/ui",
     "crates/i18n",
+    "crates/native-catalogs",
     "crates/scripts-catalog",
     "crates/shell",
     "crates/guide",

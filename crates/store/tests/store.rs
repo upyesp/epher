@@ -65,7 +65,7 @@ mod fs_tests {
     #[test]
     fn fs_store_round_trips_human_readable_files() {
         let dir = tempfile::tempdir().unwrap();
-        let store = DocStore::new(FsStore::new(dir.path()));
+        let store = DocStore::new(FsStore::open(dir.path()));
         store
             .put_function(&FunctionDoc {
                 name: "f".into(),
@@ -86,7 +86,7 @@ mod fs_tests {
     #[test]
     fn fs_store_overwrites_and_lists() {
         let dir = tempfile::tempdir().unwrap();
-        let store = DocStore::new(FsStore::new(dir.path()));
+        let store = DocStore::new(FsStore::open(dir.path()));
         store
             .put_function(&FunctionDoc {
                 name: "f".into(),
@@ -258,7 +258,7 @@ mod persist_tests {
     #[test]
     fn an_unreadable_display_setting_reads_as_unsaved() {
         let dir = tempfile::tempdir().unwrap();
-        let store = DocStore::new(epher_store::FsStore::new(dir.path()));
+        let store = DocStore::new(epher_store::FsStore::open(dir.path()));
         save_exact(&store, false).unwrap();
         save_separators(&store, true).unwrap();
         std::fs::write(dir.path().join("setting/format.json"), "{not json").unwrap();
@@ -279,4 +279,195 @@ fn replay_lines_lists_functions_then_scripts_in_load_order() {
         lines,
         vec!["def first() = 1".to_string(), "x = 2".to_string()]
     );
+}
+
+/// The schema door (ADR-0102): every native frontend opens a Store here,
+/// never through a raw constructor, so the marker is read before any put.
+#[cfg(feature = "fs")]
+mod schema_tests {
+    use super::*;
+    use epher_store::FsStore;
+
+    // An unmarked Store is schema 1 and is adopted in place: no marker is
+    // written (a schema-1 binary writes none), and the user's files are
+    // byte-identical after the open. This is the released layout every
+    // installed Store is in today.
+    #[test]
+    fn an_unmarked_store_is_schema_1_and_is_adopted_untouched() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = DocStore::new(FsStore::open(dir.path()));
+        store
+            .put_function(&FunctionDoc {
+                name: "f".into(),
+                source: "def f(x) = x ^ 2".into(),
+            })
+            .unwrap();
+        store
+            .set_setting("language", serde_json::json!("fr"))
+            .unwrap();
+        let function_file = dir.path().join("function/f.json");
+        let language_file = dir.path().join("setting/language.json");
+        let before = (
+            std::fs::read(&function_file).unwrap(),
+            std::fs::read(&language_file).unwrap(),
+        );
+
+        let reopened = FsStore::open(dir.path());
+        assert_eq!(reopened.schema_version(), Some(1));
+        assert!(!reopened.is_read_only(), "schema 1 is this build's schema");
+        assert!(
+            !dir.path().join("version.json").exists(),
+            "a schema-1 binary writes no marker"
+        );
+        assert_eq!(
+            (
+                std::fs::read(&function_file).unwrap(),
+                std::fs::read(&language_file).unwrap()
+            ),
+            before,
+            "adoption must not rewrite user data"
+        );
+        let doc = DocStore::new(reopened).get_function("f").unwrap().unwrap();
+        assert_eq!(doc.source, "def f(x) = x ^ 2");
+    }
+
+    // A Store already at the binary's schema opens writable, and the open
+    // neither rewrites the marker nor the data: an equal number is a no-op.
+    #[test]
+    fn a_store_at_the_binary_s_schema_opens_writable() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("version.json"), "1").unwrap();
+        let store = FsStore::open(dir.path());
+        assert_eq!(store.schema_version(), Some(1));
+        assert!(!store.is_read_only());
+        DocStore::new(store)
+            .set_setting("theme", serde_json::json!("dark"))
+            .unwrap();
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join("version.json")).unwrap(),
+            "1",
+            "the marker is not rewritten when it already matches"
+        );
+    }
+
+    // A Store written by a newer build opens read-only (ADR-0102,
+    // extending ADR-0010's 2026-11-27 unreadable-store rule): its data
+    // stays readable, so the user can still see and export it, every
+    // write is refused with the distinct error, and the frontend has one
+    // warning to print. Nothing on disk changes.
+    #[test]
+    fn a_newer_store_opens_read_only_and_refuses_writes() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("function")).unwrap();
+        std::fs::write(
+            dir.path().join("function/f.json"),
+            r#"{"kind":"function","name":"f","source":"def f(x) = x ^ 2"}"#,
+        )
+        .unwrap();
+        std::fs::write(dir.path().join("version.json"), "2").unwrap();
+        let store = DocStore::new(FsStore::open(dir.path()));
+
+        assert_eq!(store.storage().schema_version(), Some(2));
+        assert!(store.storage().is_read_only());
+        assert_eq!(
+            store.storage().read_only(),
+            Some(epher_store::ReadOnly::Newer {
+                store: 2,
+                supported: epher_store::SCHEMA_VERSION,
+            })
+        );
+
+        // reads succeed
+        assert_eq!(
+            store.get_function("f").unwrap().unwrap().source,
+            "def f(x) = x ^ 2"
+        );
+        assert_eq!(store.list_functions().unwrap().len(), 1);
+
+        // the one warning names the newer store and says it is read-only
+        let warning = store
+            .storage()
+            .read_only_warning()
+            .expect("a read-only Store has one warning");
+        assert!(warning.contains("schema 2"), "{warning}");
+        assert!(warning.contains("read-only"), "{warning}");
+
+        // writes are refused with the distinct error, and nothing lands
+        let err = store
+            .put_function(&FunctionDoc {
+                name: "g".into(),
+                source: "def g(x) = x".into(),
+            })
+            .unwrap_err();
+        match err {
+            epher_store::StoreError::ReadOnly(epher_store::ReadOnly::Newer {
+                store: 2,
+                supported: 1,
+            }) => {}
+            other => panic!("expected a read-only refusal, got {other:?}"),
+        }
+        assert!(
+            !dir.path().join("function/g.json").exists(),
+            "a refused write must not touch the disk"
+        );
+        // removal is a write too
+        assert!(store.storage().remove("function/f").is_err());
+        assert!(dir.path().join("function/f.json").exists());
+    }
+
+    // A marker lower than the build's schema is brought forward and the
+    // marker written once, after which the Store is writable. Schema 0
+    // predates the first schema number; with no step defined between 0
+    // and 1 the data is untouched, which is exactly what the runner must
+    // do for a Store whose layout already matches.
+    #[test]
+    fn a_lower_marker_migrates_forward_and_writes_the_marker() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("setting")).unwrap();
+        std::fs::write(
+            dir.path().join("setting/theme.json"),
+            r#"{"kind":"setting","key":"theme","value":"dark"}"#,
+        )
+        .unwrap();
+        std::fs::write(dir.path().join("version.json"), "0").unwrap();
+
+        let store = DocStore::new(FsStore::open(dir.path()));
+        assert_eq!(store.storage().schema_version(), Some(1));
+        assert!(!store.storage().is_read_only());
+        assert_eq!(
+            std::fs::read(dir.path().join("version.json")).unwrap(),
+            b"1",
+            "the marker is rewritten once, to the build's schema"
+        );
+        assert_eq!(
+            store.get_setting("theme").unwrap(),
+            Some(serde_json::json!("dark")),
+            "a step with no work leaves the user's data alone"
+        );
+        // writable after the migration
+        store
+            .set_setting("language", serde_json::json!("fr"))
+            .unwrap();
+    }
+
+    // A marker this build cannot parse cannot establish the schema, so the
+    // Store is treated like a newer one: readable, never written over.
+    #[test]
+    fn an_unreadable_marker_opens_read_only() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("version.json"), "{not a number").unwrap();
+        let store = DocStore::new(FsStore::open(dir.path()));
+        assert_eq!(store.storage().schema_version(), None);
+        assert!(store.storage().is_read_only());
+        assert_eq!(
+            store.storage().read_only(),
+            Some(epher_store::ReadOnly::Unknown)
+        );
+        let warning = store.storage().read_only_warning().unwrap();
+        assert!(warning.contains("read-only"), "{warning}");
+        assert!(store
+            .set_setting("theme", serde_json::json!("dark"))
+            .is_err());
+        assert!(!dir.path().join("setting/theme.json").exists());
+    }
 }
