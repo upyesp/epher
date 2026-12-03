@@ -5866,17 +5866,11 @@ fn pane_transcript(
     (out, count)
 }
 
+/// The answer line's routing question (ADR-0056) on this terminal's
+/// layout: the UI model's rule (ADR-0100), with the wide/narrow answer
+/// spelled as the model's narrow flag.
 pub fn answer_fits(text: &str, wide: bool) -> bool {
-    if text.is_empty() || text.contains('\n') {
-        return false;
-    }
-    // The web's conservative caps (ADR-0056): about 44 monospace
-    // characters fit the wide layout's calculator column (46 columns
-    // minus its borders), about 24 fit the narrow stack's phone-like
-    // answer line. A borderline answer moving to the result pane is a
-    // smaller fault than one the answer line clips.
-    let cap = if wide { 44 } else { 24 };
-    text.chars().count() <= cap
+    epher_ui::answer_fits_at(text, !wide)
 }
 
 fn graph_dims(graph_area: ratatui::layout::Rect) -> (usize, usize) {

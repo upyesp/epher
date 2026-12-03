@@ -904,7 +904,7 @@ fn download_icon() -> yew::Html {
 /// same line with `;` between them, never splitting one answer - while
 /// messages and single outputs (which never contain the character)
 /// render exactly as one item.
-const ANSWER_SEP: char = '\u{1f}';
+const ANSWER_SEP: char = epher_ui::ANSWER_SEPARATOR;
 
 /// The result pane's presentation contract (ADR-0078). The pane
 /// receives the transcript verbatim and re-renders it: setup echoes
@@ -1420,27 +1420,19 @@ fn announce_answer_in_shell() {
     .forget();
 }
 
-/// True when the answer line keeps a result (ADR-0056): exactly one
-/// answer, no line breaks, and short enough to read without scrolling.
-/// Anything longer - a pasted script's transcript, a table, a long
-/// number - renders in the result pane instead, one answer per line.
+/// The answer line's routing question (ADR-0056) on the layout this
+/// window has: the UI model's rule (ADR-0100) with the mobile breakpoint
+/// answered here, where the window is readable.
 pub fn answer_fits(text: &str) -> bool {
     answer_fits_at(text, mobile_layout())
 }
 
 /// The routing rule with the layout question abstracted, so tests can
-/// run without a window: `narrow` is the mobile-layout answer.
+/// run without a window: `narrow` is the mobile-layout answer. The rule
+/// itself lives in the UI model (ADR-0056, ADR-0100), where every
+/// frontend reads it.
 pub fn answer_fits_at(text: &str, narrow: bool) -> bool {
-    if text.is_empty() || text.contains(ANSWER_SEP) || text.contains('\n') {
-        return false;
-    }
-    // Conservative caps keep the answer on one calm line: about 44
-    // monospace characters fit a desktop answer line without
-    // scrolling, about 24 fit a phone's. A borderline answer moving to
-    // the result pane is a smaller fault than one the answer line
-    // clips (ADR-0035's everything-visible contract).
-    let cap = if narrow { 24 } else { 44 };
-    text.chars().count() <= cap
+    epher_ui::answer_fits_at(text, narrow)
 }
 
 /// The export palette for the app's theme name (ADR-0057): an exported
