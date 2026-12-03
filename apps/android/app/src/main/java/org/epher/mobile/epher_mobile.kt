@@ -819,9 +819,9 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_epher_mobile_checksum_constructor_session_new(
     ): Int
-    external fun uniffi_epher_mobile_checksum_constructor_store_open(
-    ): Int
     external fun uniffi_epher_mobile_checksum_constructor_store_open_in_memory(
+    ): Int
+    external fun uniffi_epher_mobile_checksum_constructor_store_open_root(
     ): Int
     external fun ffi_epher_mobile_uniffi_contract_version(
     ): Int
@@ -904,9 +904,9 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_epher_mobile_fn_free_store(`handle`: Long,uniffi_out_err: Pointer, 
     ): Unit
-    external fun uniffi_epher_mobile_fn_constructor_store_open(`root`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
-    ): Long
     external fun uniffi_epher_mobile_fn_constructor_store_open_in_memory(uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_epher_mobile_fn_constructor_store_open_root(`root`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_epher_mobile_fn_method_store_bindings(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -1193,10 +1193,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_epher_mobile_checksum_constructor_session_new() and 0xFFFF) != 58209) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_epher_mobile_checksum_constructor_store_open() and 0xFFFF) != 19801) {
+    if ((lib.uniffi_epher_mobile_checksum_constructor_store_open_in_memory() and 0xFFFF) != 32882) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_epher_mobile_checksum_constructor_store_open_in_memory() and 0xFFFF) != 32882) {
+    if ((lib.uniffi_epher_mobile_checksum_constructor_store_open_root() and 0xFFFF) != 42818) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -3378,25 +3378,6 @@ open class Store: Disposable, AutoCloseable, StoreInterface
     companion object {
         
     /**
-     * Open the Store rooted at `root`, the app's platform
-     * application-support directory (ADR-0102). The directory is created
-     * by the first write; the schema door has already run when this
-     * returns, and `read_only_warning` says whether reads are all it
-     * allows.
-     */ fun `open`(`root`: kotlin.String): Store {
-            return FfiConverterTypeStore.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_epher_mobile_fn_constructor_store_open(
-    
-        
-        FfiConverterString.lower(`root`),_status)
-}
-    )
-    }
-    
-
-        
-    /**
      * A Store held in memory for this process only. The test backend and
      * the fallback when the app has no writable root yet; nothing
      * survives a restart through it.
@@ -3406,6 +3387,25 @@ open class Store: Disposable, AutoCloseable, StoreInterface
     UniffiLib.uniffi_epher_mobile_fn_constructor_store_open_in_memory(
     
         _status)
+}
+    )
+    }
+    
+
+        
+    /**
+     * Open the Store rooted at `root`, the app's platform
+     * application-support directory (ADR-0102). The directory is created
+     * by the first write; the schema door has already run when this
+     * returns, and `read_only_warning` says whether reads are all it
+     * allows.
+     */ fun `openRoot`(`root`: kotlin.String): Store {
+            return FfiConverterTypeStore.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_epher_mobile_fn_constructor_store_open_root(
+    
+        
+        FfiConverterString.lower(`root`),_status)
 }
     )
     }

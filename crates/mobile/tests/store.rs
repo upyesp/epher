@@ -144,7 +144,7 @@ fn a_refused_command_writes_nothing() {
 fn a_store_rooted_at_a_directory_persists_across_reopening() {
     let dir = tempfile::tempdir().expect("a temporary directory");
     let root = dir.path().join("store");
-    let store = Store::open(root.display().to_string());
+    let store = Store::open_root(root.display().to_string());
     assert_eq!(store.schema_version(), Some(1));
     assert_eq!(store.read_only_warning(), None);
     store
@@ -156,7 +156,7 @@ fn a_store_rooted_at_a_directory_persists_across_reopening() {
     store.save_language("fr".to_string()).unwrap();
     drop(store);
 
-    let reopened = Store::open(root.display().to_string());
+    let reopened = Store::open_root(root.display().to_string());
     let history = reopened.history().unwrap();
     assert_eq!(history.len(), 1);
     assert_eq!(history[0].expr, "2 + 2");
@@ -167,7 +167,7 @@ fn a_store_rooted_at_a_directory_persists_across_reopening() {
 fn a_newer_store_opens_read_only_with_one_warning() {
     let dir = tempfile::tempdir().expect("a temporary directory");
     std::fs::write(dir.path().join("version.json"), b"99").expect("the marker writes");
-    let store = Store::open(dir.path().display().to_string());
+    let store = Store::open_root(dir.path().display().to_string());
     assert_eq!(store.schema_version(), Some(99));
     let warning = store.read_only_warning().expect("a read-only warning");
     assert!(warning.contains("read-only"), "{warning}");

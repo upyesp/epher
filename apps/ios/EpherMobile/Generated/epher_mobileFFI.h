@@ -394,15 +394,15 @@ uint64_t uniffi_epher_mobile_fn_clone_store(uint64_t handle, RustCallStatus *_No
 void uniffi_epher_mobile_fn_free_store(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_CONSTRUCTOR_STORE_OPEN
-#define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_CONSTRUCTOR_STORE_OPEN
-uint64_t uniffi_epher_mobile_fn_constructor_store_open(RustBuffer root, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_CONSTRUCTOR_STORE_OPEN_IN_MEMORY
 #define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_CONSTRUCTOR_STORE_OPEN_IN_MEMORY
 uint64_t uniffi_epher_mobile_fn_constructor_store_open_in_memory(RustCallStatus *_Nonnull out_status
     
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_CONSTRUCTOR_STORE_OPEN_ROOT
+#define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_CONSTRUCTOR_STORE_OPEN_ROOT
+uint64_t uniffi_epher_mobile_fn_constructor_store_open_root(RustBuffer root, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_METHOD_STORE_BINDINGS
@@ -1017,15 +1017,15 @@ uint16_t uniffi_epher_mobile_checksum_constructor_session_new(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_CONSTRUCTOR_STORE_OPEN
-#define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_CONSTRUCTOR_STORE_OPEN
-uint16_t uniffi_epher_mobile_checksum_constructor_store_open(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_CONSTRUCTOR_STORE_OPEN_IN_MEMORY
 #define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_CONSTRUCTOR_STORE_OPEN_IN_MEMORY
 uint16_t uniffi_epher_mobile_checksum_constructor_store_open_in_memory(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_CONSTRUCTOR_STORE_OPEN_ROOT
+#define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_CHECKSUM_CONSTRUCTOR_STORE_OPEN_ROOT
+uint16_t uniffi_epher_mobile_checksum_constructor_store_open_root(void
     
 );
 #endif

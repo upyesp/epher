@@ -80,7 +80,7 @@ impl Store {
     /// returns, and `read_only_warning` says whether reads are all it
     /// allows.
     #[uniffi::constructor]
-    pub fn open(root: String) -> Arc<Self> {
+    pub fn open_root(root: String) -> Arc<Self> {
         let files = FsStore::open(root);
         let schema = files.schema_version();
         let read_only_warning = files.read_only_warning();

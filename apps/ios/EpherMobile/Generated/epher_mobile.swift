@@ -1520,22 +1520,6 @@ open class Store: StoreProtocol, @unchecked Sendable {
 
     
     /**
-     * Open the Store rooted at `root`, the app's platform
-     * application-support directory (ADR-0102). The directory is created
-     * by the first write; the schema door has already run when this
-     * returns, and `read_only_warning` says whether reads are all it
-     * allows.
-     */
-public static func `open`(root: String) -> Store  {
-    return try!  FfiConverterTypeStore_lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_epher_mobile_fn_constructor_store_open(
-        FfiConverterString.lower(root),uniffiCallStatus
-    )
-})
-}
-    
-    /**
      * A Store held in memory for this process only. The test backend and
      * the fallback when the app has no writable root yet; nothing
      * survives a restart through it.
@@ -1544,6 +1528,22 @@ public static func openInMemory() -> Store  {
     return try!  FfiConverterTypeStore_lift(try! rustCall() {
         uniffiCallStatus in
     uniffi_epher_mobile_fn_constructor_store_open_in_memory(uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Open the Store rooted at `root`, the app's platform
+     * application-support directory (ADR-0102). The directory is created
+     * by the first write; the schema door has already run when this
+     * returns, and `read_only_warning` says whether reads are all it
+     * allows.
+     */
+public static func openRoot(root: String) -> Store  {
+    return try!  FfiConverterTypeStore_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_epher_mobile_fn_constructor_store_open_root(
+        FfiConverterString.lower(root),uniffiCallStatus
     )
 })
 }
@@ -3778,10 +3778,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_epher_mobile_checksum_constructor_session_new() != 58209) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_epher_mobile_checksum_constructor_store_open() != 19801) {
+    if (uniffi_epher_mobile_checksum_constructor_store_open_in_memory() != 32882) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_epher_mobile_checksum_constructor_store_open_in_memory() != 32882) {
+    if (uniffi_epher_mobile_checksum_constructor_store_open_root() != 42818) {
         return InitializationResult.apiChecksumMismatch
     }
 
