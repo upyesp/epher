@@ -14,9 +14,9 @@ pub use composition::{
     THREE_D_DEFAULT_WIDTH, THREE_D_DEFAULT_WIDTH_MOBILE,
 };
 
-pub use theme::{contrast_ratio, Rgb, SystemAppearance, Theme, ThemeColors, DARK, LIGHT, NIGHT};
-
 pub use keypad::{
     keypad_banks, keypad_hint_key, Insert, KeyKind, KeypadBank, KeypadKey, KEYPAD_COLUMNS,
     KEYPAD_VISIBLE_ROWS, SUFFIX_MARKER,
 };
+
+pub use theme::{contrast_ratio, Rgb, SystemAppearance, Theme, ThemeColors, DARK, LIGHT, NIGHT};

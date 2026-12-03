@@ -1504,8 +1504,9 @@ pub fn keypad_banks() -> &'static [KeypadBank] {
 }
 
 /// The FTL key of a keypad token's meaning (ADR-0039), found by its
-/// display label: what the TUI's key-help overlay asks for each key it
-/// lists. `None` for the self-evident digit keys.
+/// display label: for callers that hold a label and not the key, such as
+/// the TUI's public key-help surface. `None` for the self-evident digit
+/// keys.
 pub fn keypad_hint_key(label: &str) -> Option<&'static str> {
     BANKS
         .iter()
