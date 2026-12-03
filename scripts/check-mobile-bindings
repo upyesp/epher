@@ -10,10 +10,12 @@
 # host build is enough: the output is plain source, and no mobile Rust
 # target, Xcode or Android SDK is involved.
 #
-# The files are committed exactly as UniFFI emits them, including its
-# helper-comment boilerplate (which carries em-dashes of its own, ADR-0081's
-# upstream scope boundary). Post-processing would mean the drift check no
-# longer compares generator output with generator output.
+# The files are committed as UniFFI emits them, with one normalisation:
+# its helper-comment boilerplate carries em-dashes, the generated files are
+# project-authored text, and ADR-0081 bans U+2014 in project text. So the
+# generator's bytes are rewritten to " - " on the way out (normalise below),
+# before either the write or the diff. Applied to both sides of the check, it
+# keeps the drift check comparing like with like.
 #
 # Usage: scripts/check-mobile-bindings [--write]
 #   --write   regenerate the committed trees instead of checking them.
@@ -33,6 +35,11 @@ fi
 
 if ! command -v cargo >/dev/null 2>&1; then
   echo "::error::cargo is not on PATH"
+  exit 1
+fi
+
+if ! command -v perl >/dev/null 2>&1; then
+  echo "::error::perl is not on PATH (needed to normalise the generated text)"
   exit 1
 fi
 
@@ -64,6 +71,20 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 generate swift "$tmp/ios"
 generate kotlin "$tmp/android"
+
+# ADR-0081 bans U+2014 in project text, and these bindings are project text.
+# UniFFI writes em-dashes into its helper comments, so replace the character
+# with " - " in every generated file. Matching the bare UTF-8 bytes (E2 80 94)
+# keeps this independent of locale and of how the generator encodes its
+# output, and every file UniFFI emits here is plain text (Swift, C header,
+# module map, Kotlin). It is a comment-only edit in practice. A space the
+# generator already wrote beside the dash is left alone, so a rewritten line
+# can carry a double space; that is cosmetic and inside a comment.
+normalise() {
+  find "$1" -type f -exec perl -pi -e 's/\xe2\x80\x94/ - /g' {} +
+}
+normalise "$tmp/ios"
+normalise "$tmp/android"
 
 if [ "$write" -eq 1 ]; then
   rm -rf "$IOS_DIR" "$ANDROID_DIR"

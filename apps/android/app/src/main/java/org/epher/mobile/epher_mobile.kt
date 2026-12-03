@@ -108,17 +108,17 @@ internal open class ForeignBytes : Structure() {
 // Both take the identical zero-copy path: a direct `ByteBuffer`'s native
 // address is handed to Rust as a borrow for the duration of the (synchronous)
 // call. For `&mut [u8]` arguments Rust may WRITE through this pointer, and the
-// writes land directly in the caller's `ByteBuffer` — there is no read-only
+// writes land directly in the caller's `ByteBuffer`  -  there is no read-only
 // direct-buffer distinction at the JNA layer, so callers that pass a buffer
 // they expect to stay unmodified must not use a `&mut [u8]` function.
 //
-// Only `lower` is valid — zero-copy byte buffers only flow foreign -> Rust,
+// Only `lower` is valid  -  zero-copy byte buffers only flow foreign -> Rust,
 // and only in argument position. `lift`, `read`, `write`, and
 // `allocationSize` have no sound implementation here and all panic at
 // runtime. The `FfiConverter` interface is implemented so that the
 // compiler enforces the full method set (rather than relying on eyeball).
 //
-// The provided `ByteBuffer` MUST be direct — only direct buffers have a
+// The provided `ByteBuffer` MUST be direct  -  only direct buffers have a
 // stable native address that JNA can expose via `getDirectBufferPointer`.
 // Rust borrows [position, limit); position and limit are not changed.
 // The returned `ForeignBytes.ByValue` is only valid for the duration of
