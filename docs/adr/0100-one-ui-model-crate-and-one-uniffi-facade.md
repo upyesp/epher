@@ -148,3 +148,24 @@ would write; rung 3, our own code, with the reason written down.
 - ADR-0053's rung 1 gains `epher-ui` and `epher-mobile` among the
   crates frontends compose, and rung 2 records UniFFI as its pick for
   the facade.
+
+## Amendment (2026-12-03): how the facade settles `!Send`, and three
+## functions that left `epher_core`
+
+The Decision above allowed either an actor thread or UniFFI
+unsendable objects. Only the first exists: UniFFI 0.33's proc-macro
+asserts `Send + Sync` on every exported object and offers no
+unsendable option, so `epher-mobile` owns the `Session` on a thread
+of its own and takes requests as boxed closures, which makes
+capturing a `Session`, `Env` or `Rc` a compile error rather than a
+runtime hazard. The same constraint caught `epher_i18n::Localizer`,
+which memoises in a `RefCell`: the facade carries only the locale
+choice and rebuilds the bundle where a message is composed.
+
+Moving result composition into `epher-ui` removed
+`three_d_width_range`, `three_d_default_width` and
+`THREE_D_DEFAULT_WIDTH{,_MOBILE}` from `epher_core`'s public surface,
+a source break for any consumer outside this workspace. Nothing in
+the workspace used them directly after the move, and `epher_core`
+cannot re-export them without depending on the crate that sits above
+it. The width defaults now live in `epher_ui::composition`.

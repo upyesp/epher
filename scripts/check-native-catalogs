@@ -18,14 +18,36 @@ trap 'rm -rf "$tmp"' EXIT
 cargo run --quiet --locked -p epher-native-catalogs -- --out "$tmp"
 
 status=0
-for tree in apps/ios apps/android; do
-  if [ ! -d "$tree" ]; then
-    echo "::error::native catalogs are missing: $tree"
+# Compare only the files this generator owns. The apps directories also hold
+# the generated FFI bindings and will hold the app sources, which this check
+# has no opinion about (a whole-tree diff used to fail as soon as the bindings
+# landed). Globbed rather than walked from $tmp so a leftover catalog for a
+# locale that no longer exists is an error too.
+check_one() { # check_one <generated-under-tmp> <committed>
+  if [ ! -f "$2" ]; then
+    echo "::error::native catalog is missing: $2"
     status=1
-    continue
+  elif ! cmp -s "$1" "$2"; then
+    echo "::error::$2 differs from the catalogs generated from crates/i18n/locales"
+    status=1
   fi
-  if ! diff -rq "$tree" "$tmp/$tree"; then
-    echo "::error::$tree differs from the catalogs generated from crates/i18n/locales"
+}
+
+for generated in "$tmp"/apps/android/app/src/main/res/values*/strings.xml; do
+  [ -f "$generated" ] || continue
+  check_one "$generated" "${generated#"$tmp"/}"
+done
+for generated in "$tmp"/apps/ios/Epher/Resources/*.xcstrings; do
+  [ -f "$generated" ] || continue
+  check_one "$generated" "${generated#"$tmp"/}"
+done
+
+# The other direction: a committed catalog the generator no longer produces.
+for committed in apps/android/app/src/main/res/values*/strings.xml \
+                 apps/ios/Epher/Resources/*.xcstrings; do
+  [ -f "$committed" ] || continue
+  if [ ! -f "$tmp/$committed" ]; then
+    echo "::error::$committed is not produced by the generator"
     status=1
   fi
 done

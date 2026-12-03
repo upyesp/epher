@@ -109,3 +109,29 @@ of what is localised includes errors.
 - Two locale resolutions run on each phone and must agree: the
   override is applied to both, and a phone with no override follows
   the platform in both.
+
+## Amendment (2026-12-03): the counts, and the key names the catalogs use
+
+The Context above gives 383 message keys in `en.ftl`, of which 130
+are `key-hint-*`. Both figures were wrong when the record was written.
+`crates/i18n/locales/en.ftl` holds 428 keys, of which 251 are
+`key-hint-*`, and all eight locales hold the same 428. The decision
+is unaffected; the generator refuses to run on a mismatch anyway.
+
+The record did not say what a native catalog calls a key, and that
+turned out to need a rule rather than a guess. The first generator
+kept each id's case, which Android rejects (a resource name must match
+`[a-z0-9_]` and not start with a digit), and which Xcode would collide
+on, because four pairs differ only by case: `key-hint-g` and
+`key-hint-G`, `key-hint-m_p` and `key-hint-m_P`, `key-hint-l_P`, and
+`key-hint-t_P`. The rule now, shared by both catalogs:
+
+- replace `-` with `_`, then lowercase every letter;
+- append `_upper_<lowercased letters>` when the id carried capitals,
+  so `key-hint-G` becomes `key_hint_g_upper_g` and `key-hint-g` stays
+  `key_hint_g`.
+
+The suffix depends on the id alone, so adding a key never renames an
+existing one. The generator still hard-errors if two ids fold to one
+name. Both catalogs carry the same names, which is what lets a reader
+move between them.
