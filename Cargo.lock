@@ -1233,6 +1233,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "epher-ui"
+version = "0.5.50"
+
+[[package]]
 name = "epher-web"
 version = "0.5.50"
 dependencies = [

@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/core",
     "crates/store",
+    "crates/ui",
     "crates/i18n",
     "crates/scripts-catalog",
     "crates/shell",
@@ -22,6 +23,7 @@ exclude = ["clients"]
 default-members = [
     "crates/core",
     "crates/store",
+    "crates/ui",
     "crates/i18n",
     "crates/shell",
     "crates/cli",
