@@ -10,7 +10,10 @@ mod docs;
 mod fs;
 mod memory;
 pub mod persist;
-#[cfg(feature = "fs")]
+// The watcher is its own feature (ADR-0102): the desktop and the TUI share a
+// store with other processes and refresh live, while a phone has exactly one
+// participant and runs none; `FsStore` itself needs only `fs`.
+#[cfg(feature = "watch")]
 pub mod watch;
 
 pub use docs::{ConstantDoc, Doc, DocStore, FunctionDoc, ScriptDoc, SettingDoc};

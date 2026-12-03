@@ -12,7 +12,7 @@ path = "src/main.rs"
 [dependencies]
 epher-core = { path = "../core" }
 epher-shell = { path = "../shell" }
-epher-store = { path = "../store", features = ["fs"] }
+epher-store = { path = "../store", features = ["fs", "watch"] }
 epher-i18n = { path = "../i18n" }
 ratatui = "0.29"
 crossterm = "0.28"
