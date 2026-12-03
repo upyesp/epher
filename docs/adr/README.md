@@ -97,7 +97,7 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0070 | Double-clicking a `.epher` file opens the desktop app and stages it (renumbered from 0069, which was double-allocated) | 2026-09-17 | accepted |
 | 0071 | The store manifest ships two visible applications | 2026-10-04 | superseded (0089) |
 | 0072 | macOS installs come from Homebrew | 2026-10-10 | accepted |
-| 0073 | The release is cut by CI from a verified tree and the channels follow it | 2026-10-10 | accepted (amended by 0082, 0105) |
+| 0073 | The release is cut by CI from a verified tree and the channels follow it | 2026-10-10 | accepted (amended by 0082; 2026-12-03: the two stores follow as asynchronous uploads, per 0105) |
 | 0074 | The Windows CLI explains a bare run until the headless waiver | 2026-10-11 | superseded (0089) |
 | 0075 | The Apple-silicon gate reports without running when a pull request cannot change what it tests | 2026-10-19 | superseded (0082) |
 | 0076 | macOS offers three install paths, and none of them needs an approval (amended 2026-12-03: the paid account now exists, notarisation stays undecided, per 0105) | 2026-10-20 | accepted |
@@ -124,8 +124,8 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0097 | A history entry records what was typed and what came back, not a display string | 2026-11-26 | accepted (implemented the same day) |
 | 0098 | The mobile apps are platform-native: no WebView, no wrapper | 2026-12-03 | accepted (amends 0001, 0030, 0083) |
 | 0099 | Every feature lands on every frontend that can host it, within one release | 2026-12-03 | accepted (amends 0009, 0030) |
-| 0100 | One UI model crate and one UniFFI facade serve every frontend; theme tokens and the System theme live in the model | 2026-12-03 | accepted (amends 0053, 0017) |
-| 0101 | Native UI strings come from generated catalogs; feedback composed in Rust stays in Rust | 2026-12-03 | accepted (amends 0008) |
+| 0100 | One UI model crate and one UniFFI facade serve every frontend; theme tokens and the System theme live in the model (amended 2026-12-03: UniFFI 0.33 offers no unsendable objects, so the session sits on an actor thread; the width helpers left `epher_core`; the model still holds keypad, composition and tokens only) | 2026-12-03 | accepted (amends 0053, 0017) |
+| 0101 | Native UI strings come from generated catalogs; feedback composed in Rust stays in Rust (amended 2026-12-03: 428 keys of which 251 are key hints, and catalogs lowercase their names with an `_upper_` suffix for the case pairs) | 2026-12-03 | accepted (amends 0008) |
 | 0102 | Each mobile app owns a sandboxed Native Store, and the Store gains forward-only migrations | 2026-12-03 | accepted (amends 0002, 0010) |
 | 0103 | Mobile navigation is a four-tab bar, results activate the Result tab, and the keypad hides behind the keyboard | 2026-12-03 | accepted (amends 0016, 0035, 0056, 0060) |
 | 0104 | Graphs and the guide render natively from core data | 2026-12-03 | accepted (amends 0018) |

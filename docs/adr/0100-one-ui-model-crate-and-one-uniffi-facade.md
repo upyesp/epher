@@ -149,8 +149,7 @@ would write; rung 3, our own code, with the reason written down.
   crates frontends compose, and rung 2 records UniFFI as its pick for
   the facade.
 
-## Amendment (2026-12-03): how the facade settles `!Send`, and three
-## functions that left `epher_core`
+## Amendment (2026-12-03): how the facade settles `!Send`, and three functions that left `epher_core`
 
 The Decision above allowed either an actor thread or UniFFI
 unsendable objects. Only the first exists: UniFFI 0.33's proc-macro
@@ -169,3 +168,29 @@ a source break for any consumer outside this workspace. Nothing in
 the workspace used them directly after the move, and `epher_core`
 cannot re-export them without depending on the crate that sits above
 it. The width defaults now live in `epher_ui::composition`.
+
+## Amendment (2026-12-03): what has moved into the model, and what has not
+
+The Decision above lists six things the crate holds. The Migration
+section makes that a strangler, and this records where the sweep has
+reached, so a reader does not mistake the list for a report.
+
+Moved: the keypad banks, keys and hint ids; result composition (the
+inline rule, the separator, the 3D width defaults); the theme tokens
+for light, dark, night and System, with `contrast_ratio`.
+
+Not moved, and still owned by the frontends: the menu structure, the
+suggestion order, and the graph view defaults. The TUI still holds
+`MenuAction`. ADR-0103 and ADR-0104 read "from the UI model" as the
+target the apps are built against, not as today's state; each move
+arrives with the ticket that needs it.
+
+Two smaller gaps. The web's CSS custom properties stay hand-written in
+`crates/web/index.html` and are locked to the tokens by
+`crates/web/tests/theme.rs` rather than derived from them, so a token
+change still needs the stylesheet edited, with the test as the guard.
+And the System theme is selectable nowhere yet: the tokens and
+`Theme::resolved` exist, but `epher_shell` rejects `system` as a theme
+name, so the shell, the web app and both apps gain it together under
+the parity item (#317) before the first mobile release, as ADR-0099
+requires.

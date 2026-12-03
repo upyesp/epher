@@ -115,3 +115,17 @@ two native.
 - A new block kind is added once in Rust, and each native renderer
   must learn it before a release that uses it ships.
 - `TLine` stays the text renderer's type; it is not the block tree.
+
+## Amendment (2026-12-03): the facade's graph surface is partial
+
+The Decision above lists what the facade carries for a graph. What it
+carries today is the 2D curves, the view box and `trace_nearest`, plus
+the guide block tree. Not yet exposed: ticks and geometry as separate
+data, the points of interest, the palette, the legend, the 3D projected
+segments, and the export calls.
+
+That is deliberate, not an oversight: no app exists to consume the
+rest, and the graph rung of #311 and #312 is where each lands, with a
+test over a real plot. The list above stays the target. The guide half
+is done: `epher_guide::blocks` parses every chapter of all eight
+locales into the same tree the HTML and text renderers read.
