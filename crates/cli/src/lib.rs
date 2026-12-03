@@ -105,7 +105,14 @@ fn open_store_with_session() -> (DocStore<FsStore>, Session, Localizer) {
 fn open_store_with_session_at(
     dir: &std::path::Path,
 ) -> (DocStore<FsStore>, Session, Localizer) {
-    let store = DocStore::new(FsStore::new(dir));
+    // The schema door (ADR-0102): every native frontend, one-shots, the
+    // REPL and the piped reader alike, opens here before any write.
+    let store = DocStore::new(FsStore::open(dir));
+    // A Store newer than this build is readable and never written over;
+    // one warning here, not one per refused save.
+    if let Some(warning) = store.storage().read_only_warning() {
+        eprintln!("warning: {warning}");
+    }
     let session = match load_session(&store) {
         Ok(s) => s,
         Err(e) => {
@@ -1133,11 +1140,11 @@ mod tests {
     #[test]
     fn repl_refresh_rebuilds_the_recall_list_from_the_store() {
         let dir = tempfile::tempdir().unwrap();
-        let store = DocStore::new(FsStore::new(dir.path()));
+        let store = DocStore::new(FsStore::open(dir.path()));
         let mut session = Session::default();
         session.submit("1+1");
         publish_line(&store, &session);
-        let history = StoreHistory::new(DocStore::new(FsStore::new(dir.path()))).unwrap();
+        let history = StoreHistory::new(DocStore::new(FsStore::open(dir.path()))).unwrap();
         let mut rl =
             rustyline::Editor::with_history(rustyline::Config::default(), history).unwrap();
         assert_eq!(walk(rl.history()), ["1+1"], "startup: the store's lines");
@@ -1198,7 +1205,7 @@ mod tests {
     #[test]
     fn repl_load_publishes_its_lines_and_assignments_at_once() {
         let dir = tempfile::tempdir().unwrap();
-        let store = DocStore::new(FsStore::new(dir.path()));
+        let store = DocStore::new(FsStore::open(dir.path()));
         let script = dir.path().join("setup.epher");
         std::fs::write(&script, "rate = 7\nrate * 2\n").unwrap();
         let mut session = Session::default();
@@ -1223,7 +1230,7 @@ mod tests {
     #[test]
     fn the_store_differs_from_the_session_only_after_a_foreign_write() {
         let dir = tempfile::tempdir().unwrap();
-        let store = DocStore::new(FsStore::new(dir.path()));
+        let store = DocStore::new(FsStore::open(dir.path()));
         let mut session = Session::default();
         // A fresh profile: nothing stored yet is nothing foreign.
         assert_eq!(compare_with_store(&store, &session), StoreComparison::Same);
@@ -1330,8 +1337,8 @@ mod tests {
     #[test]
     fn the_editors_history_sees_a_foreign_write_on_the_next_press() {
         let dir = tempfile::tempdir().unwrap();
-        let foreign = DocStore::new(FsStore::new(dir.path()));
-        let history = StoreHistory::new(DocStore::new(FsStore::new(dir.path()))).unwrap();
+        let foreign = DocStore::new(FsStore::open(dir.path()));
+        let history = StoreHistory::new(DocStore::new(FsStore::open(dir.path()))).unwrap();
         history.begin_prompt();
         let cursor = history.len();
         assert!(history.is_empty(), "a fresh store recalls nothing");
@@ -1353,8 +1360,8 @@ mod tests {
     #[test]
     fn the_editors_history_is_not_rebuilt_by_the_repls_own_save() {
         let dir = tempfile::tempdir().unwrap();
-        let own = DocStore::new(FsStore::new(dir.path()));
-        let mut history = StoreHistory::new(DocStore::new(FsStore::new(dir.path()))).unwrap();
+        let own = DocStore::new(FsStore::open(dir.path()));
+        let mut history = StoreHistory::new(DocStore::new(FsStore::open(dir.path()))).unwrap();
         history.begin_prompt();
         // A line submitted: it joins the list as typed, the session
         // records it, and the loop publishes it.
@@ -1388,9 +1395,9 @@ mod tests {
     #[test]
     fn the_first_up_after_the_list_grew_recalls_the_new_entry() {
         let dir = tempfile::tempdir().unwrap();
-        let own = DocStore::new(FsStore::new(dir.path()));
+        let own = DocStore::new(FsStore::open(dir.path()));
         save_history(&own, &stored(&["9*9"])).unwrap();
-        let history = StoreHistory::new(DocStore::new(FsStore::new(dir.path()))).unwrap();
+        let history = StoreHistory::new(DocStore::new(FsStore::open(dir.path()))).unwrap();
         history.begin_prompt();
         let cursor = history.len();
         assert_eq!(cursor, 1, "the length rustyline fixes its cursor at");
@@ -1422,8 +1429,8 @@ mod tests {
     #[test]
     fn the_first_up_after_the_first_entry_ever_recalls_it() {
         let dir = tempfile::tempdir().unwrap();
-        let own = DocStore::new(FsStore::new(dir.path()));
-        let history = StoreHistory::new(DocStore::new(FsStore::new(dir.path()))).unwrap();
+        let own = DocStore::new(FsStore::open(dir.path()));
+        let history = StoreHistory::new(DocStore::new(FsStore::open(dir.path()))).unwrap();
         history.begin_prompt();
         let cursor = history.len();
         assert_eq!(cursor, 1, "a position past the end, not the oldest entry");
@@ -1443,9 +1450,9 @@ mod tests {
     #[test]
     fn the_first_search_after_the_list_grew_starts_at_the_new_end() {
         let dir = tempfile::tempdir().unwrap();
-        let own = DocStore::new(FsStore::new(dir.path()));
+        let own = DocStore::new(FsStore::open(dir.path()));
         save_history(&own, &stored(&["9*9"])).unwrap();
-        let history = StoreHistory::new(DocStore::new(FsStore::new(dir.path()))).unwrap();
+        let history = StoreHistory::new(DocStore::new(FsStore::open(dir.path()))).unwrap();
         history.begin_prompt();
         let cursor = history.len();
         save_history(&own, &stored(&["9*9", "8*8"])).unwrap();
@@ -1474,9 +1481,9 @@ mod tests {
     #[test]
     fn a_second_foreign_write_while_walking_continues_the_walk() {
         let dir = tempfile::tempdir().unwrap();
-        let own = DocStore::new(FsStore::new(dir.path()));
+        let own = DocStore::new(FsStore::open(dir.path()));
         save_history(&own, &stored(&["a", "b"])).unwrap();
-        let history = StoreHistory::new(DocStore::new(FsStore::new(dir.path()))).unwrap();
+        let history = StoreHistory::new(DocStore::new(FsStore::open(dir.path()))).unwrap();
         history.begin_prompt();
         let cursor = history.len();
         assert_eq!(cursor, 2);
@@ -1506,9 +1513,9 @@ mod tests {
     #[test]
     fn a_foreign_clear_under_an_open_prompt_leaves_the_walk_working() {
         let dir = tempfile::tempdir().unwrap();
-        let own = DocStore::new(FsStore::new(dir.path()));
+        let own = DocStore::new(FsStore::open(dir.path()));
         save_history(&own, &stored(&["a", "b", "c"])).unwrap();
-        let history = StoreHistory::new(DocStore::new(FsStore::new(dir.path()))).unwrap();
+        let history = StoreHistory::new(DocStore::new(FsStore::open(dir.path()))).unwrap();
         history.begin_prompt();
         let cursor = history.len();
         assert_eq!(cursor, 3);
@@ -1519,6 +1526,37 @@ mod tests {
         assert!(
             press_down(&history, hit.idx).is_none(),
             "back to the typed line"
+        );
+    }
+
+    // The CLI and the REPL open through the schema door (ADR-0102): a
+    // Store written by a newer build still loads its session (reads
+    // succeed), and a save is refused with the distinct read-only error
+    // rather than silently no-oping or clobbering the newer data.
+    #[test]
+    fn a_newer_store_still_loads_and_the_cli_refuses_to_save_to_it() {
+        let dir = tempfile::tempdir().unwrap();
+        // The newer build's data, then its marker: the CLI meets the same
+        // Store an older binary finds after an upgrade.
+        let newer = DocStore::new(FsStore::open(dir.path()));
+        save_history(&newer, &stored(&["2+2"])).unwrap();
+        std::fs::write(dir.path().join("version.json"), "2").unwrap();
+        let (store, session, _) = open_store_with_session_at(dir.path());
+        assert_eq!(
+            session.history(),
+            ["2+2"],
+            "a newer Store is still readable by an older CLI"
+        );
+        match epher_store::persist::save_function(&store, "f", "def f(x) = x") {
+            Err(epher_store::StoreError::ReadOnly(epher_store::ReadOnly::Newer {
+                store: 2,
+                supported: 1,
+            })) => {}
+            other => panic!("expected a read-only refusal, got {other:?}"),
+        }
+        assert!(
+            !dir.path().join("function/f.json").exists(),
+            "nothing was written over the newer Store"
         );
     }
 }

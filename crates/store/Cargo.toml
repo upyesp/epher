@@ -7,14 +7,19 @@ description = "The Storage capability and persisted schema, one schema, per-targ
 
 [features]
 default = []
-# Native filesystem backend (CLI/TUI/desktop). Not default: it must not build
-# on wasm32-unknown-unknown.
-fs = ["dep:notify"]
+# Native filesystem backend (CLI/TUI/desktop/mobile). Not default: it must not
+# build on wasm32-unknown-unknown. Carries no watcher: a phone has no second
+# participant to watch for (ADR-0102), so the mobile apps enable this alone.
+fs = []
+# The publish/subscribe watcher over the same directory (ADR-0010 amendment),
+# for the frontends that share a device and refresh live. Native-only; implies
+# `fs` because it watches the filesystem backend.
+watch = ["fs", "dep:notify"]
 
 [dependencies]
 epher-core = { path = "../core" }
 # The store watcher (ADR-0010 amendment): file-watch signals for the
-# publish/subscribe sync between open frontends. Native-only (fs feature).
+# publish/subscribe sync between open frontends. Native-only (watch feature).
 notify = { version = "6", optional = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
