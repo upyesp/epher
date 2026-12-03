@@ -51,6 +51,7 @@
 mod actor;
 mod error;
 mod graph;
+mod guide;
 mod localizer;
 mod session;
 mod shell;
@@ -58,6 +59,7 @@ mod store;
 
 pub use error::MobileError;
 pub use graph::{CurveShape, FillSide, Graph, GraphCurve, GraphPoint, TracePoint, ViewBox};
+pub use guide::guide_chapters;
 pub use localizer::{Localizer, LookupArgument};
 pub use session::{Binding, DisplayPreferences, HistoryRow, ResultNotation, Session};
 pub use shell::{classify, message, HandledCommand, PreparedCommand, ShellCommand};
