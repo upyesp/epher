@@ -17,6 +17,11 @@ pub const LANGUAGE_SETTING: &str = "language";
 /// the current directory meant every frontend launched from a different
 /// folder looked at a different store, the desktop app and the TUI could
 /// not see each other's history on Windows, ADR-0010 amendment).
+///
+/// Mobile apps do not call this (ADR-0102): a phone has no environment
+/// override or home directory that applies, so the app passes its
+/// application-support directory to `FsStore::open` instead. The Store root
+/// is always the caller's.
 pub fn default_store_dir() -> std::path::PathBuf {
     std::env::var_os("EPHER_STORE_DIR")
         .map(std::path::PathBuf::from)
