@@ -212,3 +212,10 @@ visible and reachable:
 
 (Reported from use on Windows, macOS, and Linux: the TUI read as
 missing keypads the GUI had.)
+
+## Amendment (2026-12-03): the frozen digits bank spans four frontends
+
+ADR-0098 adds the iOS and Android apps; their keypads carry the same
+banks, keys and hints as the web, supplied as data by the UI model
+(ADR-0100, ADR-0103), and the owner-approval rule for the digits bank
+applies to all four.

@@ -11,3 +11,10 @@ sandbox and is physically separate from it.
 We rejected per-frontend silos (data stranded in each app) and cross-device
 sync (impossible offline with no backend). Data is portable between Stores by
 explicit import/export, not by automatic roaming.
+
+## Amendment (2026-12-03): one Store per phone
+
+ADR-0102 widens the Native Store: each mobile app (ADR-0098) owns one in
+its own sandbox, with the same files and schema and no other
+participant on the device, and the Store gains forward-only migrations
+that every frontend runs at open.

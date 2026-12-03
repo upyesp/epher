@@ -178,3 +178,11 @@ habit is the staging draft before every promotion, and the hard stop
 is the release's silicon job. Nothing else in this ADR changes: the
 tag is still cut by CI, versions are still locked, and the channels
 still follow the release.
+
+## Amendment (2026-12-03): two channels follow asynchronously
+
+ADR-0105 adds the App Store and Google Play to the train: the store
+jobs upload after the tag, wait only for the upload to be accepted,
+and `verify` does not wait for review; `scripts/train` and
+`scripts/check-version-lock` cover both app manifests. A store
+rejection is re-driven by resubmitting, never by re-tagging.

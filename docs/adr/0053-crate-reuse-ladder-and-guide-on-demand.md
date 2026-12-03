@@ -102,3 +102,10 @@ Every need is met at the lowest possible rung, in order:
   tail behavior come with the crate instead of from our hand-tuning.
 - Future contributions inherit the ladder: a new feature starts at
   rung 1, and skipping to rung 3 needs a written reason.
+
+## Amendment (2026-12-03): rung 1 gains the UI model, rung 2 gains UniFFI
+
+ADR-0100 adds `epher-ui`, the UI model every frontend composes, to
+rung 1, and records UniFFI (a public crate, pure Rust) as the rung-2
+pick behind the `epher-mobile` facade. ADR-0098 holds the written
+rung-3 reason for the two native UIs.

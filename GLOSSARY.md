@@ -205,17 +205,43 @@ timing argument. Linear fields have closed forms; n and i bisect the
 factorized balance.
 _Avoid_: financial calculator, loan app
 
+### Frontends
+
+**Frontend**:
+One of the ways a person uses epher: the CLI, the REPL, the TUI, the
+desktop app, the web app, the iOS app, the Android app, seven in all. Every
+frontend runs the same Language; a feature lands on every frontend that can
+host it within one release.
+_Avoid_: platform, version
+
+**Mobile app**:
+The epher frontend for phones, native to each platform: the iOS app and the
+Android app, counted as two frontends. Both carry the same UI model and the
+same Language as every other frontend and differ only in platform behaviour
+(navigation chrome, keyboard, back gesture, share sheet, screen reader). Not
+a wrapper around the web app.
+_Avoid_: wrapper, native wrapper, hybrid app
+
+**UI model**:
+The presentation logic every frontend shares, whatever draws it: menu
+structure, keypad layout and hints, suggestion order, result composition,
+graph view defaults. Frontends compose it; none restates it.
+_Avoid_: view model, presenter, design system
+
 ### Persistence
 
 **Store**:
 The persisted collection of a user's data (Functions, Constants, Scripts,
-history, and settings.
+history, and settings).
 _Avoid_: database, save file, cache
 
 **Native Store**:
-The Store instance reachable by frontends that have host filesystem access
-(the desktop app, CLI, and TUI, three modes of the single `epher` binary,
-ADR-0011). Shared across those frontends on a single device.
+The Store instance reachable by frontends that have host filesystem access:
+the desktop app, CLI, and TUI on a desktop (three modes of the single `epher`
+binary, ADR-0011, sharing one Store on that device), and each Mobile app in
+its own sandbox (one Store per phone, shared with nothing else). Same files
+and schema everywhere; a phone's Store moves between devices only by
+explicit export.
 _Avoid_: local store, disk store
 
 **Bridge**:

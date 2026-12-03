@@ -68,3 +68,10 @@ Four related usability asks:
   inside its view box, rotates, and the lede/f1-title say five.
 - The desktop GUI inherits the web app's behavior through the same Yew
   frontend.
+
+## Amendment (2026-12-03): seven frontends
+
+ADR-0098 adds the iOS app and the Android app; the count is seven (CLI,
+REPL, TUI, desktop app, web app, iOS app, Android app) everywhere the
+modes are counted: the website, the eight guide locales, the man page
+and `--help`. ADR-0099 sets the parity rule across the four UIs.

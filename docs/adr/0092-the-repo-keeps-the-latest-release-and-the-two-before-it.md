@@ -46,3 +46,9 @@ deletes nothing.
 - A failed prune fails the release job after the release is already
   published. That is safe: the release exists, and re-driving the run
   re-runs the prune, which is idempotent by construction.
+
+## Amendment (2026-12-03): stores keep every version
+
+ADR-0105 adds the App Store and Google Play to the train; both keep
+every published version, so this record's pruning applies to GitHub
+releases and their tags only.

@@ -88,3 +88,9 @@ long answer (ADR-0035's): on the mobile layout the result pane slides
 into view on submit and the entry drops the focus so the keyboard
 closes. Short answers still stay on the calculator. The desktop layout
 is untouched; the pane is already on screen there.
+
+## Amendment (2026-12-03): the result pane is a view on the phones
+
+ADR-0103 carries the result pane to the iOS and Android apps (ADR-0098)
+as the Result tab, auto-activated when a long answer or a plot arrives
+under this record's routing rule.

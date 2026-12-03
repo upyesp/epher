@@ -397,3 +397,10 @@ The contract now names the group:
   after a foreign write keeps what the write changed; without the
   shell, the PWA's localStorage restore brings all three stored
   preferences into the menu and the session.
+
+## Amendment (2026-12-03): the Store opens through the migration door
+
+ADR-0102 gives the Store a schema-version marker and forward-only
+migrations that run at open before any write, in every frontend
+including this shell; the mobile apps (ADR-0098) own a sandboxed Store
+each with no watcher, since nothing else runs on the phone.

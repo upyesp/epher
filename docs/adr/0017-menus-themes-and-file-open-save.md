@@ -147,3 +147,11 @@ followed, but the footer hint strip's `tui-hint-base-a` string kept
 saying "F10 menu" in all eight locales; the one place a user reads
 the chord still advertised the dead key. The strings now say F9.
 (Reported from use on Windows, macOS, and Linux.)
+
+## Amendment (2026-12-03): a fourth theme, System, and the palette as data
+
+ADR-0100 adds System (the OS appearance) to light, dark and night on
+every frontend that can host it: both mobile apps (ADR-0098) and the
+web app in the same train; the TUI's terminal-driven themes are
+recorded as cannot-host. The theme colours become data in the UI model
+so CSS and native share one palette and one contrast table.

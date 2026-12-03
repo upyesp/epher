@@ -132,3 +132,10 @@ a train that forgets it fails the release.
 - Developer ID + notarization (the ~$99 decision, one membership year
   covering roughly two years of releases).
 - A `brew audit`/shellcheck CI leg for the tap and install.sh.
+
+## Amendment (2026-12-03): the paid account now exists; notarisation stays undecided
+
+ADR-0098 enrols the Apple Developer Program for the iOS app, which
+makes Developer ID signing and notarisation of the macOS build
+possible. Whether to notarise is a separate decision (a ledger item in
+ADR-0105); this record's three install paths stand.

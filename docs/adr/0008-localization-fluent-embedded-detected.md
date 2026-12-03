@@ -29,3 +29,11 @@ locale.
 > eight languages. The mechanism is unchanged: the code list in
 > `SUPPORTED_LOCALES` is the single source of truth the CLI, shell, and all
 > frontends validate against.
+
+## Amendment (2026-12-03): the iOS and Android apps carry derived catalogs
+
+ADR-0101 keeps the `.ftl` files as the single source but compiles the
+iOS and Android apps' static chrome from generated Xcode String Catalogs
+and `strings.xml`, drift-checked against the catalogs; feedback composed
+in Rust still comes from the embedded Localizer over the facade of
+ADR-0100.

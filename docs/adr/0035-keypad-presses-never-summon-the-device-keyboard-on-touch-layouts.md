@@ -384,3 +384,11 @@ icons are untouched; only the order changes.
 
 Desktop keeps the one-row h, v, z order byte-identical - with all four
 controls visible at once the pairing question does not arise.
+
+## Amendment (2026-12-03): the contract stays for the PWA; the apps spell it natively
+
+ADR-0103 gives the iOS and Android apps (ADR-0098) the same guarantees
+through native idioms: a Result view that activates itself on a plot
+or long answer, a History tab whose picks load text without summoning
+the keyboard, a keypad that yields to the soft keyboard. This record
+governs the web app's mobile layout unchanged.

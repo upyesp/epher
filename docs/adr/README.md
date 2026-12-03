@@ -25,24 +25,24 @@ Context, Decision, Consequences, Status. This directory is the record of
 
 | # | Title | Date | Status |
 | --- | --- | --- | --- |
-| 0001 | Compile CLI and TUI natively; compile core, web, and desktop to WASM | 2026-08-13 | accepted |
-| 0002 | Two physical Stores, one schema | 2026-08-13 | accepted |
+| 0001 | Compile CLI and TUI natively; compile core, web, and desktop to WASM (amended 2026-12-03: two frontends compile the core natively on phones, per 0098) | 2026-08-13 | accepted |
+| 0002 | Two physical Stores, one schema (amended 2026-12-03: one Store per phone and forward-only migrations, per 0102) | 2026-08-13 | accepted |
 | 0003 | Desktop PWA bridges to the Native Store via the File System Access API | 2026-08-13 | accepted |
 | 0004 | Build a custom DSL instead of embedding a language engine (amended: `\n` ≡ `;`) | 2026-08-13 | accepted |
 | 0005 | Float-by-default numerics behind one `Value` enum; GMP/rug excluded | 2026-08-13 | accepted |
 | 0006 | Graphing splits into a core Sampler and per-frontend renderers (amended: parametric/polar shipped in 0014; 3D shipped in 0015) | 2026-08-13 | accepted |
-| 0007 | Localize the UI; never localize the scripting language | 2026-08-13 | accepted |
-| 0008 | UI localization: Fluent catalogs embedded at build time (amended: de/pt joined) | 2026-08-13 | accepted |
-| 0009 | Accessibility: WCAG 2.2 AA for the web/PWA, keyboard-first terminals elsewhere (amended: automated axe scans in the `a11y` Playwright suite) | 2026-08-13 | accepted |
-| 0010 | The Desktop App Owns the Native Store; the Webview Bridges to It (amended: shared session snapshot, variables and `ans`; publish/subscribe and live sync between open frontends; the Windows store path; the desktop's saves keep live constants; the REPL subscribes live, its saves never clobber, and the desktop refuses to save what it could not read; the REPL subscribes by content, its own writes are not foreign, Up recalls in one press, and `load` publishes at once; the display preferences subscribe like language and theme) | 2026-08-14 (amended 2026-08-27, 2026-08-28, 2026-11-27, 2026-11-28) | accepted |
+| 0007 | Localize the UI; never localize the scripting language (amended 2026-12-03: evaluation errors are not yet localised, per 0101) | 2026-08-13 | accepted |
+| 0008 | UI localization: Fluent catalogs embedded at build time (amended: de/pt joined; 2026-12-03: derived native catalogs, per 0101) | 2026-08-13 | accepted |
+| 0009 | Accessibility: WCAG 2.2 AA for the web/PWA, keyboard-first terminals elsewhere (amended: automated axe scans in the `a11y` Playwright suite; 2026-12-03: features too, and two mobile screen readers, per 0099) | 2026-08-13 | accepted |
+| 0010 | The Desktop App Owns the Native Store; the Webview Bridges to It (amended: shared session snapshot, variables and `ans`; publish/subscribe and live sync between open frontends; the Windows store path; the desktop's saves keep live constants; the REPL subscribes live, its saves never clobber, and the desktop refuses to save what it could not read; the REPL subscribes by content, its own writes are not foreign, Up recalls in one press, and `load` publishes at once; the display preferences subscribe like language and theme; 2026-12-03: the Store opens through the migration door, per 0102) | 2026-08-14 (amended 2026-08-27, 2026-08-28, 2026-11-27, 2026-11-28, 2026-12-03) | accepted |
 | 0011 | One `epher` Binary Hosts Every Frontend | 2026-08-15 | accepted |
 | 0012 | User-defined constants: `const name = value`, visible like `pi` | 2026-08-16 | accepted |
 | 0013 | The command line follows clig.dev | 2026-08-17 | accepted |
 | 0014 | Graphing expansion: multi-curve, trace, analysis, tables, sliders (3D deferral superseded by 0015) | 2026-08-17 | accepted |
 | 0015 | Animation and 3D graphing (amended: near-plane clipping; playback rate, drag orbit, touch; the slider rows sit above the points-of-interest list; the pane shows one kind at a time; per-kind line-width sliders and legend visibility checkboxes; deadline-paced minimal tick; 3D space curves and positioned points per 0037) | 2026-08-17 (amended 2026-08-27, 2026-08-29) | accepted |
-| 0016 | Calculator-style fixed layout with keypad input (keypad banks amended by 0022/0024; mobile focus rule amended by 0035; TUI keypad amended by 0019/0024/0033) | 2026-08-21 | accepted |
-| 0017 | Menu bar, themes, and file open/save (menubar → icon rail: 0032) | 2026-08-22 | accepted |
-| 0018 | The user guide inside the app, and one button to clear the graph pane (amended 2026-08-27: in-app table of contents with click-to-jump) | 2026-08-22 | accepted |
+| 0016 | Calculator-style fixed layout with keypad input (keypad banks amended by 0022/0024; mobile focus rule amended by 0035; TUI keypad amended by 0019/0024/0033; 2026-12-03: the frozen bank spans four frontends, per 0098 and 0103) | 2026-08-21 | accepted |
+| 0017 | Menu bar, themes, and file open/save (menubar → icon rail: 0032; 2026-12-03: System theme and the palette as data, per 0100) | 2026-08-22 | accepted |
+| 0018 | The user guide inside the app, and one button to clear the graph pane (amended 2026-08-27: in-app table of contents with click-to-jump; 2026-12-03: five renderers over one parsed structure, per 0104) | 2026-08-22 | accepted |
 | 0019 | Graph pane settings, a full-function keypad, and the hints row | 2026-08-22 | accepted |
 | 0020 | SVG export from every frontend and the graph pane's options row | 2026-08-23 | accepted |
 | 0021 | `ans`, the previous answer (amended: `ans` persists as part of the shared session snapshot, desktop only, and travels live between open frontends) | 2026-08-23 (amended 2026-08-27) | accepted |
@@ -54,12 +54,12 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0027 | Extensions, readable installer checkboxes, 60fps 3D, and clickable history (amended 2026-08-27: multi-line scripts are one history item, picked whole, with visible item boundaries) | 2026-08-24 | accepted |
 | 0028 | Unfiltered open dialogs, 0.1 floor for line width, light installer theme with logo | 2026-08-24 | accepted |
 | 0029 | Auto-slide to the graph pane after drawing on mobile | 2026-08-24 | superseded by 0035 (absorbed; the focus consequence was reversed by 0030) |
-| 0030 | Five frontends everywhere, mobile blur after the auto-slide, scripts as one history entry, and a rotating 3D hero | 2026-08-24 | accepted (the blur decision is carried by 0035) |
+| 0030 | Five frontends everywhere, mobile blur after the auto-slide, scripts as one history entry, and a rotating 3D hero (amended 2026-12-03: seven frontends, per 0098) | 2026-08-24 | accepted (the blur decision is carried by 0035) |
 | 0031 | Dark Windows launch, mobile width range, device file pickers, 3D fine controls, and expression-only history picks (Windows launch superseded by 0032; amended 2026-11-25: the fine-control rows read as sliders) | 2026-08-25 | accepted |
 | 0032 | Dark Windows launch, slider ends, 3D spin controls, vertical icon rail, and the bare hero command | 2026-08-25 | accepted |
 | 0033 | TUI layout fits 80×24, always-visible keypad, wrapped hints, and sectioned settings (amended 2026-11-25: the keypad shows where the focus is) | 2026-08-25 | accepted |
 | 0034 | TUI mouse support, menus, history, keypad, and graph manipulation (amended 2026-11-25: the keyboard can pan and zoom a 2D plot) | 2026-08-25 | accepted |
-| 0035 | Mobile PWA usability; the onscreen keypad is the primary input, and a drawn plot slides into view (file name keeps the original keypad-focus title) (amended 2026-08-26, 2026-08-27, 2026-08-28: touch no-arrow hints, per-kind sliders, examples tap-to-stage, visible-space fitting) | 2026-08-25 (amended 2026-08-26, 2026-08-27) | accepted |
+| 0035 | Mobile PWA usability; the onscreen keypad is the primary input, and a drawn plot slides into view (file name keeps the original keypad-focus title) (amended 2026-08-26, 2026-08-27, 2026-08-28: touch no-arrow hints, per-kind sliders, examples tap-to-stage, visible-space fitting; 2026-12-03: the native apps spell the contract natively, per 0103) | 2026-08-25 (amended 2026-08-26, 2026-08-27) | accepted |
 | 0036 | The website Examples page, copyable code for every frontend (amended 2026-08-27: the app section leads, four CLI examples moved into it, touch taps stage examples in the app; amended 2026-08-28: base-conversion example in the app section, the REPL section last) | 2026-08-27 (amended 2026-08-27, 2026-08-28) | accepted |
 | 0037 | Astronomy units, constants, time functions, and ephemeris: unit-suffix literals, the solar-ephemeris facade, accessor functions, and solar3d | 2026-08-29 | accepted |
 | 0038 | Zoom on every tile, the solar legend, guide search, shareable history, and the keypad's dead keys | 2026-08-30 | accepted |
@@ -77,14 +77,14 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0050 | Finance: the TVM solver, NPV/IRR, and amortization | 2026-09-02 | accepted |
 | 0051 | Display rounding: twelve significant digits, decimals stay decimal | 2026-09-02 | accepted |
 | 0052 | Quantile tails, fraction honesty, and script transcripts | 2026-09-02 | accepted |
-| 0053 | Crate-reuse ladder and the guide on demand | 2026-09-02 | accepted |
+| 0053 | Crate-reuse ladder and the guide on demand (amended 2026-12-03: rung 1 gains the UI model crate, rung 2 records UniFFI, per 0100) | 2026-09-02 | accepted |
 | 0054 | The stats class, table columns, space curves, and the language surface | 2026-09-02 | accepted |
 | 0055 | Keypad banks for the new language, transparent exports, and the graph-controls review | 2026-09-02 | accepted |
-| 0056 | The result pane: long answers render where graphs render | 2026-09-03 | accepted |
+| 0056 | The result pane: long answers render where graphs render (amended 2026-12-03: the Result tab on the phones, per 0103) | 2026-09-03 | accepted |
 | 0057 | Answer copying, the PWA's recent activity, faithful exports, and the touch pinch | 2026-09-04 | accepted |
 | 0058 | Installers carry the scripts, command strings name their OS | 2026-09-04 | accepted |
 | 0059 | The TUI takes a paste as one paste, and Enter runs the whole entry | 2026-09-08 | accepted |
-| 0060 | The keypad docks away on a grab bar, and returns to its place | 2026-09-08 | accepted |
+| 0060 | The keypad docks away on a grab bar, and returns to its place (amended 2026-12-03: no dock on the phones, per 0103) | 2026-09-08 | accepted |
 | 0061 | Linux installs come from apt, dnf, Flathub, Snap, and AUR (amended 2026-09-06: the AUR channel is removed before its first publish; amended 2026-09-18: Flathub publication is dropped, the Flatpak bundle is the channel; amended 2026-10-08: the release train stops building the arm Flatpak bundle; amended 2026-11-22: the Flatpak bundle is x86_64 only, the arm64 manifest proof is withdrawn) | 2026-09-05 | accepted |
 | 0062 | Staged delivery, a staging branch, a preview site, and draft installers | 2026-09-08 | accepted |
 | 0063 | A for loop scopes its variable | 2026-09-09 | accepted |
@@ -97,17 +97,17 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0070 | Double-clicking a `.epher` file opens the desktop app and stages it (renumbered from 0069, which was double-allocated) | 2026-09-17 | accepted |
 | 0071 | The store manifest ships two visible applications | 2026-10-04 | superseded (0089) |
 | 0072 | macOS installs come from Homebrew | 2026-10-10 | accepted |
-| 0073 | The release is cut by CI from a verified tree and the channels follow it | 2026-10-10 | accepted (amended by 0082) |
+| 0073 | The release is cut by CI from a verified tree and the channels follow it | 2026-10-10 | accepted (amended by 0082, 0105) |
 | 0074 | The Windows CLI explains a bare run until the headless waiver | 2026-10-11 | superseded (0089) |
 | 0075 | The Apple-silicon gate reports without running when a pull request cannot change what it tests | 2026-10-19 | superseded (0082) |
-| 0076 | macOS offers three install paths, and none of them needs an approval | 2026-10-20 | accepted |
+| 0076 | macOS offers three install paths, and none of them needs an approval (amended 2026-12-03: the paid account now exists, notarisation stays undecided, per 0105) | 2026-10-20 | accepted |
 | 0077 | The apps open the bundled examples from a menu browser | 2026-10-26 | accepted |
 | 0078 | The result pane re-renders what it receives | 2026-10-28 | accepted |
 | 0079 | A failure is its own tier in the result pane (amended 2026-11-25: the tier covers the answer line, and action feedback gets a status tier) | 2026-10-28 | accepted |
 | 0080 | A constant definition is silent | 2026-10-28 | accepted |
 | 0081 | No em-dashes anywhere in the project (scope amended 2026-12-03: epher content only; the agent harness and skills follow upstream) | 2026-11-02 | accepted |
 | 0082 | The macOS build runs when the Linux and Windows builds run | 2026-11-10 | accepted (supersedes 0075) |
-| 0083 | The landing hero is a real capture of all five surfaces | 2026-11-10 | accepted (supersedes the ADR-0030 hero on this point) |
+| 0083 | The landing hero is a real capture of all five surfaces (amended 2026-12-03: seven surfaces, per 0098) | 2026-11-10 | accepted (supersedes the ADR-0030 hero on this point) |
 | 0084 | The macOS GUI hands off to the wrapper-free build | 2026-11-11 | accepted (amends 0011) |
 | 0085 | Quaternions are a first-class value with reserved `j` and `k` | 2026-11-18 | accepted (amends 0043, 0065) |
 | 0086 | The REPL edits its line like a shell (amended 2026-11-27: foreign writes reload at the line boundary, and Up ends a stale read; 2026-11-28: the editor's list is the store's, and Up recalls in one press) | 2026-11-20 | accepted |
@@ -116,12 +116,20 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0089 | The store manifest hides the console application under the approved headless waiver | 2026-11-21 | accepted |
 | 0090 | The solar time knob spans a month and every play cycle lasts ~24 seconds | 2026-11-22 | accepted (the span rule superseded by 0091) |
 | 0091 | The solar knob spans the outermost displayed orbit, and a legend toggle re-spans it and refits the frame | 2026-11-22 | accepted (supersedes the 0090 span) |
-| 0092 | The repo keeps the latest release and the two before it | 2026-11-23 | accepted |
+| 0092 | The repo keeps the latest release and the two before it (amended 2026-12-03: stores keep every version, per 0105) | 2026-11-23 | accepted |
 | 0093 | On an empty entry, the arrow keys walk the history in the TUI, desktop app, and PWA | 2026-11-24 | accepted |
 | 0094 | Destructive keys are guarded | 2026-11-25 | accepted |
 | 0095 | A finished train deletes every completed Actions run | 2026-11-24 | accepted |
 | 0096 | History is capped, consecutive repeats collapse, and the REPL can clear it | 2026-11-26 | accepted (implemented the same day) |
 | 0097 | A history entry records what was typed and what came back, not a display string | 2026-11-26 | accepted (implemented the same day) |
+| 0098 | The mobile apps are platform-native: no WebView, no wrapper | 2026-12-03 | accepted (amends 0001, 0030, 0083) |
+| 0099 | Every feature lands on every frontend that can host it, within one release | 2026-12-03 | accepted (amends 0009, 0030) |
+| 0100 | One UI model crate and one UniFFI facade serve every frontend; theme tokens and the System theme live in the model | 2026-12-03 | accepted (amends 0053, 0017) |
+| 0101 | Native UI strings come from generated catalogs; feedback composed in Rust stays in Rust | 2026-12-03 | accepted (amends 0008) |
+| 0102 | Each mobile app owns a sandboxed Native Store, and the Store gains forward-only migrations | 2026-12-03 | accepted (amends 0002, 0010) |
+| 0103 | Mobile navigation is a four-tab bar, results activate the Result tab, and the keypad hides behind the keyboard | 2026-12-03 | accepted (amends 0016, 0035, 0056, 0060) |
+| 0104 | Graphs and the guide render natively from core data | 2026-12-03 | accepted (amends 0018) |
+| 0105 | The store channels join the release train as asynchronous uploads | 2026-12-03 | accepted (amends 0073, 0092) |
 
 ## Decision chains
 
@@ -274,3 +282,15 @@ at the end of the chain.
   worker under Tauri, one browsing-data clear per version change)** →
   **0089 (the store manifest hides the console application under the
   approved headless waiver)**.
+- **Mobile apps** - **0098 (the iOS app and the Android app are
+  platform-native: no WebView, no wrapper; seven frontends)** → **0099
+  (strict parity: every feature on every frontend that can host it within
+  one release train; the VoiceOver and TalkBack mobile legs)** → **0100 (the
+  UI model crate `epher-ui` and the UniFFI facade `epher-mobile`; theme
+  tokens as data; the System theme)** → **0101 (generated native string
+  catalogs; Rust-composed feedback stays in Rust)** → **0102 (one
+  sandboxed Native Store per phone; forward-only migrations through one
+  door)** → **0103 (four tabs, the Result tab activates itself, the keypad
+  hides behind the keyboard)** → **0104 (graphs from core data and the guide
+  from a block tree, drawn natively)** → **0105 (the App Store and Google
+  Play join the train as asynchronous uploads; signing; handoff links)**.

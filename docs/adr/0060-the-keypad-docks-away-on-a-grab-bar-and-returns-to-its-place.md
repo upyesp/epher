@@ -146,3 +146,9 @@ bar still reads as draggable.
 The TUI is untouched: releasing without moving still toggles there,
 and `Ctrl+K` remains the keyboard path, the two frontends no longer
 share the tap grammar, but each keeps the gesture its medium affords.
+
+## Amendment (2026-12-03): no dock on the phones
+
+ADR-0103 gives the iOS and Android apps (ADR-0098) a keypad that hides
+when the soft keyboard shows instead of a grab-bar dock; the web
+implementation of this record is unchanged.

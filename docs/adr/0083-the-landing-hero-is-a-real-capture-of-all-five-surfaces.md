@@ -70,3 +70,8 @@ mobile web app in front") and carries `data-i18n-alt="hero-shot-alt"`;
 aria-label handlers, and all eight catalogs in `site/i18n/` translate
 the key. The static English alt stays as the no-JavaScript fallback.
 Everything else in this ADR stands.
+
+## Amendment (2026-12-03): seven surfaces
+
+ADR-0098 adds the iOS app and the Android app; the hero is re-shot with
+seven surfaces and `site/img/hero.webp` and `hero.png` regenerated.

@@ -119,3 +119,9 @@ no per-language ToC data exists.
 names the jump keys. The guide tests pin chapter extraction, ToC
 buttons/anchors in the HTML, and the browser/TUI suites pin that a ToC
 pick scrolls to the chapter in both frontends.
+
+## Amendment (2026-12-03): five renderers over one parsed structure
+
+ADR-0104 adds a structured block representation to `epher-guide` that
+the iOS and Android apps render natively (ADR-0098); the website and
+the web app keep `render_html`. One guide, one source, five renderers.

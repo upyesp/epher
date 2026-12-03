@@ -75,3 +75,13 @@ The web harnesses (`scripts/a11y/audit.mjs`, `site-audit.mjs`,
 native-surface leg (desktop GUI, TUI, REPL, CLI under VoiceOver)
 starts as a scripted manual walkthrough recorded in
 `docs/accessibility.md` until a harness for it lands.
+
+## Amendment (2026-12-03): features too, and two more screen readers
+
+ADR-0099 widens the same-change rule from fixes to features (within one
+release train, on every frontend that can host the feature) and names
+the mobile legs: XCUITest accessibility audits and the Android
+Accessibility Test Framework on every pull request, and real-device
+VoiceOver (iOS) and TalkBack walks per train. The iOS and Android apps
+are native UIs (ADR-0098), so the "same page" reasoning above covers
+the web app, the PWA and the desktop shell, not the phones.
