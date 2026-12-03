@@ -105,7 +105,7 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0078 | The result pane re-renders what it receives | 2026-10-28 | accepted |
 | 0079 | A failure is its own tier in the result pane (amended 2026-11-25: the tier covers the answer line, and action feedback gets a status tier) | 2026-10-28 | accepted |
 | 0080 | A constant definition is silent | 2026-10-28 | accepted |
-| 0081 | No em-dashes anywhere in the project | 2026-11-02 | accepted |
+| 0081 | No em-dashes anywhere in the project (scope amended 2026-12-03: epher content only; the agent harness and skills follow upstream) | 2026-11-02 | accepted |
 | 0082 | The macOS build runs when the Linux and Windows builds run | 2026-11-10 | accepted (supersedes 0075) |
 | 0083 | The landing hero is a real capture of all five surfaces | 2026-11-10 | accepted (supersedes the ADR-0030 hero on this point) |
 | 0084 | The macOS GUI hands off to the wrapper-free build | 2026-11-11 | accepted (amends 0011) |

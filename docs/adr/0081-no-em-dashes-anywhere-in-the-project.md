@@ -1,6 +1,7 @@
 # ADR-0081: no em-dashes anywhere in the project
 
-- **Status:** accepted
+- **Status:** accepted (amended 2026-12-03: the ban covers epher
+  content; the pi agent harness and its skills follow upstream)
 - **Deciders:** epher maintainers
 - **Date:** 2026-11-02
 
@@ -42,6 +43,19 @@ its text follows upstream. Existing ADRs and research notes were
 normalized in the sweep that landed this ADR; that pass was strictly
 typographic and changed no decision, which is within the README's
 immutability rule (it protects decision content, not spelling).
+
+## Amendment (2026-12-03): the ban covers epher content, not the agent harness or skills
+
+The written decision was broader than intended. The rule was always
+meant for epher content: the app's user-facing strings, the website
+and its translations, the user guide, the reference, the examples
+page, the sample scripts, and the project's own docs. It does not
+govern the development environment. The pi agent harness and the
+agent skills it loads (`.agents/skills/`, `~/.pi/agent/`) are out of
+scope: skill markdown follows its upstream source verbatim so skills
+can be refreshed mechanically from their sources through
+`skills-lock.json`, without a house-style pass. Em-dashes inside
+skill files are upstream text and stay as shipped.
 
 ## Consequences
 
