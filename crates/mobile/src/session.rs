@@ -7,6 +7,7 @@ use std::sync::Arc;
 use epher_core::{DisplayPrefs, HistoryEntry, Notation, ValueBindings};
 
 use crate::actor::Worker;
+use crate::graph::Graph;
 use crate::localizer::Localizer;
 use crate::shell::{HandledCommand, PreparedCommand, ShellCommand};
 use crate::store::Store;
@@ -234,6 +235,18 @@ impl Session {
                 store.with_doc(|doc| epher_shell::run_command(&command, session, doc, &localizer));
             HandledCommand::from(handled)
         })
+    }
+
+    /// Sample `graph` sources against this session and return the drawable
+    /// curves. Each source is the text after `graph `; `points` is the
+    /// sample count per curve, and zero means the TUI's default.
+    ///
+    /// Sampling runs in a child of the session environment, the core's
+    /// rule, so user constants and functions plot while a plain interactive
+    /// variable does not; the web and the TUI behave the same way.
+    pub fn graph(&self, sources: Vec<String>, points: u32) -> Result<Arc<Graph>, MobileError> {
+        self.worker
+            .call(move |session| Graph::sample(&sources, points, session.env()).map(Arc::new))?
     }
 }
 
