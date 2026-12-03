@@ -10,8 +10,8 @@
 //!
 //! A phone has no `EPHER_STORE_DIR` and no `$HOME`, so
 //! `epher_store::persist::default_store_dir` is never called here: the app
-//! supplies its platform application-support directory when it opens the
-//! store.
+//! supplies its platform application-support directory to
+//! [`Store::open_root`].
 //!
 //! # One backend type, chosen at open
 //!
@@ -38,8 +38,8 @@ use crate::session::{bindings_to_rows, rows_to_bindings, Binding, DisplayPrefere
 use crate::MobileError;
 
 /// The documents the apps persist. Opening a Store is the first thing an
-/// app does; every method is a request into the locked backend because the
-/// in-memory `Storage` is not `Sync`.
+/// app does; every method takes the store's lock, because one type serves
+/// both backends and the in-memory `Storage` is not `Sync`.
 #[derive(uniffi::Object)]
 pub struct Store {
     documents: Mutex<DocStore<AnyStore>>,

@@ -36,7 +36,7 @@ pub struct Binding {
     pub json: String,
 }
 
-/// Result notation (ADR-0043), spelled as the settings document spells it.
+/// Result notation (ADR-0043); the settings document stores it by name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum ResultNotation {
     Auto,

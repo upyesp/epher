@@ -2880,8 +2880,8 @@ public object FfiConverterTypeSession: FfiConverter<Session, Long> {
 
 /**
  * The documents the apps persist. Opening a Store is the first thing an
- * app does; every method is a request into the locked backend because the
- * in-memory `Storage` is not `Sync`.
+ * app does; every method takes the store's lock, because one type serves
+ * both backends and the in-memory `Storage` is not `Sync`.
  */
 public interface StoreInterface {
     
@@ -2979,8 +2979,8 @@ public interface StoreInterface {
 
 /**
  * The documents the apps persist. Opening a Store is the first thing an
- * app does; every method is a request into the locked backend because the
- * in-memory `Storage` is not `Sync`.
+ * app does; every method takes the store's lock, because one type serves
+ * both backends and the in-memory `Storage` is not `Sync`.
  */
 open class Store: Disposable, AutoCloseable, StoreInterface
 {
@@ -4583,7 +4583,7 @@ public object FfiConverterTypePreparedCommand : FfiConverterRustBuffer<PreparedC
 
 
 /**
- * Result notation (ADR-0043), spelled as the settings document spells it.
+ * Result notation (ADR-0043); the settings document stores it by name.
  */
 
 enum class ResultNotation {

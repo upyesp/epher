@@ -1368,8 +1368,8 @@ public func FfiConverterTypeSession_lift(_ handle: UInt64) throws -> Session {
 
 /**
  * The documents the apps persist. Opening a Store is the first thing an
- * app does; every method is a request into the locked backend because the
- * in-memory `Storage` is not `Sync`.
+ * app does; every method takes the store's lock, because one type serves
+ * both backends and the in-memory `Storage` is not `Sync`.
  */
 public protocol StoreProtocol: AnyObject, Sendable {
     
@@ -1465,8 +1465,8 @@ public protocol StoreProtocol: AnyObject, Sendable {
 }
 /**
  * The documents the apps persist. Opening a Store is the first thing an
- * app does; every method is a request into the locked backend because the
- * in-memory `Storage` is not `Sync`.
+ * app does; every method takes the store's lock, because one type serves
+ * both backends and the in-memory `Storage` is not `Sync`.
  */
 open class Store: StoreProtocol, @unchecked Sendable {
     fileprivate let handle: UInt64
@@ -2980,7 +2980,7 @@ public func FfiConverterTypePreparedCommand_lift(_ buf: RustBuffer) throws -> Pr
 
 
 /**
- * Result notation (ADR-0043), spelled as the settings document spells it.
+ * Result notation (ADR-0043); the settings document stores it by name.
  */
 
 public enum ResultNotation: Equatable, Hashable {
