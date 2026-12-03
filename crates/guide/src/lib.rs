@@ -18,6 +18,10 @@
 //! language reference); both renderers degrade it to its label — they
 //! display no links — and every byte of text is escaped.
 
+mod blocks;
+
+pub use blocks::{blocks, Block, CodeBlock, List, Span, Table};
+
 /// The locales the guide ships in, matching site/guide/*.md.
 pub const LOCALES: [&str; 8] = ["ar", "de", "en", "es", "fr", "hi", "pt", "zh-CN"];
 
