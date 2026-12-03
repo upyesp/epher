@@ -243,6 +243,15 @@ fn is_table_separator(line: &str) -> bool {
     line.starts_with('|') && line.chars().all(|c| matches!(c, '|' | '-' | ':' | ' '))
 }
 
+/// Whether a fence's info string makes it a tappable example: the
+/// `epher` command and `sh` transcripts are examples, `text` and bare
+/// fences are output boxes (ADR-0018). The block tree and
+/// [`render_html`] share this one definition so the two readers cannot
+/// drift apart on which fences a native app may stage as an example.
+fn is_example_fence(lang: &str) -> bool {
+    matches!(lang, "epher" | "sh")
+}
+
 fn table_cells(line: &str) -> Vec<&str> {
     let trimmed = line.trim().trim_start_matches('|').trim_end_matches('|');
     trimmed.split('|').map(str::trim).collect()
@@ -298,19 +307,16 @@ pub fn render_html(md: &str, toc_label: &str) -> String {
                 i += 1;
             }
             i += 1; // closing fence
-            match lang {
-                "epher" | "sh" => {
-                    out.push_str("<div class=\"guide-example\"><button type=\"button\" class=\"guide-example-btn\" data-code=\"");
-                    out.push_str(&escape_html(&code));
-                    out.push_str("\">");
-                    out.push_str(&escape_html(&code));
-                    out.push_str("</button></div>");
-                }
-                _ => {
-                    out.push_str("<pre class=\"guide-out\"><code>");
-                    out.push_str(&escape_html(&code));
-                    out.push_str("</code></pre>");
-                }
+            if is_example_fence(lang) {
+                out.push_str("<div class=\"guide-example\"><button type=\"button\" class=\"guide-example-btn\" data-code=\"");
+                out.push_str(&escape_html(&code));
+                out.push_str("\">");
+                out.push_str(&escape_html(&code));
+                out.push_str("</button></div>");
+            } else {
+                out.push_str("<pre class=\"guide-out\"><code>");
+                out.push_str(&escape_html(&code));
+                out.push_str("</code></pre>");
             }
             continue;
         }

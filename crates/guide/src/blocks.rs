@@ -9,7 +9,7 @@
 //! must agree, the tests in `lib.rs` hold them to it, the fence
 //! convention in particular.
 
-use crate::{heading, is_ol_line, is_table_separator, strip_links, table_cells};
+use crate::{heading, is_example_fence, is_ol_line, is_table_separator, strip_links, table_cells};
 
 /// One run of guide text with the inline marks the source applies to
 /// it. `strong`, `em` and `code` mirror the three inline constructs
@@ -103,6 +103,25 @@ pub fn blocks(md: &str) -> Vec<Block> {
         let line = lines[i];
         if line.trim().is_empty() {
             i += 1;
+            continue;
+        }
+        if let Some(lang) = line.strip_prefix("```") {
+            let lang = lang.trim();
+            i += 1;
+            let mut source = String::new();
+            while i < lines.len() && !lines[i].starts_with("```") {
+                if !source.is_empty() {
+                    source.push('\n');
+                }
+                source.push_str(lines[i]);
+                i += 1;
+            }
+            i += 1; // closing fence
+            out.push(Block::Code(CodeBlock {
+                lang: lang.to_string(),
+                source,
+                example: is_example_fence(lang),
+            }));
             continue;
         }
         if let Some((level, rest)) = heading(line) {
@@ -321,6 +340,40 @@ mod tests {
                     ],
                 }),
                 Block::Quote(vec![plain("note wrapped.")]),
+            ],
+            "{b:?}"
+        );
+    }
+
+    #[test]
+    fn a_fence_is_a_block_with_its_language_and_exact_source() {
+        let md = "Type this:\n\n```epher\n2 + 3 * 4\n```\n\n```sh\nepher graph save p.svg\n```\n\n\
+                  ```text\n14\n```\n\n```\nbare\n```\n";
+        let b = blocks(md);
+        assert_eq!(
+            b,
+            vec![
+                Block::Paragraph(vec![plain("Type this:")]),
+                Block::Code(CodeBlock {
+                    lang: "epher".to_string(),
+                    source: "2 + 3 * 4".to_string(),
+                    example: true,
+                }),
+                Block::Code(CodeBlock {
+                    lang: "sh".to_string(),
+                    source: "epher graph save p.svg".to_string(),
+                    example: true,
+                }),
+                Block::Code(CodeBlock {
+                    lang: "text".to_string(),
+                    source: "14".to_string(),
+                    example: false,
+                }),
+                Block::Code(CodeBlock {
+                    lang: String::new(),
+                    source: "bare".to_string(),
+                    example: false,
+                }),
             ],
             "{b:?}"
         );
