@@ -5,6 +5,11 @@ use crate::migrate;
 use crate::schema::ReadOnly;
 use crate::{Storage, StoreError, StoreResult};
 
+/// The extension every document file carries. `migrate` builds the schema
+/// marker's path with it too, so the key `version` and the root file
+/// `version.json` (ADR-0102) are one name, not two spellings.
+pub(crate) const DOCUMENT_EXTENSION: &str = "json";
+
 /// Filesystem-backed [`Storage`] for native frontends (CLI/TUI/desktop/mobile),
 /// one human-readable JSON file per key under `dir` (ADR-0002). Writes are
 /// atomic (temp file + rename), so concurrent writers don't tear documents.
@@ -102,7 +107,7 @@ impl FsStore {
             }
             path.push(sanitized);
         }
-        Ok(path.with_extension("json"))
+        Ok(path.with_extension(DOCUMENT_EXTENSION))
     }
 }
 
