@@ -1,16 +1,16 @@
 Package: epher
 Architecture: amd64
-Version: 0.9.30
+Version: 0.9.31
 Priority: optional
 Maintainer: upyesp
-Installed-Size: 22877
+Installed-Size: 22880
 Depends: libwebkit2gtk-4.1-0, libgtk-3-0
-Filename: pool/main/e/epher/epher_0.9.30_amd64.deb
-Size: 8125592
-MD5sum: 25d461ffc7a7a8b4b53b7dee0a3c1cc7
-SHA1: 35b05289fb4cdc827575c5ba1047e6f7e12ecabe
-SHA256: eae97a6277b653d6a8855d1e2b3bac3e3400ae0893f88e1f698ec5d256c28c03
-SHA512: 91fba1dd7bfd689be7872b749b55ec4a7cbe2a3743d007035d8e9d5a6fd2cd356129914990eb7d91f10e16b1e0b96663f00df9a74a8562cbd6b7bf7625e349e2
+Filename: pool/main/e/epher/epher_0.9.31_amd64.deb
+Size: 8119794
+MD5sum: 35c803a82466a93d89f6612ea927c21c
+SHA1: 65bbb4db2a7180f6a1ddd43d3afdcfab86c3c8c6
+SHA256: f7efb338ad52aec6daac2d08d420ee90c2d2a7831d0d1fa32c3106a7a289c55f
+SHA512: 781c825de8ffa72fd51177fb0a9d34e55bb0e6b6d6b6ab6d3a0f64bd3f30213b6ff9aac7175bd86dcc01d8c26e98468fc26a24a2f4b9f779e3fe790a9793a659
 Description: epher: a programmable, scriptable calculator, the unified desktop binary
  (none)
 
