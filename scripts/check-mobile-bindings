@@ -17,13 +17,21 @@
 # before either the write or the diff. Applied to both sides of the check, it
 # keeps the drift check comparing like with like.
 #
+# Only generated paths are written: the Swift tree under
+# apps/ios/EpherMobile/Generated and, on Android, the org/epher/mobile
+# package alone, so the app's own sources live safely beside it.
+#
 # Usage: scripts/check-mobile-bindings [--write]
 #   --write   regenerate the committed trees instead of checking them.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 IOS_DIR="apps/ios/EpherMobile/Generated"
-ANDROID_DIR="apps/android/app/src/main/java"
+# Only the generated package is ours. The rest of `java/` holds the app's
+# hand-written sources (#312), so this script reads and writes one package
+# and never the source root beside it.
+ANDROID_JAVA="apps/android/app/src/main/java"
+ANDROID_PACKAGE="$ANDROID_JAVA/org/epher/mobile"
 
 write=0
 if [ "${1:-}" = "--write" ]; then
@@ -72,6 +80,13 @@ trap 'rm -rf "$tmp"' EXIT
 generate swift "$tmp/ios"
 generate kotlin "$tmp/android"
 
+# The Kotlin generator writes the package under its own path; naming it here
+# keeps the copy and the diff scoped to the generated package.
+if [ ! -d "$tmp/android/org/epher/mobile" ]; then
+  echo "::error::the Kotlin generator did not write org/epher/mobile"
+  exit 1
+fi
+
 # ADR-0081 bans U+2014 in project text, and these bindings are project text.
 # UniFFI writes em-dashes into its helper comments, so replace the character
 # with " - " in every generated file. Matching the bare UTF-8 bytes (E2 80 94)
@@ -87,11 +102,16 @@ normalise "$tmp/ios"
 normalise "$tmp/android"
 
 if [ "$write" -eq 1 ]; then
-  rm -rf "$IOS_DIR" "$ANDROID_DIR"
-  mkdir -p "$IOS_DIR" "$ANDROID_DIR"
+  # $IOS_DIR is wholly generated, so replacing it is the whole job. The
+  # Android tree is not: remove only the generated package and copy it back
+  # under the same parent, leaving hand-written sources untouched.
+  rm -rf "$IOS_DIR"
+  mkdir -p "$IOS_DIR"
   cp -R "$tmp/ios/." "$IOS_DIR/"
-  cp -R "$tmp/android/." "$ANDROID_DIR/"
-  echo "wrote $IOS_DIR and $ANDROID_DIR"
+  rm -rf "$ANDROID_PACKAGE"
+  mkdir -p "$ANDROID_PACKAGE"
+  cp -R "$tmp/android/org/epher/mobile/." "$ANDROID_PACKAGE/"
+  echo "wrote $IOS_DIR and $ANDROID_PACKAGE"
   exit 0
 fi
 
@@ -110,7 +130,7 @@ check_tree() {
 }
 
 check_tree "iOS" "$IOS_DIR" "$tmp/ios"
-check_tree "Android" "$ANDROID_DIR" "$tmp/android"
+check_tree "Android" "$ANDROID_PACKAGE" "$tmp/android/org/epher/mobile"
 
 if [ "$status" -ne 0 ]; then
   echo "regenerate with: scripts/check-mobile-bindings --write"
