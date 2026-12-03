@@ -1,0 +1,7 @@
+module epher_mobileFFI {
+    header "epher_mobileFFI.h"
+    export *
+    use "Darwin"
+    use "_Builtin_stdbool"
+    use "_Builtin_stdint"
+}

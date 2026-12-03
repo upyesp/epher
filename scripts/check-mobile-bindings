@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# The facade's generated bindings are committed (ADR-0100): the Swift
+# package in apps/ios and the Android project in apps/android build from
+# files in the tree, not from a generation step inside the app build. CI
+# regenerates them and fails on any diff, the way scripts/check-version-lock
+# guards the version copies, so a facade change shows up as a reviewable
+# diff in the pull request that made it.
+#
+# The generator reads the facade's metadata from a built library, so the
+# host build is enough: the output is plain source, and no mobile Rust
+# target, Xcode or Android SDK is involved.
+#
+# The files are committed exactly as UniFFI emits them, including its
+# helper-comment boilerplate (which carries em-dashes of its own, ADR-0081's
+# upstream scope boundary). Post-processing would mean the drift check no
+# longer compares generator output with generator output.
+#
+# Usage: scripts/check-mobile-bindings [--write]
+#   --write   regenerate the committed trees instead of checking them.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+IOS_DIR="apps/ios/EpherMobile/Generated"
+ANDROID_DIR="apps/android/app/src/main/java"
+
+write=0
+if [ "${1:-}" = "--write" ]; then
+  write=1
+elif [ "$#" -gt 0 ]; then
+  echo "::error::unknown argument: $1 (usage: $0 [--write])"
+  exit 1
+fi
+
+if ! command -v cargo >/dev/null 2>&1; then
+  echo "::error::cargo is not on PATH"
+  exit 1
+fi
+
+cargo build -p epher-mobile --quiet
+
+# The host library name differs by platform; the generator takes either.
+library=""
+for candidate in target/debug/libepher_mobile.dylib target/debug/libepher_mobile.so; do
+  if [ -f "$candidate" ]; then
+    library="$candidate"
+    break
+  fi
+done
+if [ -z "$library" ]; then
+  echo "::error::the epher-mobile library was not built"
+  exit 1
+fi
+
+generate() {
+  # --no-format: the Kotlin generator otherwise pipes through ktlint when
+  # it happens to be installed, so the same source would produce different
+  # bytes on a developer machine and in CI. The raw output is the one we
+  # commit.
+  cargo run --quiet -p epher-mobile --features cli --bin uniffi-bindgen -- \
+    generate --no-format --library "$library" --language "$1" --out-dir "$2"
+}
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+generate swift "$tmp/ios"
+generate kotlin "$tmp/android"
+
+if [ "$write" -eq 1 ]; then
+  rm -rf "$IOS_DIR" "$ANDROID_DIR"
+  mkdir -p "$IOS_DIR" "$ANDROID_DIR"
+  cp -R "$tmp/ios/." "$IOS_DIR/"
+  cp -R "$tmp/android/." "$ANDROID_DIR/"
+  echo "wrote $IOS_DIR and $ANDROID_DIR"
+  exit 0
+fi
+
+status=0
+check_tree() {
+  local label="$1" committed="$2" generated="$3"
+  if [ ! -d "$committed" ]; then
+    echo "::error::$label bindings are missing: $committed"
+    status=1
+    return
+  fi
+  if ! diff -rq "$committed" "$generated"; then
+    echo "::error::$label bindings are stale"
+    status=1
+  fi
+}
+
+check_tree "iOS" "$IOS_DIR" "$tmp/ios"
+check_tree "Android" "$ANDROID_DIR" "$tmp/android"
+
+if [ "$status" -ne 0 ]; then
+  echo "regenerate with: scripts/check-mobile-bindings --write"
+fi
+exit "$status"
