@@ -1,7 +1,9 @@
 //! The keypad contract (ADR-0016, ADR-0100): the banks every frontend
 //! paints, in the order it paints them, with the press's meaning.
 
-use epher_ui::{keypad_banks, keypad_hint_key, Insert, KeyKind, KEYPAD_COLUMNS};
+use epher_ui::{
+    keypad_banks, keypad_hint_key, Insert, KeyKind, KEYPAD_COLUMNS, KEYPAD_VISIBLE_ROWS,
+};
 
 #[test]
 fn the_banks_are_the_ten_frontends_show_in_order() {
@@ -49,6 +51,31 @@ fn the_digits_bank_stays_frozen_at_five_rows_of_five() {
         .map(|k| u32::from(k.span))
         .sum();
     assert_eq!(cells, (KEYPAD_COLUMNS * 5) as u32);
+}
+
+#[test]
+fn every_bank_but_astronomy_fits_the_visible_grid() {
+    // ADR-0039: five columns by five visible rows, and a spanning key
+    // counts as two cells. A bank wider than that scrolls inside the same
+    // rows; the astronomy bank is the one allowed to, so every other bank
+    // must fit like 123 does.
+    let cells = KEYPAD_COLUMNS * KEYPAD_VISIBLE_ROWS;
+    for bank in keypad_banks() {
+        if bank.id == "astro" {
+            continue; // ADR-0039: the astronomy bank scrolls by design
+        }
+        let spans: usize = bank
+            .keys
+            .iter()
+            .flat_map(|r| r.iter())
+            .map(|k| usize::from(k.span))
+            .sum();
+        assert!(
+            spans <= cells,
+            "bank {} needs {spans} cells, the grid holds {cells}",
+            bank.id
+        );
+    }
 }
 
 #[test]

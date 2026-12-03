@@ -8886,44 +8886,6 @@ mod tests {
         assert_eq!(slider_span(8.0), (-10.0, 10.0));
     }
 
-    /// The digits tab is frozen (ADR-0042 amendment): it is exactly full
-    /// (24 keys, where = spans two cells of the five-row, five-column
-    /// grid), so any addition scrolls the bank. Changes need the project
-    /// owner's explicit approval; this test holds the line.
-    #[test]
-    fn the_digits_tab_is_frozen_and_full() {
-        let digits = &epher_ui::keypad_banks()[0];
-        assert_eq!(digits.id, "digits");
-        let keys: Vec<&epher_ui::KeypadKey> =
-            digits.keys.iter().flat_map(|r| r.iter()).collect();
-        assert_eq!(keys.len(), 24);
-        assert_eq!(keys[23].label, "=");
-    }
-
-    /// Every tab except astronomy must fit the fixed five-row keypad
-    /// (ADR-0039): five columns, and a spanning = (class eq) counts as
-    /// two cells. An overflowing tab scrolls; the long astronomy bank is
-    /// the one tab allowed to, everything else must fit like 123 does.
-    #[test]
-    fn every_tab_fits_the_five_row_grid() {
-        for tab in epher_ui::keypad_banks() {
-            let spans: usize = tab
-                .keys
-                .iter()
-                .flat_map(|r| r.iter())
-                .map(|k| usize::from(k.span))
-                .sum();
-            if tab.id == "astro" {
-                continue; // ADR-0039: the astronomy bank scrolls by design
-            }
-            assert!(
-                spans <= 25,
-                "tab {} needs {spans} cells, the grid holds 25",
-                tab.id
-            );
-        }
-    }
-
     #[test]
     fn large_values_get_a_tight_window() {
         // A Julian Date (or any large-magnitude constant) gets a v±2
