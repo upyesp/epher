@@ -1,0 +1,22 @@
+# The facade's generated Swift and Kotlin bindings are committed (ADR-0100):
+# the apps build from files in the tree, and a facade change that did not
+# regenerate them fails here instead of at an app build. Same shape as
+# version-lock.yml: a pull-request guard, cheap enough to run on every PR.
+name: mobile-bindings
+
+on:
+  pull_request:
+    branches: [staging, main]
+
+permissions:
+  contents: read
+
+jobs:
+  bindings:
+    name: binding drift
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: scripts/check-mobile-bindings

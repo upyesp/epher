@@ -1,0 +1,7 @@
+# The Android app's bindings, generated for that platform: `android` picks
+# the Android object cleaner and the androidx annotation the platform
+# cleaner needs, and the package is the app's own so `apps/android`
+# imports them like any other source file (ADR-0100).
+[bindings.kotlin]
+package_name = "org.epher.mobile"
+android = true
