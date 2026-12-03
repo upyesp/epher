@@ -1438,9 +1438,10 @@ pub fn answer_fits_at(text: &str, narrow: bool) -> bool {
 /// The export palette for the app's theme name (ADR-0057): an exported
 /// plot wears the same colors the pane wears.
 fn export_palette(theme: &str) -> graph::SvgPalette {
-    match theme {
-        "light" => graph::SvgPalette::Light,
-        "night" => graph::SvgPalette::Night,
+    match epher_ui::Theme::from_str(theme) {
+        Some(epher_ui::Theme::Light) => graph::SvgPalette::Light,
+        Some(epher_ui::Theme::Night) => graph::SvgPalette::Night,
+        // Dark, and System while the web has no OS-appearance signal.
         _ => graph::SvgPalette::Dark,
     }
 }

@@ -4439,15 +4439,20 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
     // clicks land on what the user saw.
     let mut areas = Areas::default();
 
-    // The theme palette (ADR-0017): dark is the terminal's natural look,
-    // light forces a light canvas, night stays in long-wavelength reds on
-    // near-black. Contrasts: night text #ffb3a8 on #0d0000 = 12.1:1,
-    // hints #d98878 = 7.6:1, selection 7.2:1; light black on white
-    // 15.9:1, result #006e3c 5.9:1, selection white on #006e6e 4.9:1.
-    // `accent` paints a focused panel's border (the ADR-0033 amendment);
-    // `popup_bg` repaints the menu popup's canvas after Clear, whose
-    // reset style let the terminal's own background through (invisible
-    // light-theme menu items).
+    // The theme palette (ADR-0017, ADR-0100): dark is the terminal's
+    // natural look; light forces a light canvas; night stays in
+    // long-wavelength reds on near-black and takes its colours from the
+    // UI model's tokens, the same ones the web stylesheet and the native
+    // apps paint. The light theme's terminal approximations (white canvas,
+    // black text, dark grey hints) and both result tones stay here: they
+    // are the terminal's own choices, not tokens. `accent` paints a
+    // focused panel's border (the ADR-0033 amendment); `popup_bg`
+    // repaints the menu popup's canvas after Clear, whose reset style let
+    // the terminal's own background through (invisible light-theme menu
+    // items).
+    let rgb = |c: epher_ui::Rgb| Color::Rgb(c.r, c.g, c.b);
+    let light = epher_ui::LIGHT;
+    let night = epher_ui::NIGHT;
     let (screen_bg, fg, result_style, hints_style, sel_bg, sel_fg, border_fg, accent, popup_bg) =
         match app.theme() {
             Theme::Light => (
@@ -4460,21 +4465,21 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
                 Color::Rgb(0, 110, 110),
                 Color::White,
                 Color::Black,
-                Color::Rgb(14, 128, 116),
+                rgb(light.accent),
                 Some(Color::White),
             ),
             Theme::Night => (
-                Some(Color::Rgb(13, 0, 0)),
-                Color::Rgb(255, 179, 168),
+                Some(rgb(night.bg)),
+                rgb(night.text),
                 Style::default()
                     .fg(Color::Rgb(255, 110, 96))
                     .add_modifier(Modifier::BOLD),
-                Style::default().fg(Color::Rgb(217, 136, 120)),
-                Color::Rgb(255, 107, 90),
-                Color::Rgb(26, 0, 0),
-                Color::Rgb(170, 64, 51),
-                Color::Rgb(255, 107, 90),
-                Some(Color::Rgb(13, 0, 0)),
+                Style::default().fg(rgb(night.muted)),
+                rgb(night.accent),
+                rgb(night.on_accent),
+                rgb(night.border),
+                rgb(night.accent),
+                Some(rgb(night.bg)),
             ),
             Theme::Dark => (
                 None,
