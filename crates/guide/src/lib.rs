@@ -9,14 +9,22 @@
 //! markdown
 //! with the renderer that fits its medium: [`render_html`] for the
 //! web/desktop overlay (every `` ```epher `` / `` ```sh `` fence becomes
-//! a clickable example button), [`render_text`] for the TUI pager. The
+//! a clickable example button), [`render_text`] for the TUI pager, and
+//! [`blocks`] for the iOS and Android apps, which draw native views
+//! from the parsed tree and reach it through the `epher-mobile` facade
+//! (ADR-0100, ADR-0104). The
 //! markdown feature set is bounded by the guide itself: ATX headings
 //! (1–4), fenced code blocks (`epher`, `sh`, `text`), flat lists, pipe
 //! tables, blockquotes, paragraphs, and the inline marks `` `code` ``,
 //! `**bold**`, `*italic*`. No images or raw HTML. Link syntax
 //! `[label](target)` may appear (the astronomy section's pointer at the
-//! language reference); both renderers degrade it to its label — they
-//! display no links — and every byte of text is escaped.
+//! language reference); every reader degrades it to its label, since
+//! they display no links (ADR-0018), and the HTML renderer escapes
+//! every byte of text.
+
+mod blocks;
+
+pub use blocks::{blocks, Block, CodeBlock, List, Span, Table};
 
 /// The locales the guide ships in, matching site/guide/*.md.
 pub const LOCALES: [&str; 8] = ["ar", "de", "en", "es", "fr", "hi", "pt", "zh-CN"];
@@ -239,6 +247,15 @@ fn is_table_separator(line: &str) -> bool {
     line.starts_with('|') && line.chars().all(|c| matches!(c, '|' | '-' | ':' | ' '))
 }
 
+/// Whether a fence's info string makes it a tappable example: the
+/// `epher` command and `sh` transcripts are examples, `text` and bare
+/// fences are output boxes (ADR-0018). The block tree and
+/// [`render_html`] share this one definition so the two readers cannot
+/// drift apart on which fences a native app may stage as an example.
+fn is_example_fence(lang: &str) -> bool {
+    matches!(lang, "epher" | "sh")
+}
+
 fn table_cells(line: &str) -> Vec<&str> {
     let trimmed = line.trim().trim_start_matches('|').trim_end_matches('|');
     trimmed.split('|').map(str::trim).collect()
@@ -294,19 +311,16 @@ pub fn render_html(md: &str, toc_label: &str) -> String {
                 i += 1;
             }
             i += 1; // closing fence
-            match lang {
-                "epher" | "sh" => {
-                    out.push_str("<div class=\"guide-example\"><button type=\"button\" class=\"guide-example-btn\" data-code=\"");
-                    out.push_str(&escape_html(&code));
-                    out.push_str("\">");
-                    out.push_str(&escape_html(&code));
-                    out.push_str("</button></div>");
-                }
-                _ => {
-                    out.push_str("<pre class=\"guide-out\"><code>");
-                    out.push_str(&escape_html(&code));
-                    out.push_str("</code></pre>");
-                }
+            if is_example_fence(lang) {
+                out.push_str("<div class=\"guide-example\"><button type=\"button\" class=\"guide-example-btn\" data-code=\"");
+                out.push_str(&escape_html(&code));
+                out.push_str("\">");
+                out.push_str(&escape_html(&code));
+                out.push_str("</button></div>");
+            } else {
+                out.push_str("<pre class=\"guide-out\"><code>");
+                out.push_str(&escape_html(&code));
+                out.push_str("</code></pre>");
             }
             continue;
         }
@@ -559,6 +573,37 @@ mod tests {
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../site/guide")
     }
 
+    /// The interface locales, taken from the i18n catalogs: a language
+    /// that gains strings must gain a guide, and the reverse.
+    fn catalog_locales() -> Vec<String> {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../i18n/locales");
+        let mut out: Vec<String> = std::fs::read_dir(&dir)
+            .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().is_some_and(|ext| ext == "ftl"))
+            .map(|path| path.file_stem().unwrap().to_string_lossy().into_owned())
+            .collect();
+        out.sort();
+        out
+    }
+
+    /// Every inline run in a block, for the "no empty run" check.
+    fn block_spans(b: &Block) -> Vec<&Span> {
+        match b {
+            Block::Heading { spans, .. } | Block::Paragraph(spans) | Block::Quote(spans) => {
+                spans.iter().collect()
+            }
+            Block::List(list) => list.items.iter().flatten().collect(),
+            Block::Table(table) => table
+                .header
+                .iter()
+                .flatten()
+                .chain(table.rows.iter().flatten().flatten())
+                .collect(),
+            Block::Code(_) => Vec::new(),
+        }
+    }
+
     #[test]
     fn file_name_maps_locales_and_falls_back_to_english() {
         assert_eq!(file_name("en"), "en.md");
@@ -655,6 +700,102 @@ mod tests {
             let text = render_text(&md);
             assert!(!text.is_empty());
             assert!(text.iter().any(|t| matches!(t, TLine::Heading(1, _))));
+        }
+    }
+
+    #[test]
+    fn every_catalog_locale_parses_every_chapter_into_blocks() {
+        let locales = catalog_locales();
+        let mut shipped: Vec<String> = LOCALES.iter().map(|l| l.to_string()).collect();
+        shipped.sort();
+        assert_eq!(
+            locales, shipped,
+            "the guide and the i18n catalogs ship different locales"
+        );
+
+        for locale in &locales {
+            let md = std::fs::read_to_string(site_guide().join(format!("{locale}.md")))
+                .unwrap_or_else(|e| panic!("guide {locale}: {e}"));
+            let parsed = blocks(&md);
+            let titles = chapters(&md);
+            let starts: Vec<usize> = parsed
+                .iter()
+                .enumerate()
+                .filter(|(_, b)| matches!(b, Block::Heading { level: 2, .. }))
+                .map(|(n, _)| n)
+                .collect();
+            assert!(!titles.is_empty(), "guide {locale}: no chapters");
+            assert_eq!(starts.len(), titles.len(), "guide {locale}: chapter count");
+            for (n, &start) in starts.iter().enumerate() {
+                let heading: String = match &parsed[start] {
+                    Block::Heading { spans, .. } => spans.iter().map(|s| s.text.as_str()).collect(),
+                    _ => unreachable!(),
+                };
+                assert_eq!(heading, titles[n], "guide {locale}: chapter {n} title");
+                let end = starts.get(n + 1).copied().unwrap_or(parsed.len());
+                assert!(end > start + 1, "guide {locale}: chapter {n} has no blocks");
+            }
+            // A native renderer lays out these runs, so an empty one
+            // would be a gap every app has to filter out.
+            for b in &parsed {
+                for s in block_spans(b) {
+                    assert!(!s.text.is_empty(), "guide {locale}: empty run in {b:?}");
+                }
+            }
+            // No fence may be swallowed by a paragraph: every fence pair
+            // in the source is one code block.
+            let fences = md.lines().filter(|l| l.starts_with("```")).count();
+            assert_eq!(fences % 2, 0, "guide {locale}: unbalanced fences");
+            let codes = parsed
+                .iter()
+                .filter(|b| matches!(b, Block::Code(_)))
+                .count();
+            assert_eq!(codes, fences / 2, "guide {locale}: fence count");
+        }
+    }
+
+    #[test]
+    fn blocks_and_render_html_agree_on_every_fence() {
+        for locale in catalog_locales() {
+            let md = std::fs::read_to_string(site_guide().join(format!("{locale}.md")))
+                .unwrap_or_else(|e| panic!("guide {locale}: {e}"));
+            let parsed = blocks(&md);
+            let html = render_html(&md, "Contents");
+            let examples = parsed
+                .iter()
+                .filter(|b| matches!(b, Block::Code(c) if c.example))
+                .count();
+            let outputs = parsed
+                .iter()
+                .filter(|b| matches!(b, Block::Code(c) if !c.example))
+                .count();
+            assert_eq!(
+                examples,
+                html.matches("guide-example-btn").count(),
+                "guide {locale}: example fences"
+            );
+            assert_eq!(
+                outputs,
+                html.matches("guide-out").count(),
+                "guide {locale}: output fences"
+            );
+            for b in &parsed {
+                let Block::Code(code) = b else { continue };
+                let source = escape_html(&code.source);
+                if code.example {
+                    assert!(
+                        html.contains(&format!("data-code=\"{source}\">")),
+                        "guide {locale}: example source missing: {source}"
+                    );
+                } else {
+                    assert!(
+                        html.contains(&format!(
+                            "<pre class=\"guide-out\"><code>{source}</code></pre>"
+                        )),
+                        "guide {locale}: output missing: {source:?}"
+                    );
+                }
+            }
         }
     }
 

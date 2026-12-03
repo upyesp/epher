@@ -1280,8 +1280,10 @@ version = "0.5.50"
 name = "epher-i18n"
 version = "0.5.50"
 dependencies = [
+ "epher-native-catalogs",
  "fluent",
  "fluent-langneg 0.14.2",
+ "fluent-syntax",
  "unic-langid",
 ]
 
@@ -1310,6 +1312,16 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.20",
  "uniffi",
+]
+
+[[package]]
+name = "epher-native-catalogs"
+version = "0.5.50"
+dependencies = [
+ "fluent-syntax",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
 ]
 
 [[package]]
