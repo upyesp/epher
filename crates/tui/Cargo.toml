@@ -11,6 +11,7 @@ path = "src/main.rs"
 
 [dependencies]
 epher-core = { path = "../core" }
+epher-ui = { path = "../ui" }
 epher-shell = { path = "../shell" }
 epher-store = { path = "../store", features = ["fs", "watch"] }
 epher-i18n = { path = "../i18n" }

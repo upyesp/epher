@@ -2,6 +2,18 @@ use epher_core::Sample;
 use epher_core::Session;
 use epher_tui::{answer_fits, render_ascii, render_ascii3d, render_ascii_data, App};
 
+/// The text a key inserts, in the spelling the keypad tests compare:
+/// `name(` for a call, the token for text, nothing for an action.
+fn insert_text(key: &epher_ui::KeypadKey) -> String {
+    match key.insert {
+        epher_ui::Insert::Call(name) => format!("{name}("),
+        epher_ui::Insert::Text(text) => text.to_string(),
+        epher_ui::Insert::Submit | epher_ui::Insert::Clear | epher_ui::Insert::Backspace => {
+            String::new()
+        }
+    }
+}
+
 fn app_session_constant(app: &App, name: &str) -> epher_core::Value {
     app.session()
         .env()
@@ -657,12 +669,12 @@ fn keypad_digits_bank_mirrors_the_web_tab() {
     app.keypad_open();
     // The digits bank is frozen at its five rows (ADR-0042 amendment):
     // changes need the project owner's explicit approval.
-    let digits = epher_tui::banks()[0].1;
+    let digits = epher_tui::banks()[0].keys;
     assert_eq!(digits.len(), 5);
     let flats: Vec<&str> = digits
         .iter()
         .flat_map(|r| r.iter())
-        .map(|(d, _)| *d)
+        .map(|k| k.label)
         .collect();
     assert_eq!(
         flats,
@@ -688,9 +700,9 @@ fn keypad_digits_bank_mirrors_the_web_tab() {
     app.clear_input();
     app.keypad_cycle(-3); // back to digits for the keys below
                           // ÷/×/− display the glyphs but insert the language's ASCII tokens.
-    assert_eq!(digits[0][4].1, "/");
-    assert_eq!(digits[1][3].1, "*");
-    assert_eq!(digits[1][4].1, "-");
+    assert_eq!(digits[0][4].insert, epher_ui::Insert::Text("/"));
+    assert_eq!(digits[1][3].insert, epher_ui::Insert::Text("*"));
+    assert_eq!(digits[1][4].insert, epher_ui::Insert::Text("-"));
     // ÷ on an empty entry continues from the answer (ADR-0042 auto-ans).
     app.keypad_set(0, 4);
     app.keypad_insert();
@@ -833,10 +845,9 @@ fn keypad_covers_every_function_that_was_missing() {
     // reachable from the keypad.
     let mut tokens = Vec::new();
     for bank in epher_tui::banks() {
-        for row in bank.1 {
-            for (disp, token) in *row {
-                let _ = disp;
-                tokens.push(token.trim_end_matches('(').trim());
+        for row in bank.keys {
+            for key in *row {
+                tokens.push(insert_text(key).trim_end_matches('(').trim().to_string());
             }
         }
     }
@@ -855,7 +866,10 @@ fn keypad_covers_every_function_that_was_missing() {
         "diam", "delta_t", "airmass", "dawes", "dist_mod", "mag2jy", "hms2deg", "solar3d", "az",
         "transit", "phase", "mjd", "deg2hms",
     ] {
-        assert!(tokens.contains(&name), "the keypad is missing {name}");
+        assert!(
+            tokens.iter().any(|t| t == name),
+            "the keypad is missing {name}"
+        );
     }
 }
 
@@ -874,14 +888,16 @@ fn keypad_function_keys_match_the_core_catalog() {
         .map(|e| e.name)
         .collect();
     for bank in epher_tui::banks() {
-        for row in bank.1 {
-            for &(display, token) in *row {
+        for row in bank.keys {
+            for key in *row {
+                let display = key.label;
+                let token = insert_text(key);
                 assert!(
-                    !functions.contains(token),
+                    !functions.contains(token.as_str()),
                     "bank {}: key {display} inserts the bare function \
                      {token}; it must insert {token}( so the entry parses \
                      as a call",
-                    bank.0
+                    bank.label
                 );
                 if let Some(name) = token.strip_suffix('(') {
                     if !name.is_empty()
@@ -891,7 +907,7 @@ fn keypad_function_keys_match_the_core_catalog() {
                             functions.contains(name),
                             "bank {}: key {display} calls {name}, which the \
                              catalog does not declare",
-                            bank.0
+                            bank.label
                         );
                     }
                 }
@@ -943,7 +959,10 @@ fn menu_navigation_and_actions() {
     app.menu_open(0);
     assert_eq!(app.menu_active(), Some((0, 0)));
     // File leads with the examples browser (ADR-0077).
-    assert_eq!(app.menu_activate(), Some(epher_tui::MenuAction::BrowseExamples));
+    assert_eq!(
+        app.menu_activate(),
+        Some(epher_tui::MenuAction::BrowseExamples)
+    );
     app.menu_open(0);
     app.menu_move(0, 1);
     assert_eq!(app.menu_activate(), Some(epher_tui::MenuAction::OpenScript));
@@ -1110,10 +1129,7 @@ fn prompt_prefill_edits_at_the_caret() {
     app.prompt_push('x');
     assert_eq!(
         app.prompt_active(),
-        Some((
-            epher_tui::PromptKind::SaveScript,
-            "xepher-script.epher"
-        ))
+        Some((epher_tui::PromptKind::SaveScript, "xepher-script.epher"))
     );
     // Right moves through the prefill; Backspace deletes before the
     // caret, Delete removes under it.
@@ -1580,14 +1596,14 @@ fn mouse_keypad_clicks_select_banks_and_cells() {
     assert_eq!(app.keypad_bank(), "var");
     assert_eq!((app.keypad_row(), app.keypad_col()), (0, 0));
     // A click on (1, 2) of the var bank inserts exactly that token.
-    let expected = epher_tui::banks()[8].1[1][2].1;
+    let expected = insert_text(&epher_tui::banks()[8].keys[1][2]);
     app.keypad_set(1, 2);
     app.keypad_insert();
     assert_eq!(app.input(), expected);
     // Clicks clamp to the clicked bank's grid: row 99 lands on the last
     // row, column 99 on that row's last cell.
     app.keypad_set(99, 99);
-    let bank = epher_tui::banks()[8].1;
+    let bank = epher_tui::banks()[8].keys;
     assert_eq!(app.keypad_row(), bank.len() - 1);
     let last_len = bank[bank.len() - 1].len();
     assert_eq!(app.keypad_col(), last_len - 1);
@@ -1891,11 +1907,12 @@ fn solar3d_errors_and_save_follow_the_graph_voice() {
 fn every_bank_token_has_a_hint_or_speaks_for_itself() {
     // Every non-digit key in every bank maps to a key-hint FTL message;
     // the digit keys 0-9 and "." are the self-evident exceptions.
-    for (_label, rows) in epher_tui::banks() {
-        for row in rows.iter() {
-            for (disp, _insert) in row.iter() {
+    for bank in epher_tui::banks() {
+        for row in bank.keys.iter() {
+            for key in row.iter() {
+                let disp = key.label;
                 let hint = epher_tui::keypad_hint_key(disp);
-                if disp.chars().all(|c| c.is_ascii_digit()) || *disp == "." {
+                if disp.chars().all(|c| c.is_ascii_digit()) || disp == "." {
                     assert!(hint.is_none(), "{disp} needs no hint");
                 } else {
                     assert!(hint.is_some(), "{disp} is missing a hint");
@@ -2125,9 +2142,17 @@ fn a_pasted_script_can_be_reworded_and_rerun_without_colliding() {
     let (store, _keep) = scratch_store();
     let en = Localizer::resolve(Some("en"), &[]);
     let mut app = App::default();
-    app.submit_line("const tax = 0.2; total = 100 * (1 + tax); total", &store, &en);
+    app.submit_line(
+        "const tax = 0.2; total = 100 * (1 + tax); total",
+        &store,
+        &en,
+    );
     assert!(app.result().contains("= 120"), "{}", app.result());
-    app.submit_line("const tax = 0.25; total = 100 * (1 + tax); total", &store, &en);
+    app.submit_line(
+        "const tax = 0.25; total = 100 * (1 + tax); total",
+        &store,
+        &en,
+    );
     assert!(app.result().contains("= 125"), "{}", app.result());
     // the script's constant did not leak into the session
     app.submit_line("tax", &store, &en);
@@ -2160,7 +2185,10 @@ fn reset_forgets_the_session_definitions() {
     let mut app = App::default();
     app.submit_line("const tax = 0.2; share tax", &store, &en);
     app.submit_line("reset", &store, &en);
-    assert_eq!(app.result(), "session reset (definitions forgotten, history kept)");
+    assert_eq!(
+        app.result(),
+        "session reset (definitions forgotten, history kept)"
+    );
     app.submit_line("tax", &store, &en);
     assert!(
         app.result().starts_with("error: unknown name"),
@@ -2216,7 +2244,11 @@ fn solar_script_shaped_submission_animates_the_outermost_orbit() {
         "one cycle is Pluto's orbit: {width} days"
     );
     // 200 ticks per 24 s cycle (the web play cadence).
-    assert!((play.step - width / 200.0).abs() < 1e-9, "step {}", play.step);
+    assert!(
+        (play.step - width / 200.0).abs() < 1e-9,
+        "step {}",
+        play.step
+    );
 
     // A tick steps t and rebuilds the scene at the new instant.
     let before = format!("{:?}", app.solar());
@@ -2246,7 +2278,11 @@ fn solar_interactive_submission_still_animates() {
         (88_000.0..94_000.0).contains(&width),
         "the outermost orbit sweeps: {width} days"
     );
-    assert!((play.step - width / 200.0).abs() < 1e-9, "step {}", play.step);
+    assert!(
+        (play.step - width / 200.0).abs() < 1e-9,
+        "step {}",
+        play.step
+    );
     let before = format!("{:?}", app.solar());
     app.tick();
     assert_ne!(before, format!("{:?}", app.solar()));

@@ -404,28 +404,28 @@ fn three_d_width_contract_follows_the_layout() {
     // (0-0.4 step 0.05, 0.2). Both render at 10 px per unit of width
     // (non-scaling stroke), so the defaults draw 1 px and 2 px.
     assert_eq!(
-        epher_core::graph_svg::three_d_width_range(true),
+        epher_ui::three_d_width_range(true),
         (0.2, 0.01)
     );
     assert_eq!(
-        epher_core::graph_svg::three_d_width_range(false),
+        epher_ui::three_d_width_range(false),
         (0.4, 0.05)
     );
     assert_eq!(
-        epher_core::graph_svg::three_d_default_width(true),
-        epher_core::graph_svg::THREE_D_DEFAULT_WIDTH_MOBILE
+        epher_ui::three_d_default_width(true),
+        epher_ui::THREE_D_DEFAULT_WIDTH_MOBILE
     );
     assert_eq!(
-        epher_core::graph_svg::three_d_default_width(false),
-        epher_core::graph_svg::THREE_D_DEFAULT_WIDTH
+        epher_ui::three_d_default_width(false),
+        epher_ui::THREE_D_DEFAULT_WIDTH
     );
     assert_eq!(
-        epher_core::graph_svg::three_d_default_width(true)
+        epher_ui::three_d_default_width(true)
             * epher_core::graph_svg::THREE_D_PX_PER_WIDTH,
         1.0
     );
     assert_eq!(
-        epher_core::graph_svg::three_d_default_width(false)
+        epher_ui::three_d_default_width(false)
             * epher_core::graph_svg::THREE_D_PX_PER_WIDTH,
         2.0
     );
