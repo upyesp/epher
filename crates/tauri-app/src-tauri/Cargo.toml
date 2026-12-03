@@ -39,7 +39,7 @@ tauri-build = { version = "2.6.3", features = [] }
 epher-core = { path = "../../../crates/core" }
 epher-cli = { path = "../../../crates/cli" }
 epher-tui = { path = "../../../crates/tui" }
-epher-store = { path = "../../../crates/store", features = ["fs"] }
+epher-store = { path = "../../../crates/store", features = ["fs", "watch"] }
 # Store watcher (ADR-0010 amendment): file-watch signals for the
 # publish/subscribe sync between open frontends.
 notify = "6"

@@ -15,7 +15,7 @@ fn temp_store() -> DocStore<FsStore> {
         std::time::Instant::now()
     ));
     std::fs::create_dir_all(&dir).unwrap();
-    DocStore::new(FsStore::new(dir))
+    DocStore::new(FsStore::open(dir))
 }
 
 #[test]
