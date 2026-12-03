@@ -3,6 +3,13 @@
 
 use epher_ui::{contrast_ratio, Rgb, SystemAppearance, Theme};
 
+/// The hex literal a palette entry was lifted from. The model itself is
+/// data plus contrast (ADR-0100); spelling a colour like CSS belongs to
+/// the test that compares the palettes with the stylesheet's values.
+fn hex(rgb: Rgb) -> String {
+    format!("#{:02x}{:02x}{:02x}", rgb.r, rgb.g, rgb.b)
+}
+
 #[test]
 fn the_four_themes_round_trip_through_their_names() {
     let names: Vec<&str> = Theme::ALL.iter().map(|t| t.as_str()).collect();
@@ -37,40 +44,40 @@ fn the_palettes_are_the_values_the_web_stylesheet_carries() {
     // custom properties (ADR-0017); these literals are the contract the
     // stylesheet is checked against.
     let dark = Theme::Dark.palette(SystemAppearance::Light);
-    assert_eq!(dark.bg.hex(), "#141416");
-    assert_eq!(dark.panel.hex(), "#1d1f22");
-    assert_eq!(dark.border.hex(), "#6a6b70");
-    assert_eq!(dark.text.hex(), "#f5f6f7");
-    assert_eq!(dark.muted.hex(), "#9a9ba2");
-    assert_eq!(dark.accent.hex(), "#2dd4bf");
-    assert_eq!(dark.danger.hex(), "#ff7b72");
-    assert_eq!(dark.on_accent.hex(), "#0b1512");
+    assert_eq!(hex(dark.bg), "#141416");
+    assert_eq!(hex(dark.panel), "#1d1f22");
+    assert_eq!(hex(dark.border), "#6a6b70");
+    assert_eq!(hex(dark.text), "#f5f6f7");
+    assert_eq!(hex(dark.muted), "#9a9ba2");
+    assert_eq!(hex(dark.accent), "#2dd4bf");
+    assert_eq!(hex(dark.danger), "#ff7b72");
+    assert_eq!(hex(dark.on_accent), "#0b1512");
     assert_eq!(
-        dark.curves.map(|c| c.hex()),
+        dark.curves.map(hex),
         ["#4da3ff".to_string(), "#ffb340".into(), "#c39dff".into()]
     );
 
     let light = Theme::Light.palette(SystemAppearance::Dark);
-    assert_eq!(light.bg.hex(), "#f7f8f8");
-    assert_eq!(light.panel.hex(), "#ffffff");
-    assert_eq!(light.border.hex(), "#80858a");
-    assert_eq!(light.text.hex(), "#1b1d1f");
-    assert_eq!(light.muted.hex(), "#565d63");
-    assert_eq!(light.accent.hex(), "#0e8074");
-    assert_eq!(light.danger.hex(), "#a3231a");
-    assert_eq!(light.on_accent.hex(), "#ffffff");
+    assert_eq!(hex(light.bg), "#f7f8f8");
+    assert_eq!(hex(light.panel), "#ffffff");
+    assert_eq!(hex(light.border), "#80858a");
+    assert_eq!(hex(light.text), "#1b1d1f");
+    assert_eq!(hex(light.muted), "#565d63");
+    assert_eq!(hex(light.accent), "#0e8074");
+    assert_eq!(hex(light.danger), "#a3231a");
+    assert_eq!(hex(light.on_accent), "#ffffff");
 
     let night = Theme::Night.palette(SystemAppearance::Light);
-    assert_eq!(night.bg.hex(), "#0d0000");
-    assert_eq!(night.panel.hex(), "#170404");
-    assert_eq!(night.border.hex(), "#aa4033");
-    assert_eq!(night.text.hex(), "#ffb3a8");
-    assert_eq!(night.muted.hex(), "#d98878");
-    assert_eq!(night.accent.hex(), "#ff6b5a");
-    assert_eq!(night.on_accent.hex(), "#1a0000");
+    assert_eq!(hex(night.bg), "#0d0000");
+    assert_eq!(hex(night.panel), "#170404");
+    assert_eq!(hex(night.border), "#aa4033");
+    assert_eq!(hex(night.text), "#ffb3a8");
+    assert_eq!(hex(night.muted), "#d98878");
+    assert_eq!(hex(night.accent), "#ff6b5a");
+    assert_eq!(hex(night.on_accent), "#1a0000");
     // Night stays warm: no blue channel above the red one in its curves.
     for curve in night.curves {
-        assert!(curve.r >= curve.b, "{} leaks blue", curve.hex());
+        assert!(curve.r >= curve.b, "{} leaks blue", hex(curve));
     }
 }
 

@@ -5,6 +5,11 @@ use crate::migrate;
 use crate::schema::ReadOnly;
 use crate::{Storage, StoreError, StoreResult};
 
+/// The extension every document file carries. `migrate` builds the schema
+/// marker's path with it too, so the key `version` and the root file
+/// `version.json` (ADR-0102) are one name, not two spellings.
+pub(crate) const DOCUMENT_EXTENSION: &str = "json";
+
 /// Filesystem-backed [`Storage`] for native frontends (CLI/TUI/desktop/mobile),
 /// one human-readable JSON file per key under `dir` (ADR-0002). Writes are
 /// atomic (temp file + rename), so concurrent writers don't tear documents.
@@ -66,28 +71,11 @@ impl FsStore {
         self.read_only.is_some()
     }
 
-    /// Why the Store is read-only, for a frontend that wants to say more
-    /// than the one warning text.
+    /// Why the Store is read-only, as the typed reason (ADR-0102). The
+    /// frontends compose the one warning they show from it through their
+    /// Localizer (ADR-0008); this crate holds no user-facing prose.
     pub fn read_only(&self) -> Option<ReadOnly> {
         self.read_only
-    }
-
-    /// The one warning a frontend prints when the Store opened read-only
-    /// (ADR-0102): the caller prints it once at startup, not per refused
-    /// save.
-    pub fn read_only_warning(&self) -> Option<String> {
-        self.read_only.map(|reason| match reason {
-            ReadOnly::Newer { store, supported } => format!(
-                "the saved data is schema {store}, newer than this build of epher \
-                 (schema {supported}), so it opened read-only and nothing will be \
-                 saved; install a newer epher to save changes"
-            ),
-            ReadOnly::Unknown => "the saved data's schema could not be established \
-                 (version.json is unreadable, or a migration failed), so it opened \
-                 read-only and nothing will be saved; repair the store or install a \
-                 newer epher to save again"
-                .to_string(),
-        })
     }
 
     /// The read-only gate in front of every write (ADR-0102).
@@ -119,7 +107,7 @@ impl FsStore {
             }
             path.push(sanitized);
         }
-        Ok(path.with_extension("json"))
+        Ok(path.with_extension(DOCUMENT_EXTENSION))
     }
 }
 

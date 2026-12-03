@@ -1,15 +1,25 @@
 //! The schema door and the forward-only migration runner (ADR-0102),
 //! called by [`crate::FsStore::open`] before any write can happen.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::schema::{ReadOnly, SCHEMA_VERSION};
 use crate::{Storage, StoreError, StoreResult};
 
-/// The marker file at the Store root; the key maps to it through
-/// [`crate::FsStore`], whose atomic write the marker reuses.
-pub(crate) const MARKER_FILE: &str = "version.json";
+/// The Store key the marker lives under. There is one name, not a key and
+/// a file name beside it: through [`marker_path`] the key is the root file
+/// `version.json` that ADR-0102 names, and the write reuses
+/// [`crate::FsStore`]'s atomic write for the same key.
 pub(crate) const MARKER_KEY: &str = "version";
+
+/// The marker's path at the Store root: the Store's key-to-file rule, with
+/// the one document extension, turns [`MARKER_KEY`] into `version.json`.
+/// The read and the write both go through here, so they cannot name
+/// different files.
+pub(crate) fn marker_path(dir: &Path) -> PathBuf {
+    dir.join(MARKER_KEY)
+        .with_extension(crate::fs::DOCUMENT_EXTENSION)
+}
 
 /// What the marker at a Store root says.
 pub(crate) enum Marker {
@@ -21,7 +31,7 @@ pub(crate) enum Marker {
 }
 
 pub(crate) fn read_marker(dir: &Path) -> Marker {
-    match std::fs::read(dir.join(MARKER_FILE)) {
+    match std::fs::read(marker_path(dir)) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Marker::Absent,
         Err(_) => Marker::Unreadable,
         Ok(bytes) => match serde_json::from_slice::<u32>(&bytes) {
@@ -143,7 +153,7 @@ mod tests {
     static EQUAL_RUNS: AtomicUsize = AtomicUsize::new(0);
 
     fn marker_exists(dir: &Path) -> bool {
-        dir.join(MARKER_FILE).exists()
+        marker_path(dir).exists()
     }
 
     /// A step's work, written once: writing the same bytes again on the
@@ -211,7 +221,7 @@ mod tests {
             "re-running an idempotent step leaves the same bytes"
         );
         assert_eq!(
-            std::fs::read(dir.path().join(MARKER_FILE)).unwrap(),
+            std::fs::read(marker_path(dir.path())).unwrap(),
             b"2",
             "the marker is written once, with the target schema"
         );
@@ -227,6 +237,26 @@ mod tests {
         assert!(!marker_exists(dir.path()));
     }
 
+    // ADR-0102 names one file, `version.json`, at the Store root. The
+    // write goes through the Store key (`version`, which appends the
+    // document extension) and the door reads the same path back, so the
+    // key and the file cannot drift apart.
+    #[test]
+    fn the_marker_key_and_the_marker_file_are_one_name() {
+        let dir = tempfile::tempdir().unwrap();
+        write_marker(dir.path(), 3).unwrap();
+        assert_eq!(
+            marker_path(dir.path()),
+            dir.path().join("version.json"),
+            "the key's file is the file ADR-0102 names"
+        );
+        assert!(dir.path().join("version.json").is_file());
+        match read_marker(dir.path()) {
+            Marker::At(3) => {}
+            _ => panic!("the door did not read the marker it wrote"),
+        }
+    }
+
     // An equal schema runs no step and rewrites nothing, so opening a
     // Store twice is not a rewrite of the user's data.
     #[test]
@@ -240,6 +270,6 @@ mod tests {
         }];
         migrate_with(dir.path(), 2, 2, &steps).unwrap();
         assert_eq!(EQUAL_RUNS.load(Ordering::SeqCst), 0, "no step ran");
-        assert_eq!(std::fs::read(dir.path().join(MARKER_FILE)).unwrap(), b"2");
+        assert_eq!(std::fs::read(marker_path(dir.path())).unwrap(), b"2");
     }
 }

@@ -32,8 +32,9 @@
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use epher_store::persist;
-use epher_store::{DocStore, FsStore, MemoryStore, Storage, StoreResult};
+use epher_store::{DocStore, FsStore, MemoryStore, ReadOnly, Storage, StoreResult};
 
+use crate::localizer::Localizer;
 use crate::session::{bindings_to_rows, rows_to_bindings, Binding, DisplayPreferences, HistoryRow};
 use crate::MobileError;
 
@@ -45,9 +46,10 @@ pub struct Store {
     documents: Mutex<DocStore<AnyStore>>,
     /// The schema the Store carries, as established at open.
     schema: Option<u32>,
-    /// The one warning to show when the Store opened read-only, absent
-    /// otherwise.
-    read_only_warning: Option<String>,
+    /// Why the Store opened read-only, absent when it is writable. The
+    /// reason is typed (ADR-0102); `read_only_warning` composes the one
+    /// sentence the app shows, through the caller's Localizer.
+    read_only: Option<ReadOnly>,
 }
 
 /// The backend chosen at open, hidden behind one `Storage` impl so
@@ -83,8 +85,8 @@ impl Store {
     pub fn open_root(root: String) -> Arc<Self> {
         let files = FsStore::open(root);
         let schema = files.schema_version();
-        let read_only_warning = files.read_only_warning();
-        Self::with_storage(AnyStore(Box::new(files)), schema, read_only_warning)
+        let read_only = files.read_only();
+        Self::with_storage(AnyStore(Box::new(files)), schema, read_only)
     }
 
     /// A Store held in memory for this process only. The test backend and
@@ -107,10 +109,13 @@ impl Store {
     }
 
     /// The one warning to show when the Store opened read-only, for the
-    /// app to display once at launch (ADR-0102). Absent on a writable
+    /// app to display once at launch (ADR-0102). The sentence is composed
+    /// here from the catalogs (ADR-0008, ADR-0101 class 2), so the app
+    /// receives a finished string in its language; absent on a writable
     /// Store.
-    pub fn read_only_warning(&self) -> Option<String> {
-        self.read_only_warning.clone()
+    pub fn read_only_warning(&self, localizer: Arc<Localizer>) -> Option<String> {
+        self.read_only
+            .map(|reason| epher_shell::read_only_warning(reason, &localizer.build()))
     }
 
     /// The stored history, oldest first.
@@ -205,15 +210,11 @@ impl Store {
 }
 
 impl Store {
-    fn with_storage(
-        storage: AnyStore,
-        schema: Option<u32>,
-        read_only_warning: Option<String>,
-    ) -> Arc<Self> {
+    fn with_storage(storage: AnyStore, schema: Option<u32>, read_only: Option<ReadOnly>) -> Arc<Self> {
         Arc::new(Self {
             documents: Mutex::new(DocStore::new(storage)),
             schema,
-            read_only_warning,
+            read_only,
         })
     }
 

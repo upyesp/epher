@@ -146,7 +146,8 @@ fn a_store_rooted_at_a_directory_persists_across_reopening() {
     let root = dir.path().join("store");
     let store = Store::open_root(root.display().to_string());
     assert_eq!(store.schema_version(), Some(1));
-    assert_eq!(store.read_only_warning(), None);
+    let localizer = Localizer::resolve(Some("en".to_string()), Vec::new());
+    assert_eq!(store.read_only_warning(localizer), None);
     store
         .save_history(vec![HistoryRow {
             expr: "2 + 2".to_string(),
@@ -169,8 +170,19 @@ fn a_newer_store_opens_read_only_with_one_warning() {
     std::fs::write(dir.path().join("version.json"), b"99").expect("the marker writes");
     let store = Store::open_root(dir.path().display().to_string());
     assert_eq!(store.schema_version(), Some(99));
-    let warning = store.read_only_warning().expect("a read-only warning");
+    // The app receives a finished sentence, composed through its
+    // Localizer (ADR-0101 class 2), not an English string from the store.
+    let localizer = Localizer::resolve(Some("en".to_string()), Vec::new());
+    let warning = store
+        .read_only_warning(localizer.clone())
+        .expect("a read-only warning");
     assert!(warning.contains("read-only"), "{warning}");
+    assert!(warning.contains("99"), "{warning}");
+    let french = Localizer::resolve(Some("fr".to_string()), Vec::new());
+    let translated = store
+        .read_only_warning(french)
+        .expect("a read-only warning");
+    assert_ne!(translated, warning, "the warning follows the locale");
     match store.save_history(Vec::<HistoryRow>::new()) {
         Err(MobileError::Store { message }) => assert!(message.contains("read-only"), "{message}"),
         other => panic!("a write to a newer store must be refused, got {other:?}"),

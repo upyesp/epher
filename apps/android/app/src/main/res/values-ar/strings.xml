@@ -357,6 +357,8 @@
   <string name="poi_root">جذر</string>
   <string name="prompt">epher&gt;</string>
   <string name="quit_tab_hint">المتصفحات تغلق فقط علامات التبويب التي فتحتها هي: أغلق علامة التبويب أو النافذة بنفسك</string>
+  <string name="read_only_newer">البيانات المحفوظة من المخطط %1$s، أحدث من إصدار epher هذا (المخطط %2$s)، لذا فُتحت للقراءة فقط ولن يُحفظ أي شيء؛ ثبّت إصدار epher أحدث لحفظ التغييرات</string>
+  <string name="read_only_unknown">تعذّر تحديد مخطط البيانات المحفوظة، لذا فُتحت للقراءة فقط ولن يُحفظ أي شيء؛ أصلح المخزن أو ثبّت إصدار epher أحدث للحفظ مجددًا</string>
   <string name="reset_ok">تمت إعادة تعيين الجلسة (نُسيت التعريفات واحُفظ السجل)</string>
   <string name="result_pane">النتيجة</string>
   <string name="results_auto">تلقائي</string>

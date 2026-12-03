@@ -357,6 +357,8 @@
   <string name="poi_root">racine</string>
   <string name="prompt">epher&gt;</string>
   <string name="quit_tab_hint">Les navigateurs ne ferment que les onglets qu\'ils ont ouverts : fermez vous-même cet onglet ou cette fenêtre</string>
+  <string name="read_only_newer">les données enregistrées sont au schéma %1$s, plus récent que cet epher (schéma %2$s), elles s\'ouvrent donc en lecture seule et rien ne sera enregistré ; installez un epher plus récent pour enregistrer des modifications</string>
+  <string name="read_only_unknown">le schéma des données enregistrées n\'a pas pu être établi, elles s\'ouvrent donc en lecture seule et rien ne sera enregistré ; réparez le stockage ou installez un epher plus récent pour enregistrer à nouveau</string>
   <string name="reset_ok">session réinitialisée (définitions oubliées, historique conservé)</string>
   <string name="result_pane">Résultat</string>
   <string name="results_auto">Automatique</string>

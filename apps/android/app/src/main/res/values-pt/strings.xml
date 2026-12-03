@@ -357,6 +357,8 @@
   <string name="poi_root">raiz</string>
   <string name="prompt">epher&gt;</string>
   <string name="quit_tab_hint">Os navegadores só fecham abas que eles próprios abriram: feche você mesmo esta aba ou janela</string>
+  <string name="read_only_newer">os dados guardados são do esquema %1$s, mais recente do que este epher (esquema %2$s), por isso abriu em só leitura e nada será guardado; instala um epher mais recente para guardar alterações</string>
+  <string name="read_only_unknown">não foi possível estabelecer o esquema dos dados guardados, por isso abriu em só leitura e nada será guardado; repara o armazenamento ou instala um epher mais recente para voltar a guardar</string>
   <string name="reset_ok">sessão reiniciada (definições esquecidas, histórico mantido)</string>
   <string name="result_pane">Resultado</string>
   <string name="results_auto">Automática</string>

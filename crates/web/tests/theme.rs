@@ -5,6 +5,12 @@
 
 const CSS: &str = include_str!("../index.html");
 
+/// The colour as the stylesheet spells it, `#rrggbb`. This is CSS, so it
+/// lives with the test that reads CSS; the model is data and contrast only.
+fn hex(rgb: epher_ui::Rgb) -> String {
+    format!("#{:02x}{:02x}{:02x}", rgb.r, rgb.g, rgb.b)
+}
+
 /// The body of one CSS rule, from its selector's `{` to its `}`.
 fn block(selector: &str) -> &'static str {
     let start = CSS
@@ -47,7 +53,7 @@ fn the_stylesheet_carries_the_models_palette() {
         ] {
             assert_eq!(
                 token(rule, name),
-                value.hex(),
+                hex(value),
                 "{selector} carries a stale {name}"
             );
         }
@@ -66,7 +72,7 @@ fn the_stylesheet_curve_palette_is_the_models() {
             let rule = block(&format!("{selector} "));
             assert_eq!(
                 token(rule, "--curve"),
-                curve.hex(),
+                hex(*curve),
                 "{selector} carries a stale curve colour"
             );
         }

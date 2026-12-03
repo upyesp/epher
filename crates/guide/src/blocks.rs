@@ -2,7 +2,7 @@
 //!
 //! The iOS and Android apps (ADR-0098) have no WebView, so they cannot
 //! show what [`render_html`](crate::render_html) generates; they render
-//! native views from this tree instead. it is a second reader of the
+//! native views from this tree instead. It is a second reader of the
 //! same source, independent of the two existing renderers: ADR-0104
 //! keeps `render_html` and `render_text` as they are, so this parser
 //! mirrors their rules rather than sharing their code. Where the two

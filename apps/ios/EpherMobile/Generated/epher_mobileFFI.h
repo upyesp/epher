@@ -427,7 +427,7 @@ RustBuffer uniffi_epher_mobile_fn_method_store_language(uint64_t ptr, RustCallSt
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_METHOD_STORE_READ_ONLY_WARNING
 #define UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_METHOD_STORE_READ_ONLY_WARNING
-RustBuffer uniffi_epher_mobile_fn_method_store_read_only_warning(uint64_t ptr, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_epher_mobile_fn_method_store_read_only_warning(uint64_t ptr, uint64_t localizer, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_EPHER_MOBILE_FN_METHOD_STORE_REPLAY_LINES

@@ -3116,8 +3116,17 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
     // The schema door (ADR-0102): the TUI opens the shared Store through
     // the same migration seam as the CLI and the desktop shell.
     let store = DocStore::new(FsStore::open(&store_dir));
-    if let Some(warning) = store.storage().read_only_warning() {
-        eprintln!("warning: {warning}");
+    // The Localizer comes before the Store's warning: the Store reports
+    // the typed reason only (ADR-0102), and the sentence is composed from
+    // the catalogs in the user's language (ADR-0008).
+    let preference = load_language(&store).unwrap_or(None);
+    let detected: Vec<String> = sys_locale::get_locales().collect();
+    let mut localizer = Localizer::resolve(preference.as_deref(), &detected);
+    if let Some(reason) = store.storage().read_only() {
+        eprintln!(
+            "warning: {}",
+            plain(epher_shell::read_only_warning(reason, &localizer))
+        );
     }
     // Publish/subscribe (ADR-0010 amendment): the TUI writes its state
     // immediately at every submit, and this watcher delivers a signal
@@ -3131,9 +3140,6 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
             Session::new()
         }
     };
-    let preference = load_language(&store).unwrap_or(None);
-    let detected: Vec<String> = sys_locale::get_locales().collect();
-    let mut localizer = Localizer::resolve(preference.as_deref(), &detected);
     let mut app = App::with_session(session);
     // The stored theme (ADR-0017) wins over the default dark palette;
     // the stored points-of-interest choice (ADR-0019) over "shown".

@@ -384,14 +384,8 @@ mod schema_tests {
         );
         assert_eq!(store.list_functions().unwrap().len(), 1);
 
-        // the one warning names the newer store and says it is read-only
-        let warning = store
-            .storage()
-            .read_only_warning()
-            .expect("a read-only Store has one warning");
-        assert!(warning.contains("schema 2"), "{warning}");
-        assert!(warning.contains("read-only"), "{warning}");
-
+        // The reason is typed and carries both numbers; the warning a
+        // user reads is composed by the frontend, not here (ADR-0008).
         // writes are refused with the distinct error, and nothing lands
         let err = store
             .put_function(&FunctionDoc {
@@ -463,11 +457,35 @@ mod schema_tests {
             store.storage().read_only(),
             Some(epher_store::ReadOnly::Unknown)
         );
-        let warning = store.storage().read_only_warning().unwrap();
-        assert!(warning.contains("read-only"), "{warning}");
         assert!(store
             .set_setting("theme", serde_json::json!("dark"))
             .is_err());
         assert!(!dir.path().join("setting/theme.json").exists());
+    }
+
+    // ADR-0102 with ADR-0008: a Store that opens read-only reports why as the
+    // typed reason, both schema numbers included, and composes no sentence.
+    // Formatting that sentence belongs to the frontend's Localizer, so this
+    // crate exposes no warning string to assert on: the absence is the
+    // contract, and the typed reason is what every frontend formats.
+    #[test]
+    fn a_read_only_store_yields_the_typed_reason_and_no_prose() {
+        use epher_store::{ReadOnly, SCHEMA_VERSION};
+
+        let newer = tempfile::tempdir().unwrap();
+        std::fs::write(newer.path().join("version.json"), "7").unwrap();
+        let store = FsStore::open(newer.path());
+        assert_eq!(
+            store.read_only(),
+            Some(ReadOnly::Newer {
+                store: 7,
+                supported: SCHEMA_VERSION,
+            })
+        );
+
+        let unreadable = tempfile::tempdir().unwrap();
+        std::fs::write(unreadable.path().join("version.json"), "not a number").unwrap();
+        let store = FsStore::open(unreadable.path());
+        assert_eq!(store.read_only(), Some(ReadOnly::Unknown));
     }
 }

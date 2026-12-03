@@ -40,6 +40,11 @@ epher-core = { path = "../../../crates/core" }
 epher-cli = { path = "../../../crates/cli" }
 epher-tui = { path = "../../../crates/tui" }
 epher-store = { path = "../../../crates/store", features = ["fs", "watch"] }
+# The startup read-only warning is composed from the catalogs (ADR-0008)
+# in the user's language, the same way the CLI and TUI compose it.
+epher-i18n = { path = "../../../crates/i18n" }
+epher-shell = { path = "../../../crates/shell" }
+sys-locale = "0.3"
 # Store watcher (ADR-0010 amendment): file-watch signals for the
 # publish/subscribe sync between open frontends.
 notify = "6"

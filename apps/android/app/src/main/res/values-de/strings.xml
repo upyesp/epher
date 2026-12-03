@@ -357,6 +357,8 @@
   <string name="poi_root">Nullstelle</string>
   <string name="prompt">epher&gt;</string>
   <string name="quit_tab_hint">Browser schließen nur Tabs, die sie selbst geöffnet haben: schließe diesen Tab oder dieses Fenster selbst</string>
+  <string name="read_only_newer">die gespeicherten Daten haben Schema %1$s, neuer als dieses epher (Schema %2$s), deshalb wurde nur lesend geöffnet und nichts wird gespeichert; installiere ein neueres epher, um Änderungen zu speichern</string>
+  <string name="read_only_unknown">das Schema der gespeicherten Daten ließ sich nicht feststellen, deshalb wurde nur lesend geöffnet und nichts wird gespeichert; repariere den Speicher oder installiere ein neueres epher, um wieder zu speichern</string>
   <string name="reset_ok">Sitzung zurückgesetzt (Definitionen vergessen, Verlauf behalten)</string>
   <string name="result_pane">Ergebnis</string>
   <string name="results_auto">Automatisch</string>
