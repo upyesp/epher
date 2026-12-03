@@ -1,0 +1,32 @@
+[package]
+name = "epher-mobile"
+version = "0.5.50"
+edition = "2021"
+license = "MIT"
+description = "The one UniFFI facade the iOS and Android apps call: core, shell, store, guide and i18n behind generated Swift and Kotlin (ADR-0100). Native only."
+
+[lib]
+# The scaffolding has to land in a library the apps link (cdylib for the
+# Android .so, staticlib for the iOS archive); rlib keeps the crate usable
+# from its own host tests.
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[features]
+# Binding generation runs on the host and never in an app build, so the
+# generator's dependencies stay behind this feature.
+cli = ["uniffi/cli"]
+
+[dependencies]
+epher-core = { path = "../core" }
+epher-shell = { path = "../shell" }
+epher-store = { path = "../store" }
+epher-guide = { path = "../guide" }
+epher-i18n = { path = "../i18n" }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+uniffi = "0.33"
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+required-features = ["cli"]

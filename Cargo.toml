@@ -11,6 +11,7 @@ members = [
     "crates/tui",
     "crates/lsp",
     "crates/web",
+    "crates/mobile",
     "crates/tauri-app/src-tauri",
 ]
 # `clients/` stands outside the workspace on purpose: its crates are

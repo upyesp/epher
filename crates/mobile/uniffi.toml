@@ -1,0 +1,5 @@
+# The Kotlin bindings belong to the app's package, not a generator-private
+# one: `apps/android` imports them like any other source file under
+# org.epher. The Swift side takes the default namespace (`epher_mobile`).
+[bindings.kotlin]
+package_name = "org.epher.mobile"
