@@ -9,3 +9,7 @@ description = "Shared UI localization, Fluent catalogs embedded at build time, d
 fluent = "0.17"
 fluent-langneg = "0.14"
 unic-langid = "0.9"
+
+[dev-dependencies]
+fluent-syntax = "0.12"
+epher-native-catalogs = { path = "../native-catalogs" }
