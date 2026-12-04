@@ -2023,6 +2023,23 @@ fn announce_answer_in_shell() {
     let Some(answer) = target else {
         return;
     };
+    // The macOS desktop shell speaks through the OS screen-reader
+    // channel (issue #345): focus changes inside the webview never
+    // surface as AX events through wry, so the focus fallback below
+    // cannot announce there. Only shells that expose the announce
+    // command take this path; anything older keeps the focus fallback.
+    // The shell's live region is switched off for the same reason, so
+    // this is the one voice, not a second one.
+    if Bridge::detect() == Bridge::Tauri {
+        let text = answer
+            .text_content()
+            .map(|t| t.trim().to_string())
+            .unwrap_or_default();
+        if !text.is_empty() {
+            Bridge::announce_shell(&text);
+            return;
+        }
+    }
     // A span is only focusable with an explicit tab index; -1 keeps it out
     // of the Tab order.
     let _ = answer.set_attribute("tabindex", "-1");
@@ -8651,8 +8668,17 @@ fn epher_app() -> Html {
                                 .split(ANSWER_SEP)
                                 .filter(|p| !p.is_empty())
                                 .count();
+                            // The macOS desktop shell announces through the OS
+                            // screen-reader channel (issue #345): the live region goes
+                            // silent there so the answer is spoken once, not twice.
+                            // Browsers keep the live region (Safari announces it; the
+                            // PWA audit pins it). Only a shell that exposes the
+                            // announce command qualifies: an older shell keeps the
+                            // live region and the focus fallback.
+                            let shell_announces =
+                                live_region_is_silent() && Bridge::detect() == Bridge::Tauri;
                             html! {
-                                <section class="pane-result" role="status" aria-live="polite" aria-atomic="true">
+                                <section class="pane-result" role="status" aria-live={if shell_announces { "off" } else { "polite" }} aria-atomic="true">
                                     <button
                                         type="button"
                                         class="icon-btn copy-answer"

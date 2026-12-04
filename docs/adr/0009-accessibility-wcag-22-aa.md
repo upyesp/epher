@@ -99,3 +99,41 @@ per script:
   exits 0. A public-repo caution recorded with the decision: the
   runner machine executes only this dispatch-only workflow, so fork
   pull requests never reach it.
+
+## Amendment (2026-12-04): the desktop shell announces through the OS screen-reader channel (issue #345)
+
+The 2026-11-03 amendment made the macOS desktop shell carry the
+answer's announcement on focus, believing the shell's webview cannot
+announce live regions. The first dispatched vo-audit runs showed both
+halves of that mechanism are unreliable in practice: the webview's
+live-region announcements come up only sometimes (two dispatched runs
+silent, one speaking, same build and machine), and a programmatic
+focus change inside the webview never surfaces as an accessibility
+event through wry at all, so the focus fallback never announced
+anything.
+
+Decided:
+
+- The shell (crates/tauri-app) gains an `announce` command that posts
+  NSAccessibilityPostNotificationWithUserInfo with
+  AXAnnouncementRequested on macOS and is a no-op elsewhere. The page
+  calls it on the macOS shell when the answer lands; that native
+  channel is deterministic where the webview's is not.
+- In that same shell the answer region's live semantics are switched
+  off (`aria-live="off"`), so the user hears the answer once, not
+  twice. Browsers keep the live region: Safari announces it and the
+  browser audits pin the mechanism; Chromium's macOS live-region gap
+  stays an info in the PWA's screen-reader walkthrough.
+- The shell also forces the web accessibility tree up at webview
+  creation (the AXManualAccessibility key on WKWebView): the tree
+  otherwise depends on the system marking the app
+  accessibility-enhanced while it launches, a race an unattended
+  launch can lose, and losing it silences every webview notification,
+  not just live regions.
+- Divergence note, as required by the 2026-11-03 amendment: the native
+  announcement is macOS-only by nature; the Windows and Linux shells
+  run Chromium, whose live regions reach their screen readers, so they
+  need no replacement.
+
+Enforcement stays with vo-audit's desktop leg: on a dispatched run,
+the evaluated answer must be spoken after Enter.
