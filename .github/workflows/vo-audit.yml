@@ -1,0 +1,79 @@
+# The real-VoiceOver accessibility legs (ADR-0009), issue #323.
+#
+# Runs scripts/a11y/run-a11y.sh - the same unattended entry point a
+# human uses - on the Mac Mini's self-hosted runner. It has to be this
+# machine: the VoiceOver legs drive a logged-in GUI session (Terminal
+# hosts the run so TCC judges its Apple-signed responsible process;
+# see docs/accessibility.md, "Automated runs"), and GitHub-hosted
+# macOS runners have no such session. The suite takes the Mini's
+# screen over for its whole run - Terminal opens, VoiceOver speaks,
+# the mouse moves - so it fires ONLY on a manual dispatch, never on
+# push or schedule; the person triggering it must be expecting the
+# takeover.
+#
+# run-a11y.sh --detach starts the run and returns; this job then waits
+# on the run's state file and lets scripts/a11y/verdict.sh decide pass
+# or fail from the run log (automation-run.sh always exits 0; the
+# per-leg exit= lines are the verdict). The first run on a fresh
+# checkout builds the Tauri debug bundle, so the job's ceiling is
+# generous.
+name: vo-audit (Mac Mini, real VoiceOver)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Ref to audit (empty = the dispatched default branch)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vo-audit
+  cancel-in-progress: false
+
+jobs:
+  vo:
+    name: Real-VoiceOver suite (web, desktop, terminals)
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - name: Start the suite (Terminal hosts the run; detach at once)
+        run: bash scripts/a11y/run-a11y.sh --wait-unlock 30 --detach
+
+      - name: Wait for the run to finish
+        run: |
+          # The state file flips from "running" when the Terminal-hosted
+          # run lands its verdict; up to 170 min, then this job fails
+          # under its own timeout and the run keeps going in Terminal.
+          for i in $(seq 1 170); do
+            state=$(cat /tmp/epher-a11y-trigger.state 2>/dev/null || echo missing)
+            case "$state" in running) sleep 60 ;; *) break ;; esac
+          done
+          echo "final state: $(cat /tmp/epher-a11y-trigger.state 2>/dev/null || echo missing)"
+
+      - name: Verdict
+        run: bash scripts/a11y/verdict.sh
+
+      - name: Record the verdict in the step summary
+        if: always()
+        run: |
+          {
+            echo "## Real-VoiceOver suite"
+            echo
+            tail -20 /tmp/epher-a11y-latest.log 2>/dev/null || echo "(no log - the suite never started)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the run log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: epher-a11y-log
+          path: /tmp/epher-a11y-latest.log
+          if-no-files-found: warn
