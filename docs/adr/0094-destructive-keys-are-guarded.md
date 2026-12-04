@@ -62,3 +62,23 @@ dialogs.**
   changes, no new surfaces, localized through the existing catalogs.
 - The trash click and Ctrl+L share the guard, so the icon and the
   chord cannot drift apart.
+
+## Amendment (2026-12-04): the web app's destructive gestures join the guard (issue #316)
+
+The context above said the desktop app and the PWA had no equivalent
+of the TUI's destructive keys; the web app had grown its own by then:
+the trash beside the history list, the typed `clear history`, and the
+typed `reset`, all single-activation, and `reset` did not even reset:
+the shell answered the success line while the session kept every
+definition. The web app now runs the same two-step shape: the first
+activation arms with a localised line in the result pane's live
+region (`web-guard-clear`, `web-guard-reset`), the same action again
+performs, and any other interaction cancels; a document-level capture
+listener owns the cancel, so no handler has to remember to disarm.
+Clear history keeps its one-slot restore, the activation right after
+a confirmed clear brings the entries back (`web-history-cleared`
+offers it, `web-history-restored` confirms it), and reset is now a
+real session mutation on confirm. The REPL stays out (a typed command
+is not a stray keypress) and the TUI's own guards are unchanged: the
+shell's catalogue still names the actions, the guard lives per
+frontend.

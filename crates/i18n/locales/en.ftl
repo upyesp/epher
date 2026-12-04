@@ -824,3 +824,9 @@ err-dimension-cannot-add-or-subtract = cannot { $op } { $a } and { $b }
 err-dimension-overflow = the dimensions overflow
 # I/O errors (ADR-0098, ticket #334)
 err-io = { $error }
+
+# The web guard (ADR-0094 amendment, issue #316).
+web-guard-clear = Clear history: clear again to confirm, anything else cancels
+web-guard-reset = Reset the session: reset again to confirm, anything else cancels
+web-history-cleared = history cleared (definitions kept) · clear again restores
+web-history-restored = history restored

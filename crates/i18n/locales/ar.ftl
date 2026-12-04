@@ -833,3 +833,9 @@ err-dimension-cannot-add-or-subtract =
 err-dimension-overflow = الأبعاد تفيض
 # I/O errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
 err-io = { $error }
+
+# The web guard (ADR-0094 amendment, issue #316). Machine-translated drafts; a native pass is owed.
+web-guard-clear = مسح السجل: امسح مرة أخرى للتأكيد، وأي شيء آخر يلغي
+web-guard-reset = إعادة تعيين الجلسة: أعد التعيين مرة أخرى للتأكيد، وأي شيء آخر يلغي
+web-history-cleared = تم مسح السجل (التعريفات محفوظة) · المسح مرة أخرى يعيده
+web-history-restored = تمت استعادة السجل

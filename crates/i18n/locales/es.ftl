@@ -834,3 +834,9 @@ err-dimension-cannot-add-or-subtract =
 err-dimension-overflow = las dimensiones desbordan
 # I/O errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
 err-io = { $error }
+
+# The web guard (ADR-0094 amendment, issue #316). Machine-translated drafts; a native pass is owed.
+web-guard-clear = Borrar el historial: borra otra vez para confirmar, cualquier otra cosa cancela
+web-guard-reset = Reiniciar la sesión: reinicia otra vez para confirmar, cualquier otra cosa cancela
+web-history-cleared = historial borrado (definiciones conservadas) · borrar otra vez lo restaura
+web-history-restored = historial restaurado
