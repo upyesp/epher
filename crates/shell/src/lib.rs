@@ -324,7 +324,7 @@ pub fn prepare(
                         return Err(format!(
                             "error: {}",
                             epher_core::EpherError::Type(
-                                "the values argument must be a list".to_string()
+                                "the values argument must be a list".into()
                             )
                         ));
                     };
@@ -335,9 +335,10 @@ pub fn prepare(
                             other => {
                                 return Err(format!(
                                     "error: {}",
-                                    epher_core::EpherError::Type(format!(
-                                        "the values list holds numbers, got {other:?}"
-                                    ))
+                                    epher_core::EpherError::Type(
+                                        format!("the values list holds numbers, got {other:?}")
+                                            .into()
+                                    )
                                 ));
                             }
                         }

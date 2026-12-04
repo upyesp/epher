@@ -451,3 +451,14 @@ tune-reset = Reset { $name }
 # Evaluation errors (ADR-0098): stable keys the frontends render through
 # the Localizer; the English text mirrors the core Display message.
 err-unknown-name = unknown name: { $name }
+err-type-cannot-negate = cannot negate { $value }
+err-type-cannot-promote-rational = cannot promote { $value } to a rational
+err-type-cannot-promote-decimal = cannot promote { $value } to a decimal
+err-type-cannot-promote-big = cannot promote { $value } to big
+err-type-cannot-convert-decimal = cannot convert { $value } to a decimal
+err-type-cannot-convert-big = cannot convert { $value } to big
+err-type-cannot-convert-unit = cannot convert { $value } to { $unit }
+err-type-quaternion-no-order = quaternions have no order; compare them with == or !=
+err-type-cannot-compare-quaternion = cannot compare a quaternion with { $value }: quaternions only compare with quaternions
+err-type-cannot-compare-two = cannot compare { $left } and { $right }
+err-type-cannot-compare = cannot compare { $value }

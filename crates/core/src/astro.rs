@@ -109,15 +109,16 @@ fn calendar_jd(name: &str, args: &[Value], offset: Option<f64>) -> Result<Value,
                 (*a, *b, *c, *h)
             }
             _ => {
-                return Err(EpherError::Type(format!(
-                    "{name} expects numbers, got {args:?}"
-                )))
+                return Err(EpherError::Type(
+                    format!("{name} expects numbers, got {args:?}").into(),
+                ))
             }
         },
         n => {
-            return Err(EpherError::Type(format!(
-                "{name} expects 3 or 4 numbers (year, month, day [, hour]), got {n}"
-            )))
+            return Err(EpherError::Type(
+                format!("{name} expects 3 or 4 numbers (year, month, day [, hour]), got {n}")
+                    .into(),
+            ))
         }
     };
     let (Some(y), Some(m), Some(d)) = (
@@ -125,9 +126,9 @@ fn calendar_jd(name: &str, args: &[Value], offset: Option<f64>) -> Result<Value,
         crate::float_to_int(m),
         crate::float_to_int(d),
     ) else {
-        return Err(EpherError::Type(format!(
-            "{name} expects a whole-number year, month, and day, got {y}, {m}, {d}"
-        )));
+        return Err(EpherError::Type(
+            format!("{name} expects a whole-number year, month, and day, got {y}, {m}, {d}").into(),
+        ));
     };
     if !(1..=12).contains(&m) {
         return Err(domain_error(format!("month {m} is outside 1..12")));
@@ -258,10 +259,9 @@ fn iso_string(y: i64, m: i64, d: i64, h: i64, mi: i64, s: i64) -> String {
 fn now(args: &[Value]) -> Result<Value, EpherError> {
     match args {
         [] => Ok(Value::Float(2_440_587.5 + now_unix_seconds() / 86_400.0)),
-        _ => Err(EpherError::Type(format!(
-            "now expects 0 arguments, got {}",
-            args.len()
-        ))),
+        _ => Err(EpherError::Type(
+            format!("now expects 0 arguments, got {}", args.len()).into(),
+        )),
     }
 }
 
@@ -510,15 +510,13 @@ fn body_arg(name: &str, args: &[Value]) -> Result<(&'static BodyDef, f64), Epher
     let (number, jd) = match args {
         [Value::Float(a), Value::Float(b), ..] => (crate::float_to_int(*a), *b),
         _ => {
-            return Err(EpherError::Type(format!(
-                "{name} expects (body, jd, ...): a body number and a Julian Date"
-            )))
+            return Err(EpherError::Type(
+                format!("{name} expects (body, jd, ...): a body number and a Julian Date").into(),
+            ))
         }
     };
     let number = number.ok_or_else(|| {
-        EpherError::Type(format!(
-            "{name} expects a whole-number body, got non-integer"
-        ))
+        EpherError::Type(format!("{name} expects a whole-number body, got non-integer").into())
     })?;
     let body = body_from_number(number).ok_or_else(|| {
         domain_error(format!(
@@ -932,10 +930,13 @@ pub(crate) fn horizon_quaternion(jd: f64, lat_deg: f64, lon_deg: f64) -> Quatern
 /// for it).
 fn qeq2hor_fn(name: &str, args: &[Value]) -> Result<Value, EpherError> {
     let [Value::Float(jd), Value::Float(lat), Value::Float(lon)] = args else {
-        return Err(EpherError::Type(format!(
-            "{name} expects (jd, lat, lon), got {} argument(s)",
-            args.len()
-        )));
+        return Err(EpherError::Type(
+            format!(
+                "{name} expects (jd, lat, lon), got {} argument(s)",
+                args.len()
+            )
+            .into(),
+        ));
     };
     if !(-90.0..=90.0).contains(lat) {
         return Err(domain_error(format!(
@@ -967,10 +968,13 @@ fn observer_args(
             }
             Ok(((*lat, *lon), body, jd))
         }
-        _ => Err(EpherError::Type(format!(
-            "{name} expects (body, jd, lat, lon), got {} argument(s)",
-            args.len()
-        ))),
+        _ => Err(EpherError::Type(
+            format!(
+                "{name} expects (body, jd, lat, lon), got {} argument(s)",
+                args.len()
+            )
+            .into(),
+        )),
     }
 }
 
@@ -1085,16 +1089,20 @@ fn sat_args(name: &str, args: &[Value]) -> Result<(usize, usize, f64), EpherErro
             match (crate::float_to_int(*a), crate::float_to_int(*b)) {
                 (Some(p), Some(s)) => (p as usize, s as usize, *c),
                 _ => {
-                    return Err(EpherError::Type(format!(
-                        "{name} expects whole-number planet and satellite, got {args:?}"
-                    )))
+                    return Err(EpherError::Type(
+                        format!("{name} expects whole-number planet and satellite, got {args:?}")
+                            .into(),
+                    ))
                 }
             }
         }
         _ => {
-            return Err(EpherError::Type(format!(
+            return Err(EpherError::Type(
+                format!(
                 "{name} expects (planet, satellite, jd): 5 Io..Callisto 1-4, 6 Mimas..Iapetus 1-8"
-            )))
+            )
+                .into(),
+            ))
         }
     };
     if planet != 5 && planet != 6 {
@@ -1436,8 +1444,9 @@ fn december_solstice(name: &str, args: &[Value]) -> Result<Value, EpherError> {
 
 fn year_arg(name: &str, args: &[Value]) -> Result<i32, EpherError> {
     let y = one_float(name, args)?;
-    let year = crate::float_to_int(y)
-        .ok_or_else(|| EpherError::Type(format!("{name} expects a whole-number year, got {y}")))?;
+    let year = crate::float_to_int(y).ok_or_else(|| {
+        EpherError::Type(format!("{name} expects a whole-number year, got {y}").into())
+    })?;
     i32::try_from(year)
         .map_err(|_| domain_error(format!("{name} needs a year within i32, got {year}")))
 }
@@ -1518,9 +1527,9 @@ pub fn solar_time_span_for(jd: f64, shown: &[SolarPath]) -> (f64, f64) {
 pub fn eval_jd(source: &str, env: &crate::Env) -> Result<f64, EpherError> {
     match crate::eval(&crate::parse(source)?, env)? {
         Value::Float(jd) => Ok(jd),
-        other => Err(EpherError::Type(format!(
-            "solar3d needs a number (a Julian Date), got {other}"
-        ))),
+        other => Err(EpherError::Type(
+            format!("solar3d needs a number (a Julian Date), got {other}").into(),
+        )),
     }
 }
 //

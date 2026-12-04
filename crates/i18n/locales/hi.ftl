@@ -451,3 +451,14 @@ tune-reset = { $name } रीसेट करें
 # Evaluation errors (ADR-0098)
 # Machine-translated drafts; a native pass is owed.
 err-unknown-name = अज्ञात नाम: { $name }
+err-type-cannot-negate = { $value } को ऋणात्मक नहीं किया जा सकता
+err-type-cannot-promote-rational = { $value } को परिमेय संख्या में नहीं बदला जा सकता
+err-type-cannot-promote-decimal = { $value } को दशमलव संख्या में नहीं बदला जा सकता
+err-type-cannot-promote-big = { $value } को big में नहीं बदला जा सकता
+err-type-cannot-convert-decimal = { $value } को दशमलव में बदला नहीं जा सकता
+err-type-cannot-convert-big = { $value } को big में बदला नहीं जा सकता
+err-type-cannot-convert-unit = { $value } को { $unit } में बदला नहीं जा सकता
+err-type-quaternion-no-order = क्वाटर्नियन का कोई क्रम नहीं है; उनकी तुलना == या != से करें
+err-type-cannot-compare-quaternion = क्वाटर्नियन की { $value } से तुलना नहीं की जा सकती: क्वाटर्नियन केवल क्वाटर्नियन से तुलना करते हैं
+err-type-cannot-compare-two = { $left } और { $right } की तुलना नहीं की जा सकती
+err-type-cannot-compare = { $value } की तुलना नहीं की जा सकती

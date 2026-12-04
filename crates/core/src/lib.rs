@@ -552,7 +552,7 @@ pub enum EpherError {
     #[error("parse error: {0}")]
     Parse(String),
     #[error("type error: {0}")]
-    Type(String),
+    Type(KeyedMessage),
     #[error("unknown name: {0}")]
     UnknownName(String),
     #[error("domain error: {0}")]
@@ -587,6 +587,95 @@ pub enum EpherError {
     Io(String),
 }
 
+/// A localisable error message (ADR-0098, amended by ticket #331 for
+/// the prose carriers): the stable catalogue key and typed arguments a
+/// Fluent message fills, beside the English template that [`Display`
+/// ] renders byte-identically for logs, the CLI, and the tests that
+/// pin it. `{name}` slots in the template fill from the arguments by
+/// name; text outside a known slot stays literal, so interim prose
+/// survives untouched until its ticket keys it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct KeyedMessage {
+    key: Option<&'static str>,
+    english: String,
+    args: Vec<(&'static str, String)>,
+}
+
+impl KeyedMessage {
+    /// A keyed message: `key` names the catalogue entry (`err-` plus
+    /// kebab-cased variant and message slugs), `english` is the Display
+    /// template with `{name}` slots, and `args` are the typed
+    /// arguments whose names match the catalogue's placeholders.
+    pub fn new(key: &'static str, english: &str, args: Vec<(&'static str, String)>) -> Self {
+        Self {
+            key: Some(key),
+            english: english.to_string(),
+            args,
+        }
+    }
+
+    /// The stable catalogue key; `None` while the message is still
+    /// interim prose (the conversion moves ticket by ticket).
+    pub fn key(&self) -> Option<&'static str> {
+        self.key
+    }
+
+    /// The typed arguments, named exactly as the catalogue placeholders.
+    pub fn args(&self) -> &[(&'static str, String)] {
+        &self.args
+    }
+}
+
+// Unconverted raise sites land here as keyless prose until their
+// ticket keys them; Display renders the prose untouched.
+impl From<String> for KeyedMessage {
+    fn from(prose: String) -> Self {
+        Self {
+            key: None,
+            english: prose,
+            args: Vec::new(),
+        }
+    }
+}
+
+impl From<&'static str> for KeyedMessage {
+    fn from(prose: &'static str) -> Self {
+        Self::from(prose.to_string())
+    }
+}
+
+impl std::fmt::Display for KeyedMessage {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // One left-to-right pass: a `{name}` run fills from the
+        // arguments; any other brace run stays literal. A filled
+        // value's own braces (a Debug repr holds some) are never
+        // re-scanned, which is what keeps Display byte-identical to
+        // the prose the raise sites used to bake.
+        let mut rest = self.english.as_str();
+        while let Some(open) = rest.find('{') {
+            f.write_str(&rest[..open])?;
+            let after = &rest[open + 1..];
+            match after.find('}') {
+                Some(close) => match self.args.iter().find(|(k, _)| *k == &after[..close]) {
+                    Some((_, value)) => {
+                        f.write_str(value)?;
+                        rest = &after[close + 1..];
+                    }
+                    None => {
+                        f.write_str("{")?;
+                        rest = after;
+                    }
+                },
+                None => {
+                    f.write_str("{")?;
+                    rest = after;
+                }
+            }
+        }
+        f.write_str(rest)
+    }
+}
+
 impl EpherError {
     /// The stable catalogue key this error localises under (ADR-0098).
     /// The English Display stays the one true text beside it: logs,
@@ -596,6 +685,7 @@ impl EpherError {
     pub fn message_key(&self) -> Option<&'static str> {
         match self {
             EpherError::UnknownName(_) => Some("err-unknown-name"),
+            EpherError::Type(m) => m.key(),
             _ => None,
         }
     }
@@ -606,6 +696,7 @@ impl EpherError {
     pub fn message_args(&self) -> Vec<(&'static str, String)> {
         match self {
             EpherError::UnknownName(name) => vec![("name", name.clone())],
+            EpherError::Type(m) => m.args().to_vec(),
             _ => Vec::new(),
         }
     }
@@ -2508,12 +2599,22 @@ pub fn eval(expr: &Expression, env: &Env) -> Result<Value, EpherError> {
                 for v in items {
                     match v {
                         Value::Float(n) => out.push(Value::Float(-n)),
-                        other => return Err(EpherError::Type(format!("cannot negate {other:?}"))),
+                        other => {
+                            return Err(EpherError::Type(KeyedMessage::new(
+                                "err-type-cannot-negate",
+                                "cannot negate {value}",
+                                vec![("value", format!("{other:?}"))],
+                            )))
+                        }
                     }
                 }
                 Ok(Value::List(out))
             }
-            other => Err(EpherError::Type(format!("cannot negate {other:?}"))),
+            other => Err(EpherError::Type(KeyedMessage::new(
+                "err-type-cannot-negate",
+                "cannot negate {value}",
+                vec![("value", format!("{other:?}"))],
+            ))),
         },
         Expression::Add(lhs, rhs) => binop(eval(lhs, env)?, eval(rhs, env)?, BinOp::Add),
         Expression::Sub(lhs, rhs) => binop(eval(lhs, env)?, eval(rhs, env)?, BinOp::Sub),
@@ -2550,9 +2651,9 @@ pub fn eval(expr: &Expression, env: &Env) -> Result<Value, EpherError> {
                 dims: *dims,
                 unit: Some((unit.clone(), *factor)),
             }),
-            other => Err(EpherError::Type(format!(
-                "a unit suffix applies to a number, got {other:?}"
-            ))),
+            other => Err(EpherError::Type(
+                format!("a unit suffix applies to a number, got {other:?}").into(),
+            )),
         },
         // A unit conversion (ADR-0046): `expr in unit` rescales the
         // SI value to the named unit and remembers it as the display
@@ -2582,8 +2683,10 @@ pub fn eval(expr: &Expression, env: &Env) -> Result<Value, EpherError> {
                     unit: Some((unit.clone(), *factor)),
                 })
             }
-            other => Err(EpherError::Type(format!(
-                "cannot convert {other:?} to {unit}"
+            other => Err(EpherError::Type(KeyedMessage::new(
+                "err-type-cannot-convert-unit",
+                "cannot convert {value} to {unit}",
+                vec![("value", format!("{other:?}")), ("unit", unit.to_string())],
             ))),
         },
         Expression::List(items) => {
@@ -2596,9 +2699,9 @@ pub fn eval(expr: &Expression, env: &Env) -> Result<Value, EpherError> {
                     // and split's results can be written and joined.
                     Value::Float(_) | Value::Str(_) => out.push(v),
                     other => {
-                        return Err(EpherError::Type(format!(
-                            "lists hold numbers and strings, got {other:?}"
-                        )))
+                        return Err(EpherError::Type(
+                            format!("lists hold numbers and strings, got {other:?}").into(),
+                        ))
                     }
                 }
             }
@@ -2610,28 +2713,29 @@ pub fn eval(expr: &Expression, env: &Env) -> Result<Value, EpherError> {
             let cols = rows.first().map(|r| r.len()).unwrap_or(0);
             for row in rows {
                 if row.len() != cols {
-                    return Err(EpherError::Type(format!(
-                        "matrix rows must have the same length: {} and {}",
-                        cols,
-                        row.len()
-                    )));
+                    return Err(EpherError::Type(
+                        format!(
+                            "matrix rows must have the same length: {} and {}",
+                            cols,
+                            row.len()
+                        )
+                        .into(),
+                    ));
                 }
                 for item in row {
                     match eval(item, env)? {
                         Value::Float(x) => data.push(x),
                         other => {
-                            return Err(EpherError::Type(format!(
-                                "matrices hold numbers, got {other:?}"
-                            )))
+                            return Err(EpherError::Type(
+                                format!("matrices hold numbers, got {other:?}").into(),
+                            ))
                         }
                     }
                 }
             }
             let rows = rows.len();
             if rows == 0 || cols == 0 {
-                return Err(EpherError::Type(
-                    "a matrix needs at least one row".to_string(),
-                ));
+                return Err(EpherError::Type("a matrix needs at least one row".into()));
             }
             Ok(Value::Matrix { rows, cols, data })
         }
@@ -2639,29 +2743,33 @@ pub fn eval(expr: &Expression, env: &Env) -> Result<Value, EpherError> {
             let list = eval(list, env)?;
             let index = eval(index, env)?;
             let Value::Float(i) = index else {
-                return Err(EpherError::Type(format!(
-                    "the index must be a whole number, got {index:?}"
-                )));
+                return Err(EpherError::Type(
+                    format!("the index must be a whole number, got {index:?}").into(),
+                ));
             };
             let i = float_to_int(i).ok_or_else(|| {
-                EpherError::Type(format!("the index must be a whole number, got {i}"))
+                EpherError::Type(format!("the index must be a whole number, got {i}").into())
             })?;
             match &list {
                 Value::List(items) => {
                     if !(1..=items.len() as i64).contains(&i) {
-                        return Err(EpherError::Type(format!(
-                            "index {i} is out of range for a list of {} element(s)",
-                            items.len()
-                        )));
+                        return Err(EpherError::Type(
+                            format!(
+                                "index {i} is out of range for a list of {} element(s)",
+                                items.len()
+                            )
+                            .into(),
+                        ));
                     }
                     Ok(items[(i - 1) as usize].clone())
                 }
                 // A matrix row is a list (ADR-0049): `M[2][1]` chains.
                 Value::Matrix { rows, cols, data } => {
                     if !(1..=*rows as i64).contains(&i) {
-                        return Err(EpherError::Type(format!(
-                            "index {i} is out of range for a matrix with {rows} rows"
-                        )));
+                        return Err(EpherError::Type(
+                            format!("index {i} is out of range for a matrix with {rows} rows")
+                                .into(),
+                        ));
                     }
                     let start = (i - 1) as usize * *cols;
                     Ok(Value::List(
@@ -2675,9 +2783,10 @@ pub fn eval(expr: &Expression, env: &Env) -> Result<Value, EpherError> {
                 Value::Str(s) => {
                     let n = s.chars().count();
                     if !(1..=n as i64).contains(&i) {
-                        return Err(EpherError::Type(format!(
-                            "index {i} is out of range for a string of {n} character(s)"
-                        )));
+                        return Err(EpherError::Type(
+                            format!("index {i} is out of range for a string of {n} character(s)")
+                                .into(),
+                        ));
                     }
                     Ok(Value::Str(
                         s.chars()
@@ -2686,9 +2795,9 @@ pub fn eval(expr: &Expression, env: &Env) -> Result<Value, EpherError> {
                             .to_string(),
                     ))
                 }
-                other => Err(EpherError::Type(format!(
-                    "indexing needs a list, matrix, or string, got {other:?}"
-                ))),
+                other => Err(EpherError::Type(
+                    format!("indexing needs a list, matrix, or string, got {other:?}").into(),
+                )),
             }
         }
         Expression::StrLit(s) => Ok(Value::Str(s.clone())),
@@ -2696,7 +2805,7 @@ pub fn eval(expr: &Expression, env: &Env) -> Result<Value, EpherError> {
             let v = eval(inner, env)?;
             let x = one_float("!", &[v])?;
             let n = float_to_int(x)
-                .ok_or_else(|| EpherError::Type(format!("! expects integers, got {x}")))?;
+                .ok_or_else(|| EpherError::Type(format!("! expects integers, got {x}").into()))?;
             Ok(Value::Float(factorial_value(n)?))
         }
         Expression::Compare(op, lhs, rhs) => {
@@ -2730,19 +2839,24 @@ pub fn eval(expr: &Expression, env: &Env) -> Result<Value, EpherError> {
                     (Value::Quaternion { .. }, Value::Quaternion { .. }) => match op {
                         CmpOp::Eq => Ok(Value::Bool(l == r)),
                         CmpOp::Ne => Ok(Value::Bool(l != r)),
-                        _ => Err(EpherError::Type(
-                            "quaternions have no order; compare them with == or !=".to_string(),
-                        )),
+                        _ => Err(EpherError::Type(KeyedMessage::new(
+                            "err-type-quaternion-no-order",
+                            "quaternions have no order; compare them with == or !=",
+                            Vec::new(),
+                        ))),
                     },
-                    _ => Err(EpherError::Type(format!(
-                        "cannot compare a quaternion with {other}: \
-                         quaternions only compare with quaternions",
-                        other = if matches!(&l, Value::Quaternion { .. }) {
+                    _ => {
+                        let other = if matches!(&l, Value::Quaternion { .. }) {
                             &r
                         } else {
                             &l
-                        }
-                    ))),
+                        };
+                        Err(EpherError::Type(KeyedMessage::new(
+                            "err-type-cannot-compare-quaternion",
+                            "cannot compare a quaternion with {value}: quaternions only compare with quaternions",
+                            vec![("value", other.to_string())],
+                        )))
+                    }
                 },
                 // Quantity comparisons (ADR-0046): values compare when
                 // the dimensions match (a plain number is dimensionless);
@@ -2809,7 +2923,11 @@ pub fn eval(expr: &Expression, env: &Env) -> Result<Value, EpherError> {
                         (a, b) => numeric_f64(a)?.partial_cmp(&numeric_f64(b)?),
                     };
                     let Some(ord) = ord else {
-                        return Err(EpherError::Type(format!("cannot compare {l:?} and {r:?}")));
+                        return Err(EpherError::Type(KeyedMessage::new(
+                            "err-type-cannot-compare-two",
+                            "cannot compare {left} and {right}",
+                            vec![("left", format!("{l:?}")), ("right", format!("{r:?}"))],
+                        )));
                     };
                     let result = match op {
                         CmpOp::Gt => ord == std::cmp::Ordering::Greater,
@@ -2826,39 +2944,39 @@ pub fn eval(expr: &Expression, env: &Env) -> Result<Value, EpherError> {
         Expression::If(cond, then_expr, else_expr) => match eval(cond, env)? {
             Value::Bool(true) => eval(then_expr, env),
             Value::Bool(false) => eval(else_expr, env),
-            other => Err(EpherError::Type(format!(
-                "if condition must be a boolean, got {other:?}"
-            ))),
+            other => Err(EpherError::Type(
+                format!("if condition must be a boolean, got {other:?}").into(),
+            )),
         },
         Expression::And(lhs, rhs) => match eval(lhs, env)? {
             Value::Bool(false) => Ok(Value::Bool(false)),
             Value::Bool(true) => match eval(rhs, env)? {
                 Value::Bool(b) => Ok(Value::Bool(b)),
-                other => Err(EpherError::Type(format!(
-                    "and expects booleans, got {other:?}"
-                ))),
+                other => Err(EpherError::Type(
+                    format!("and expects booleans, got {other:?}").into(),
+                )),
             },
-            other => Err(EpherError::Type(format!(
-                "and expects booleans, got {other:?}"
-            ))),
+            other => Err(EpherError::Type(
+                format!("and expects booleans, got {other:?}").into(),
+            )),
         },
         Expression::Or(lhs, rhs) => match eval(lhs, env)? {
             Value::Bool(true) => Ok(Value::Bool(true)),
             Value::Bool(false) => match eval(rhs, env)? {
                 Value::Bool(b) => Ok(Value::Bool(b)),
-                other => Err(EpherError::Type(format!(
-                    "or expects booleans, got {other:?}"
-                ))),
+                other => Err(EpherError::Type(
+                    format!("or expects booleans, got {other:?}").into(),
+                )),
             },
-            other => Err(EpherError::Type(format!(
-                "or expects booleans, got {other:?}"
-            ))),
+            other => Err(EpherError::Type(
+                format!("or expects booleans, got {other:?}").into(),
+            )),
         },
         Expression::Not(inner) => match eval(inner, env)? {
             Value::Bool(b) => Ok(Value::Bool(!b)),
-            other => Err(EpherError::Type(format!(
-                "not expects a boolean, got {other:?}"
-            ))),
+            other => Err(EpherError::Type(
+                format!("not expects a boolean, got {other:?}").into(),
+            )),
         },
         Expression::Call(name, args) => {
             if let Some(f) = env.function(name) {
@@ -2867,12 +2985,15 @@ pub fn eval(expr: &Expression, env: &Env) -> Result<Value, EpherError> {
                     values.push(eval(arg, env)?);
                 }
                 if f.params.len() != values.len() {
-                    return Err(EpherError::Type(format!(
-                        "{} expects {} arguments, got {}",
-                        name,
-                        f.params.len(),
-                        values.len()
-                    )));
+                    return Err(EpherError::Type(
+                        format!(
+                            "{} expects {} arguments, got {}",
+                            name,
+                            f.params.len(),
+                            values.len()
+                        )
+                        .into(),
+                    ));
                 }
                 let mut child = Env::new_child(env);
                 for (param, value) in f.params.iter().zip(values) {
@@ -2888,10 +3009,13 @@ pub fn eval(expr: &Expression, env: &Env) -> Result<Value, EpherError> {
                         let mut steps = STEP_LIMIT;
                         match run_block(stmts, &mut child, &mut steps)? {
                             Flow::Normal(Some(v)) => Ok(v),
-                            Flow::Normal(None) => Err(EpherError::Type(format!(
-                                "{name} produced no value: end the body with an \
+                            Flow::Normal(None) => Err(EpherError::Type(
+                                format!(
+                                    "{name} produced no value: end the body with an \
                                  expression or a return"
-                            ))),
+                                )
+                                .into(),
+                            )),
                             Flow::Return(v) => Ok(v),
                             Flow::Break => Err(EpherError::Type("break outside a loop".into())),
                             Flow::Continue => {
@@ -2937,10 +3061,9 @@ pub fn eval(expr: &Expression, env: &Env) -> Result<Value, EpherError> {
                             env.word_bits.set(n as u32);
                             Ok(Value::Float(n as f64))
                         }
-                        _ => Err(EpherError::Type(format!(
-                            "bits takes 0 or 1 arguments, got {}",
-                            values.len()
-                        ))),
+                        _ => Err(EpherError::Type(
+                            format!("bits takes 0 or 1 arguments, got {}", values.len()).into(),
+                        )),
                     }
                 }
                 _ => {
@@ -2973,19 +3096,25 @@ fn calculus_var(expr: &Expression, env: &Env) -> Result<Option<String>, EpherErr
     } else if names.len() == 1 {
         names.iter().next().expect("len checked").as_str()
     } else {
-        return Err(EpherError::Type(format!(
-            "the expression uses several variables: {}",
-            names.iter().cloned().collect::<Vec<_>>().join(", ")
-        )));
+        return Err(EpherError::Type(
+            format!(
+                "the expression uses several variables: {}",
+                names.iter().cloned().collect::<Vec<_>>().join(", ")
+            )
+            .into(),
+        ));
     };
     // every name besides the differentiated one must be a bound
     // parameter (a value, not an unknown)
     for other in names.iter().filter(|n| n.as_str() != variable) {
         if env.get(other).is_none() {
-            return Err(EpherError::Type(format!(
-                "the expression uses several variables: {}",
-                names.iter().cloned().collect::<Vec<_>>().join(", ")
-            )));
+            return Err(EpherError::Type(
+                format!(
+                    "the expression uses several variables: {}",
+                    names.iter().cloned().collect::<Vec<_>>().join(", ")
+                )
+                .into(),
+            ));
         }
     }
     Ok(Some(variable.to_string()))
@@ -3036,7 +3165,7 @@ fn bitwise_binop(op: BitOp, lhs: Value, rhs: Value, env: &Env) -> Result<Value, 
         BitOp::Shl | BitOp::Shr => {
             let shift = b
                 .to_i64()
-                .ok_or_else(|| EpherError::Type(format!("shift amount {b} is too large")))?;
+                .ok_or_else(|| EpherError::Type(format!("shift amount {b} is too large").into()))?;
             let shift_abs = shift.unsigned_abs();
             // A negative shift reverses the direction; right shift is
             // arithmetic (floor for negatives, like Python).
@@ -3106,10 +3235,9 @@ fn eval_random(name: &str, args: Vec<Value>, env: &Env) -> Result<Value, EpherEr
                     }
                     Ok(Value::Float(a + (b - a) * u))
                 }
-                _ => Err(EpherError::Type(format!(
-                    "{name} takes no arguments or two, got {}",
-                    args.len()
-                ))),
+                _ => Err(EpherError::Type(
+                    format!("{name} takes no arguments or two, got {}", args.len()).into(),
+                )),
             }
         }
         "randn" => {
@@ -3161,17 +3289,16 @@ fn eval_random(name: &str, args: Vec<Value>, env: &Env) -> Result<Value, EpherEr
 
 fn eval_derivative(args: &[Expression], env: &Env) -> Result<Value, EpherError> {
     if args.len() != 2 {
-        return Err(EpherError::Type(format!(
-            "derivative expects 2 arguments, got {}",
-            args.len()
-        )));
+        return Err(EpherError::Type(
+            format!("derivative expects 2 arguments, got {}", args.len()).into(),
+        ));
     }
     let p = match eval(&args[1], env)? {
         Value::Float(x) => x,
         other => {
-            return Err(EpherError::Type(format!(
-                "derivative expects a number at the point, got {other}"
-            )))
+            return Err(EpherError::Type(
+                format!("derivative expects a number at the point, got {other}").into(),
+            ))
         }
     };
     derivative_at(&args[0], p, env).map(Value::float)
@@ -3190,9 +3317,9 @@ pub(crate) fn derivative_at(expr: &Expression, p: f64, env: &Env) -> Result<f64,
         let child = calculus_child(env, &var, x);
         match eval(expr, &child)? {
             Value::Float(y) => Ok(y),
-            other => Err(EpherError::Type(format!(
-                "derivative expects a real-valued expression, got {other}"
-            ))),
+            other => Err(EpherError::Type(
+                format!("derivative expects a real-valued expression, got {other}").into(),
+            )),
         }
     };
     // 5-point stencil: error ~ h^4 in the function, rounding ~ eps/h
@@ -3209,17 +3336,17 @@ pub(crate) fn derivative_at(expr: &Expression, p: f64, env: &Env) -> Result<f64,
 /// integration variable.
 fn eval_integral(args: &[Expression], env: &Env) -> Result<Value, EpherError> {
     if args.len() != 3 {
-        return Err(EpherError::Type(format!(
-            "integral expects 3 arguments, got {}",
-            args.len()
-        )));
+        return Err(EpherError::Type(
+            format!("integral expects 3 arguments, got {}", args.len()).into(),
+        ));
     }
     let (a, b) = match (eval(&args[1], env)?, eval(&args[2], env)?) {
         (Value::Float(a), Value::Float(b)) => (a, b),
         (other_a, other_b) => {
-            return Err(EpherError::Type(format!(
-                "integral expects numbers for the bounds, got {other_a} and {other_b}"
-            )))
+            return Err(EpherError::Type(
+                format!("integral expects numbers for the bounds, got {other_a} and {other_b}")
+                    .into(),
+            ))
         }
     };
     let Some(var) = calculus_var(&args[0], env)? else {
@@ -3228,9 +3355,9 @@ fn eval_integral(args: &[Expression], env: &Env) -> Result<Value, EpherError> {
         match eval(&args[0], &child)? {
             Value::Float(c) => return Ok(Value::float((b - a) * c)),
             other => {
-                return Err(EpherError::Type(format!(
-                    "integral expects a real-valued expression, got {other}"
-                )))
+                return Err(EpherError::Type(
+                    format!("integral expects a real-valued expression, got {other}").into(),
+                ))
             }
         }
     };
@@ -3241,9 +3368,9 @@ fn eval_integral(args: &[Expression], env: &Env) -> Result<Value, EpherError> {
         let child = calculus_child(env, &var, t);
         match eval(&args[0], &child)? {
             Value::Float(y) => Ok(y),
-            other => Err(EpherError::Type(format!(
-                "integral expects a real-valued expression, got {other}"
-            ))),
+            other => Err(EpherError::Type(
+                format!("integral expects a real-valued expression, got {other}").into(),
+            )),
         }
     };
     Ok(Value::float(adaptive_simpson(&f, a, b, 1e-9)?))
@@ -4092,11 +4219,14 @@ impl Fit {
 /// Fit one of the regression models to a list pair (ADR-0054).
 pub fn fit_regression(kind: FitKind, xs: &[f64], ys: &[f64]) -> Result<Fit, EpherError> {
     if xs.len() != ys.len() {
-        return Err(EpherError::Type(format!(
-            "the fit needs two same-length lists, got {} and {}",
-            xs.len(),
-            ys.len()
-        )));
+        return Err(EpherError::Type(
+            format!(
+                "the fit needs two same-length lists, got {} and {}",
+                xs.len(),
+                ys.len()
+            )
+            .into(),
+        ));
     }
     match kind {
         FitKind::Linear => {
@@ -4275,19 +4405,22 @@ fn f_cdf(f: f64, d1: f64, d2: f64) -> f64 {
 fn reg_pair(name: &str, args: &[Value]) -> Result<(Vec<f64>, Vec<f64>), EpherError> {
     let to = |items: &Value| -> Result<Vec<f64>, EpherError> {
         let Value::List(items) = items else {
-            return Err(EpherError::Type(format!(
-                "{name} expects two same-length lists, got {} argument(s)",
-                args.len()
-            )));
+            return Err(EpherError::Type(
+                format!(
+                    "{name} expects two same-length lists, got {} argument(s)",
+                    args.len()
+                )
+                .into(),
+            ));
         };
         let mut out = Vec::with_capacity(items.len());
         for item in items {
             match item {
                 Value::Float(x) => out.push(*x),
                 other => {
-                    return Err(EpherError::Type(format!(
-                        "{name} expects numbers, got {other:?}"
-                    )))
+                    return Err(EpherError::Type(
+                        format!("{name} expects numbers, got {other:?}").into(),
+                    ))
                 }
             }
         }
@@ -4298,18 +4431,24 @@ fn reg_pair(name: &str, args: &[Value]) -> Result<(Vec<f64>, Vec<f64>), EpherErr
             let xs = to(a)?;
             let ys = to(b)?;
             if xs.len() != ys.len() {
-                return Err(EpherError::Type(format!(
-                    "{name} lists have different lengths: {} and {}",
-                    xs.len(),
-                    ys.len()
-                )));
+                return Err(EpherError::Type(
+                    format!(
+                        "{name} lists have different lengths: {} and {}",
+                        xs.len(),
+                        ys.len()
+                    )
+                    .into(),
+                ));
             }
             Ok((xs, ys))
         }
-        _ => Err(EpherError::Type(format!(
-            "{name} expects two same-length lists, got {} argument(s)",
-            args.len()
-        ))),
+        _ => Err(EpherError::Type(
+            format!(
+                "{name} expects two same-length lists, got {} argument(s)",
+                args.len()
+            )
+            .into(),
+        )),
     }
 }
 
@@ -4615,7 +4754,7 @@ fn poisson_pdf(k: i64, lambda: f64) -> f64 {
 /// The count-typed argument of the discrete distributions.
 fn count_arg(name: &str, v: f64) -> Result<i64, EpherError> {
     float_to_int(v)
-        .ok_or_else(|| EpherError::Type(format!("{name} expects a whole number, got {v}")))
+        .ok_or_else(|| EpherError::Type(format!("{name} expects a whole number, got {v}").into()))
 }
 
 /// The probability argument of a CDF inverse or a test level.
@@ -4632,24 +4771,23 @@ fn prob_arg(name: &str, v: f64) -> Result<f64, EpherError> {
 /// take a named column.
 fn data_list(name: &str, args: &[Value], arg: usize) -> Result<Vec<f64>, EpherError> {
     let v = args.get(arg).ok_or_else(|| {
-        EpherError::Type(format!(
-            "{name} expects a data list, got {} argument(s)",
-            args.len()
-        ))
+        EpherError::Type(
+            format!("{name} expects a data list, got {} argument(s)", args.len()).into(),
+        )
     })?;
     let Value::List(items) = v else {
-        return Err(EpherError::Type(format!(
-            "{name} expects a data list, got {v}"
-        )));
+        return Err(EpherError::Type(
+            format!("{name} expects a data list, got {v}").into(),
+        ));
     };
     let mut out = Vec::with_capacity(items.len());
     for item in items {
         match item {
             Value::Float(x) => out.push(*x),
             other => {
-                return Err(EpherError::Type(format!(
-                    "{name} expects numbers in the list, got {other:?}"
-                )))
+                return Err(EpherError::Type(
+                    format!("{name} expects numbers in the list, got {other:?}").into(),
+                ))
             }
         }
     }
@@ -6149,10 +6287,9 @@ pub fn catalog() -> &'static [CatalogEntry] {
 fn one_string(name: &str, args: &[Value]) -> Result<String, EpherError> {
     match args {
         [Value::Str(s)] => Ok(s.clone()),
-        other => Err(EpherError::Type(format!(
-            "{name} expects a string, got {} argument(s)",
-            other.len()
-        ))),
+        other => Err(EpherError::Type(
+            format!("{name} expects a string, got {} argument(s)", other.len()).into(),
+        )),
     }
 }
 
@@ -6189,10 +6326,9 @@ fn one_float(name: &str, args: &[Value]) -> Result<f64, EpherError> {
         // A quantity's SI value (ADR-0046): the numeric builtins
         // consume the base-unit value, SpeedCrunch-style.
         [Value::Quantity { value, .. }] => Ok(*value),
-        _ => Err(EpherError::Type(format!(
-            "{name} expects 1 number, got {} argument(s)",
-            args.len()
-        ))),
+        _ => Err(EpherError::Type(
+            format!("{name} expects 1 number, got {} argument(s)", args.len()).into(),
+        )),
     }
 }
 
@@ -6200,10 +6336,9 @@ fn one_float(name: &str, args: &[Value]) -> Result<f64, EpherError> {
 fn one_arg<'a>(name: &str, args: &'a [Value]) -> Result<&'a Value, EpherError> {
     match args {
         [v] => Ok(v),
-        _ => Err(EpherError::Type(format!(
-            "{name} expects 1 argument, got {} argument(s)",
-            args.len()
-        ))),
+        _ => Err(EpherError::Type(
+            format!("{name} expects 1 argument, got {} argument(s)", args.len()).into(),
+        )),
     }
 }
 
@@ -6212,7 +6347,7 @@ fn one_arg<'a>(name: &str, args: &'a [Value]) -> Result<&'a Value, EpherError> {
 fn one_quaternion(name: &str, args: &[Value]) -> Result<Quaternion, EpherError> {
     let v = one_arg(name, args)?;
     as_quaternion(v)
-        .ok_or_else(|| EpherError::Type(format!("{name} expects a quaternion, got {v}")))
+        .ok_or_else(|| EpherError::Type(format!("{name} expects a quaternion, got {v}").into()))
 }
 
 /// One component of the `quaternion(w, x, y, z)` constructor: a real
@@ -6221,9 +6356,9 @@ fn one_quaternion(name: &str, args: &[Value]) -> Result<Quaternion, EpherError> 
 fn real_component(part: &str, v: &Value) -> Result<f64, EpherError> {
     match v {
         Value::Float(x) => Ok(*x),
-        other => Err(EpherError::Type(format!(
-            "quaternion's {part} part must be a real number, got {other}"
-        ))),
+        other => Err(EpherError::Type(
+            format!("quaternion's {part} part must be a real number, got {other}").into(),
+        )),
     }
 }
 
@@ -6241,11 +6376,11 @@ fn quaternion_value(q: Quaternion) -> Value {
 /// element here is a plain number.
 fn vector_of(name: &str, v: &Value) -> Result<[f64; 3], EpherError> {
     let Value::List(items) = v else {
-        return Err(EpherError::Type(format!(
-            "{name} expects a vector as a 3-element list, got {v}"
-        )));
+        return Err(EpherError::Type(
+            format!("{name} expects a vector as a 3-element list, got {v}").into(),
+        ));
     };
-    let bad = || EpherError::Type(format!("{name} expects a vector of 3 numbers, got {v}"));
+    let bad = || EpherError::Type(format!("{name} expects a vector of 3 numbers, got {v}").into());
     match items.as_slice() {
         [Value::Float(x), Value::Float(y), Value::Float(z)] => Ok([*x, *y, *z]),
         _ => Err(bad()),
@@ -6295,9 +6430,9 @@ fn real_or_complex(
             Err(e) => Err(e),
         },
         Value::Complex(c) => Ok(Value::Complex(complex(*c))),
-        other => Err(EpherError::Type(format!(
-            "{name} expects a number, got {other}"
-        ))),
+        other => Err(EpherError::Type(
+            format!("{name} expects a number, got {other}").into(),
+        )),
     }
 }
 
@@ -6305,7 +6440,7 @@ fn real_or_complex(
 /// (ADR-0022). Exact values convert exactly (rationals and decimals too);
 /// a fractional or non-numeric value is a type error.
 fn value_to_bigint(name: &str, v: &Value) -> Result<num_bigint::BigInt, EpherError> {
-    let bad = || EpherError::Type(format!("{name} expects an integer, got {v}"));
+    let bad = || EpherError::Type(format!("{name} expects an integer, got {v}").into());
     match v {
         Value::Big(b) => {
             if !b.is_integer() {
@@ -6346,10 +6481,9 @@ fn four_floats(name: &str, args: &[Value]) -> Result<(f64, f64, f64, f64), Epher
             one_float(name, &[c.clone()])?,
             one_float(name, &[d.clone()])?,
         )),
-        _ => Err(EpherError::Type(format!(
-            "{name} expects 4 numbers, got {} argument(s)",
-            args.len()
-        ))),
+        _ => Err(EpherError::Type(
+            format!("{name} expects 4 numbers, got {} argument(s)", args.len()).into(),
+        )),
     }
 }
 
@@ -6357,10 +6491,9 @@ fn four_floats(name: &str, args: &[Value]) -> Result<(f64, f64, f64, f64), Epher
 fn three_floats(name: &str, args: &[Value]) -> Result<(f64, f64, f64), EpherError> {
     match args {
         [Value::Float(a), Value::Float(b), Value::Float(c)] => Ok((*a, *b, *c)),
-        _ => Err(EpherError::Type(format!(
-            "{name} expects 3 numbers, got {} argument(s)",
-            args.len()
-        ))),
+        _ => Err(EpherError::Type(
+            format!("{name} expects 3 numbers, got {} argument(s)", args.len()).into(),
+        )),
     }
 }
 
@@ -6373,10 +6506,9 @@ fn two_floats(name: &str, args: &[Value]) -> Result<(f64, f64), EpherError> {
             one_float(name, &[a.clone()])?,
             one_float(name, &[b.clone()])?,
         )),
-        _ => Err(EpherError::Type(format!(
-            "{name} expects 2 numbers, got {} argument(s)",
-            args.len()
-        ))),
+        _ => Err(EpherError::Type(
+            format!("{name} expects 2 numbers, got {} argument(s)", args.len()).into(),
+        )),
     }
 }
 
@@ -6386,9 +6518,9 @@ fn two_floats(name: &str, args: &[Value]) -> Result<(f64, f64), EpherError> {
 /// domain error for statistics that divide by the count.
 fn any_floats(name: &str, args: &[Value]) -> Result<Vec<f64>, EpherError> {
     if args.is_empty() {
-        return Err(EpherError::Type(format!(
-            "{name} expects at least 1 number, got 0"
-        )));
+        return Err(EpherError::Type(
+            format!("{name} expects at least 1 number, got 0").into(),
+        ));
     }
     if args.len() == 1 {
         if let Value::List(items) = &args[0] {
@@ -6400,9 +6532,9 @@ fn any_floats(name: &str, args: &[Value]) -> Result<Vec<f64>, EpherError> {
                 match item {
                     Value::Float(x) => out.push(*x),
                     other => {
-                        return Err(EpherError::Type(format!(
-                            "{name} expects numbers, got {other:?}"
-                        )))
+                        return Err(EpherError::Type(
+                            format!("{name} expects numbers, got {other:?}").into(),
+                        ))
                     }
                 }
             }
@@ -6414,9 +6546,9 @@ fn any_floats(name: &str, args: &[Value]) -> Result<Vec<f64>, EpherError> {
         match arg {
             Value::Float(x) => out.push(*x),
             other => {
-                return Err(EpherError::Type(format!(
-                    "{name} expects numbers, got {other:?}"
-                )))
+                return Err(EpherError::Type(
+                    format!("{name} expects numbers, got {other:?}").into(),
+                ))
             }
         }
     }
@@ -6432,7 +6564,7 @@ fn domain_error(message: impl std::fmt::Display) -> EpherError {
 
 /// The float reading of a numeric value for the display verbs.
 fn numeric_as_float(name: &str, v: &Value) -> Result<f64, EpherError> {
-    let bad = || EpherError::Type(format!("{name} expects a number, got {v}"));
+    let bad = || EpherError::Type(format!("{name} expects a number, got {v}").into());
     match v {
         Value::Float(x) => Ok(*x),
         Value::Rational(r) => r.to_f64().ok_or_else(bad),
@@ -6840,16 +6972,17 @@ fn float_to_int(x: f64) -> Option<i64> {
 /// Exactly one integer-valued Float argument, as i64.
 fn integer_arg(name: &str, args: &[Value]) -> Result<i64, EpherError> {
     let x = one_float(name, args)?;
-    float_to_int(x).ok_or_else(|| EpherError::Type(format!("{name} expects integers, got {x}")))
+    float_to_int(x)
+        .ok_or_else(|| EpherError::Type(format!("{name} expects integers, got {x}").into()))
 }
 
 /// Exactly two integer-valued Float arguments, as i64.
 fn integer_pair(name: &str, args: &[Value]) -> Result<(i64, i64), EpherError> {
     let (a, b) = two_floats(name, args)?;
     let (Some(a), Some(b)) = (float_to_int(a), float_to_int(b)) else {
-        return Err(EpherError::Type(format!(
-            "{name} expects integers, got {a} and {b}"
-        )));
+        return Err(EpherError::Type(
+            format!("{name} expects integers, got {a} and {b}").into(),
+        ));
     };
     Ok((a, b))
 }
@@ -6922,10 +7055,13 @@ pub fn solve_statement(equation: &Expression, env: &Env) -> Result<Value, EpherE
             "solve found no variable in the equation".into(),
         ));
     } else {
-        return Err(EpherError::Type(format!(
-            "solve found several variables: {}",
-            names.into_iter().collect::<Vec<_>>().join(", ")
-        )));
+        return Err(EpherError::Type(
+            format!(
+                "solve found several variables: {}",
+                names.into_iter().collect::<Vec<_>>().join(", ")
+            )
+            .into(),
+        ));
     };
     // every name besides the solved-for one must be a bound parameter
     // (a value, not an unknown): `solve a*x == 6` works once `a = 2`
@@ -6934,7 +7070,7 @@ pub fn solve_statement(equation: &Expression, env: &Env) -> Result<Value, EpherE
             return Err(EpherError::Type(format!(
                 "solve needs an equation in one variable; {other} is not bound, so {variable} is not the only unknown ({})",
                 names.iter().cloned().collect::<Vec<_>>().join(", ")
-            )));
+            ).into()));
         }
     }
 
@@ -7434,10 +7570,13 @@ fn eval_tvm(name: &str, args: &[Value]) -> Result<Value, EpherError> {
             (begin, &args[..4])
         }
         _ => {
-            return Err(EpherError::Type(format!(
-                "{name} expects 4 arguments (plus an optional 0/1 timing), got {}",
-                args.len()
-            )))
+            return Err(EpherError::Type(
+                format!(
+                    "{name} expects 4 arguments (plus an optional 0/1 timing), got {}",
+                    args.len()
+                )
+                .into(),
+            ))
         }
     };
     let nums = |i: usize| -> f64 { one_float(name, &[rest[i].clone()]).expect("float") };
@@ -7535,9 +7674,9 @@ fn finance_rate_and_flows(name: &str, args: &[Value]) -> Result<(f64, Vec<f64>),
                 match item {
                     Value::Float(x) => flows.push(*x),
                     other => {
-                        return Err(EpherError::Type(format!(
-                            "{name} expects cash flows as numbers, got {other:?}"
-                        )))
+                        return Err(EpherError::Type(
+                            format!("{name} expects cash flows as numbers, got {other:?}").into(),
+                        ))
                     }
                 }
             }
@@ -7546,27 +7685,28 @@ fn finance_rate_and_flows(name: &str, args: &[Value]) -> Result<(f64, Vec<f64>),
             }
             Ok((rate, flows))
         }
-        _ => Err(EpherError::Type(format!(
-            "{name} expects a rate and a cash-flow list, like npv(0.1, {{-100, 60, 60}})"
-        ))),
+        _ => Err(EpherError::Type(
+            format!("{name} expects a rate and a cash-flow list, like npv(0.1, {{-100, 60, 60}})")
+                .into(),
+        )),
     }
 }
 
 /// The cash-flow list of irr (a single list argument).
 fn finance_flows(name: &str, args: &[Value]) -> Result<Vec<f64>, EpherError> {
     let Value::List(items) = one_arg(name, args)? else {
-        return Err(EpherError::Type(format!(
-            "{name} expects a cash-flow list, like irr({{-100, 60, 60}})"
-        )));
+        return Err(EpherError::Type(
+            format!("{name} expects a cash-flow list, like irr({{-100, 60, 60}})").into(),
+        ));
     };
     let mut flows = Vec::with_capacity(items.len());
     for item in items {
         match item {
             Value::Float(x) => flows.push(*x),
             other => {
-                return Err(EpherError::Type(format!(
-                    "{name} expects cash flows as numbers, got {other:?}"
-                )))
+                return Err(EpherError::Type(
+                    format!("{name} expects cash flows as numbers, got {other:?}").into(),
+                ))
             }
         }
     }
@@ -7579,7 +7719,7 @@ fn finance_flows(name: &str, args: &[Value]) -> Result<Vec<f64>, EpherError> {
 /// The matrix argument of the matrix functions (ADR-0049).
 fn matrix_arg(name: &str, args: &[Value]) -> Result<(usize, usize, Vec<f64>), EpherError> {
     let Value::Matrix { rows, cols, data } = one_arg(name, args)? else {
-        return Err(EpherError::Type(format!("{name} expects a matrix")));
+        return Err(EpherError::Type(format!("{name} expects a matrix").into()));
     };
     Ok((*rows, *cols, data.clone()))
 }
@@ -7587,7 +7727,7 @@ fn matrix_arg(name: &str, args: &[Value]) -> Result<(usize, usize, Vec<f64>), Ep
 /// The square-matrix check shared by det, inv, and trace.
 fn square_matrix(name: &str, m: &Value) -> Result<(usize, Vec<f64>), EpherError> {
     let Value::Matrix { rows, cols, data } = m else {
-        return Err(EpherError::Type(format!("{name} expects a matrix")));
+        return Err(EpherError::Type(format!("{name} expects a matrix").into()));
     };
     if rows != cols {
         return Err(domain_error(format!(
@@ -7710,10 +7850,13 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         // `q * list` stays a type error.
         "quaternion" => {
             let [w, x, y, z] = args.as_slice() else {
-                return Err(EpherError::Type(format!(
-                    "quaternion expects 4 real numbers (w, x, y, z), got {}",
-                    args.len()
-                )));
+                return Err(EpherError::Type(
+                    format!(
+                        "quaternion expects 4 real numbers (w, x, y, z), got {}",
+                        args.len()
+                    )
+                    .into(),
+                ));
             };
             Ok(Value::Quaternion {
                 w: real_component("w", w)?,
@@ -7758,13 +7901,13 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         }
         "qrot" => {
             let [q, v] = args.as_slice() else {
-                return Err(EpherError::Type(format!(
-                    "qrot expects (q, v), got {} argument(s)",
-                    args.len()
-                )));
+                return Err(EpherError::Type(
+                    format!("qrot expects (q, v), got {} argument(s)", args.len()).into(),
+                ));
             };
-            let q = as_quaternion(q)
-                .ok_or_else(|| EpherError::Type(format!("qrot expects a quaternion, got {q}")))?;
+            let q = as_quaternion(q).ok_or_else(|| {
+                EpherError::Type(format!("qrot expects a quaternion, got {q}").into())
+            })?;
             let v = vector_of(name, v)?;
             let turned = q
                 .rotate(v)
@@ -7786,20 +7929,19 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         }
         "m2q" => {
             let [value] = args.as_slice() else {
-                return Err(EpherError::Type(format!(
-                    "m2q expects 1 matrix, got {} argument(s)",
-                    args.len()
-                )));
+                return Err(EpherError::Type(
+                    format!("m2q expects 1 matrix, got {} argument(s)", args.len()).into(),
+                ));
             };
             let Value::Matrix { rows, cols, data } = value else {
-                return Err(EpherError::Type(format!(
-                    "m2q expects a matrix, got {value}"
-                )));
+                return Err(EpherError::Type(
+                    format!("m2q expects a matrix, got {value}").into(),
+                ));
             };
             if (*rows, *cols) != (3, 3) {
-                return Err(EpherError::Type(format!(
-                    "m2q expects a 3x3 rotation matrix, got {rows}x{cols}"
-                )));
+                return Err(EpherError::Type(
+                    format!("m2q expects a 3x3 rotation matrix, got {rows}x{cols}").into(),
+                ));
             }
             Ok(quaternion_value(Quaternion::from_matrix([
                 [data[0], data[1], data[2]],
@@ -7809,15 +7951,16 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         }
         "qslerp" => {
             let [a, b, t] = args.as_slice() else {
-                return Err(EpherError::Type(format!(
-                    "qslerp expects (q1, q2, t), got {} argument(s)",
-                    args.len()
-                )));
+                return Err(EpherError::Type(
+                    format!("qslerp expects (q1, q2, t), got {} argument(s)", args.len()).into(),
+                ));
             };
-            let a = as_quaternion(a)
-                .ok_or_else(|| EpherError::Type(format!("qslerp expects quaternions, got {a}")))?;
-            let b = as_quaternion(b)
-                .ok_or_else(|| EpherError::Type(format!("qslerp expects quaternions, got {b}")))?;
+            let a = as_quaternion(a).ok_or_else(|| {
+                EpherError::Type(format!("qslerp expects quaternions, got {a}").into())
+            })?;
+            let b = as_quaternion(b).ok_or_else(|| {
+                EpherError::Type(format!("qslerp expects quaternions, got {b}").into())
+            })?;
             let t = one_float(name, std::slice::from_ref(t))?;
             let q = a
                 .slerp(b, t)
@@ -8045,9 +8188,9 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                 Value::Quaternion { w, x, y, z } => {
                     Ok(Value::Float(Quaternion::new(*w, *x, *y, *z).norm()))
                 }
-                _ => Err(EpherError::Type(format!(
-                    "{name} expects a number, got {v}"
-                ))),
+                _ => Err(EpherError::Type(
+                    format!("{name} expects a number, got {v}").into(),
+                )),
             }
         }
         // Complex parts (ADR-0043): re/im/arg read the rectangular and
@@ -8066,16 +8209,18 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                         Value::Float(*y),
                         Value::Float(*z),
                     ])),
-                    _ => Err(EpherError::Type(format!("{name} expects a number, got {v}"))),
+                    _ => Err(EpherError::Type(
+                        format!("{name} expects a number, got {v}").into(),
+                    )),
                 };
             }
             let c = match v {
                 Value::Float(x) => Complex::new(*x, 0.0),
                 Value::Complex(c) => *c,
                 _ => {
-                    return Err(EpherError::Type(format!(
-                        "{name} expects a number, got {v}"
-                    )))
+                    return Err(EpherError::Type(
+                        format!("{name} expects a number, got {v}").into(),
+                    ))
                 }
             };
             Ok(Value::Float(match name {
@@ -8092,9 +8237,9 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                 Value::Quaternion { w, x, y, z } => {
                     Ok(quaternion_value(Quaternion::new(*w, *x, *y, *z).conj()))
                 }
-                _ => Err(EpherError::Type(format!(
-                    "{name} expects a number, got {v}"
-                ))),
+                _ => Err(EpherError::Type(
+                    format!("{name} expects a number, got {v}").into(),
+                )),
             }
         }
         // Exact fractions (ADR-0043): exact(x) reconstructs the rational
@@ -8199,17 +8344,16 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         }
         "frac" => {
             let [n, d] = args.as_slice() else {
-                return Err(EpherError::Type(format!(
-                    "frac expects 2 arguments, got {}",
-                    args.len()
-                )));
+                return Err(EpherError::Type(
+                    format!("frac expects 2 arguments, got {}", args.len()).into(),
+                ));
             };
             match (n, d) {
                 (Value::Float(n), Value::Float(d)) => {
                     let (Some(n), Some(d)) = (float_to_int(*n), float_to_int(*d)) else {
-                        return Err(EpherError::Type(format!(
-                            "frac expects integer arguments, got {n:?} and {d:?}"
-                        )));
+                        return Err(EpherError::Type(
+                            format!("frac expects integer arguments, got {n:?} and {d:?}").into(),
+                        ));
                     };
                     if d == 0 {
                         return Err(EpherError::ZeroDivision);
@@ -8219,9 +8363,9 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                         BigInt::from(d),
                     )))
                 }
-                _ => Err(EpherError::Type(format!(
-                    "frac expects numbers, got {n:?} and {d:?}"
-                ))),
+                _ => Err(EpherError::Type(
+                    format!("frac expects numbers, got {n:?} and {d:?}").into(),
+                )),
             }
         }
         "fact" => {
@@ -8308,26 +8452,25 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         }
         "modpow" => {
             let [b, e, m] = args.as_slice() else {
-                return Err(EpherError::Type(format!(
-                    "modpow expects 3 arguments, got {}",
-                    args.len()
-                )));
+                return Err(EpherError::Type(
+                    format!("modpow expects 3 arguments, got {}", args.len()).into(),
+                ));
             };
             let (b, e, m) = match (b, e, m) {
                 (Value::Float(b), Value::Float(e), Value::Float(m)) => {
                     let (Some(b), Some(e), Some(m)) =
                         (float_to_int(*b), float_to_int(*e), float_to_int(*m))
                     else {
-                        return Err(EpherError::Type(format!(
-                            "modpow expects integers, got {b:?}, {e:?}, {m:?}"
-                        )));
+                        return Err(EpherError::Type(
+                            format!("modpow expects integers, got {b:?}, {e:?}, {m:?}").into(),
+                        ));
                     };
                     (b, e, m)
                 }
                 _ => {
-                    return Err(EpherError::Type(format!(
-                        "modpow expects numbers, got {b:?}, {e:?}, {m:?}"
-                    )))
+                    return Err(EpherError::Type(
+                        format!("modpow expects numbers, got {b:?}, {e:?}, {m:?}").into(),
+                    ))
                 }
             };
             if m == 0 {
@@ -8429,9 +8572,9 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                 Value::List(items) => Ok(Value::Float(items.len() as f64)),
                 // String length (ADR-0054): characters, not bytes.
                 Value::Str(s) => Ok(Value::Float(s.chars().count() as f64)),
-                other => Err(EpherError::Type(format!(
-                    "len expects a list or string, got {other:?}"
-                ))),
+                other => Err(EpherError::Type(
+                    format!("len expects a list or string, got {other:?}").into(),
+                )),
             }
         }
         // Strings in, strings out (ADR-0054): `str` spells one value
@@ -8439,10 +8582,9 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         // with spaces; the line a loop collects.
         "str" => {
             let [v] = args.as_slice() else {
-                return Err(EpherError::Type(format!(
-                    "str expects 1 argument, got {}",
-                    args.len()
-                )));
+                return Err(EpherError::Type(
+                    format!("str expects 1 argument, got {}", args.len()).into(),
+                ));
             };
             Ok(Value::Str(format_value(v, &DisplayPrefs::default())))
         }
@@ -8475,17 +8617,19 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                 let s = one_string("substr", std::slice::from_ref(s))?;
                 Ok(Value::Str(substr_chars(&s, *start, *len)?))
             }
-            other => Err(EpherError::Type(format!(
-                "substr expects a string, a start, and an optional length, got {} argument(s)",
-                other.len()
-            ))),
+            other => Err(EpherError::Type(
+                format!(
+                    "substr expects a string, a start, and an optional length, got {} argument(s)",
+                    other.len()
+                )
+                .into(),
+            )),
         },
         "split" => {
             let [s, sep] = args.as_slice() else {
-                return Err(EpherError::Type(format!(
-                    "split expects 2 arguments, got {}",
-                    args.len()
-                )));
+                return Err(EpherError::Type(
+                    format!("split expects 2 arguments, got {}", args.len()).into(),
+                ));
             };
             let s = one_string("split", std::slice::from_ref(s))?;
             let sep = one_string("split", std::slice::from_ref(sep))?;
@@ -8505,10 +8649,13 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         "join" => match args.as_slice() {
             [items, sep] => {
                 let Value::List(items) = items else {
-                    return Err(EpherError::Type(format!(
-                        "join expects a list, got {}",
-                        format_value(items, &DisplayPrefs::default())
-                    )));
+                    return Err(EpherError::Type(
+                        format!(
+                            "join expects a list, got {}",
+                            format_value(items, &DisplayPrefs::default())
+                        )
+                        .into(),
+                    ));
                 };
                 let sep = one_string("join", std::slice::from_ref(sep))?;
                 let parts: Vec<String> = items
@@ -8520,17 +8667,15 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                     .collect();
                 Ok(Value::Str(parts.join(&sep)))
             }
-            other => Err(EpherError::Type(format!(
-                "join expects 2 arguments, got {}",
-                other.len()
-            ))),
+            other => Err(EpherError::Type(
+                format!("join expects 2 arguments, got {}", other.len()).into(),
+            )),
         },
         "find" => {
             let [s, sub] = args.as_slice() else {
-                return Err(EpherError::Type(format!(
-                    "find expects 2 arguments, got {}",
-                    args.len()
-                )));
+                return Err(EpherError::Type(
+                    format!("find expects 2 arguments, got {}", args.len()).into(),
+                ));
             };
             let s = one_string("find", std::slice::from_ref(s))?;
             let sub = one_string("find", std::slice::from_ref(sub))?;
@@ -8547,10 +8692,9 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         }
         "replace" => {
             let [v1, v2, v3] = args.as_slice() else {
-                return Err(EpherError::Type(format!(
-                    "replace expects 3 arguments, got {}",
-                    args.len()
-                )));
+                return Err(EpherError::Type(
+                    format!("replace expects 3 arguments, got {}", args.len()).into(),
+                ));
             };
             let s = one_string("replace", &[v1.clone()])?;
             let old = one_string("replace", &[v2.clone()])?;
@@ -8574,10 +8718,13 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                 }
                 Ok(Value::Str(format!("{value:.*}", *digits as usize)))
             }
-            other => Err(EpherError::Type(format!(
-                "fixed expects a number and a number of digits, got {} argument(s)",
-                other.len()
-            ))),
+            other => Err(EpherError::Type(
+                format!(
+                    "fixed expects a number and a number of digits, got {} argument(s)",
+                    other.len()
+                )
+                .into(),
+            )),
         },
         "sort" => {
             let mut xs = any_floats(name, &args)?;
@@ -8622,14 +8769,17 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             let (list, k) = match args.as_slice() {
                 [Value::List(items), Value::Float(k)] => (items.clone(), *k),
                 _ => {
-                    return Err(EpherError::Type(format!(
-                        "{name} expects a list and a whole number 1..3, got {} argument(s)",
-                        args.len()
-                    )))
+                    return Err(EpherError::Type(
+                        format!(
+                            "{name} expects a list and a whole number 1..3, got {} argument(s)",
+                            args.len()
+                        )
+                        .into(),
+                    ))
                 }
             };
             let k = float_to_int(k).ok_or_else(|| {
-                EpherError::Type(format!("{name} expects a whole number 1..3, got {k}"))
+                EpherError::Type(format!("{name} expects a whole number 1..3, got {k}").into())
             })?;
             if !(1..=3).contains(&k) || list.is_empty() {
                 return Err(domain_error(format!(
@@ -8641,9 +8791,9 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                 match item {
                     Value::Float(x) => xs.push(*x),
                     other => {
-                        return Err(EpherError::Type(format!(
-                            "{name} expects numbers, got {other:?}"
-                        )))
+                        return Err(EpherError::Type(
+                            format!("{name} expects numbers, got {other:?}").into(),
+                        ))
                     }
                 }
             }
@@ -8659,9 +8809,9 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                             match item {
                                 Value::Float(x) => out.push(*x),
                                 other => {
-                                    return Err(EpherError::Type(format!(
-                                        "{name} expects numbers, got {other:?}"
-                                    )))
+                                    return Err(EpherError::Type(
+                                        format!("{name} expects numbers, got {other:?}").into(),
+                                    ))
                                 }
                             }
                         }
@@ -8670,10 +8820,13 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                     (to(a)?, to(b)?)
                 }
                 _ => {
-                    return Err(EpherError::Type(format!(
-                        "{name} expects two same-length lists, got {} argument(s)",
-                        args.len()
-                    )))
+                    return Err(EpherError::Type(
+                        format!(
+                            "{name} expects two same-length lists, got {} argument(s)",
+                            args.len()
+                        )
+                        .into(),
+                    ))
                 }
             };
             if xs.is_empty() {
@@ -8708,10 +8861,13 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                 [Value::Float(x)] => (*x, 0.0, 1.0),
                 [Value::Float(x), Value::Float(mu), Value::Float(sigma)] => (*x, *mu, *sigma),
                 _ => {
-                    return Err(EpherError::Type(format!(
-                        "{name} expects 1 or 3 numbers, got {} argument(s)",
-                        args.len()
-                    )))
+                    return Err(EpherError::Type(
+                        format!(
+                            "{name} expects 1 or 3 numbers, got {} argument(s)",
+                            args.len()
+                        )
+                        .into(),
+                    ))
                 }
             };
             if sigma <= 0.0 {
@@ -8939,10 +9095,13 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                     (data_list(name, &args, 0)?, *mu0, *sigma)
                 }
                 _ => {
-                    return Err(EpherError::Type(format!(
-                        "{name} expects a data list, a mean, and sigma, got {} argument(s)",
-                        args.len()
-                    )))
+                    return Err(EpherError::Type(
+                        format!(
+                            "{name} expects a data list, a mean, and sigma, got {} argument(s)",
+                            args.len()
+                        )
+                        .into(),
+                    ))
                 }
             };
             if data.len() < 2 {
@@ -8963,10 +9122,13 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             let (data, mu0) = match args.as_slice() {
                 [_d, Value::Float(mu0)] => (data_list(name, &args, 0)?, *mu0),
                 _ => {
-                    return Err(EpherError::Type(format!(
-                        "{name} expects a data list and a mean, got {} argument(s)",
-                        args.len()
-                    )))
+                    return Err(EpherError::Type(
+                        format!(
+                            "{name} expects a data list and a mean, got {} argument(s)",
+                            args.len()
+                        )
+                        .into(),
+                    ))
                 }
             };
             if data.len() < 2 {
@@ -9024,10 +9186,9 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             // incomplete beta the t family's tail work already relies
             // on (puruspe's betai behind the clamping wrapper).
             if args.len() < 2 {
-                return Err(EpherError::Type(format!(
-                    "anova needs at least two lists, got {}",
-                    args.len()
-                )));
+                return Err(EpherError::Type(
+                    format!("anova needs at least two lists, got {}", args.len()).into(),
+                ));
             }
             let mut groups = Vec::with_capacity(args.len());
             for i in 0..args.len() {
@@ -9082,10 +9243,13 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                     (data_list(name, &args, 0)?, *sigma, *level)
                 }
                 _ => {
-                    return Err(EpherError::Type(format!(
-                        "{name} expects a data list, sigma, and a level, got {} argument(s)",
-                        args.len()
-                    )))
+                    return Err(EpherError::Type(
+                        format!(
+                            "{name} expects a data list, sigma, and a level, got {} argument(s)",
+                            args.len()
+                        )
+                        .into(),
+                    ))
                 }
             };
             if data.is_empty() {
@@ -9104,10 +9268,13 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             let (data, level) = match args.as_slice() {
                 [_d, Value::Float(level)] => (data_list(name, &args, 0)?, *level),
                 _ => {
-                    return Err(EpherError::Type(format!(
-                        "{name} expects a data list and a level, got {} argument(s)",
-                        args.len()
-                    )))
+                    return Err(EpherError::Type(
+                        format!(
+                            "{name} expects a data list and a level, got {} argument(s)",
+                            args.len()
+                        )
+                        .into(),
+                    ))
                 }
             };
             if data.len() < 2 {
@@ -9133,10 +9300,13 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                     (data_list(name, &args, 0)?, data_list(name, &args, 1)?)
                 }
                 _ => {
-                    return Err(EpherError::Type(format!(
-                        "{name} expects two same-length non-empty lists, got {} argument(s)",
-                        args.len()
-                    )))
+                    return Err(EpherError::Type(
+                        format!(
+                            "{name} expects two same-length non-empty lists, got {} argument(s)",
+                            args.len()
+                        )
+                        .into(),
+                    ))
                 }
             };
             let mut chi2 = 0.0;
@@ -9157,34 +9327,40 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         }
         "dec" => {
             let [x] = args.as_slice() else {
-                return Err(EpherError::Type(format!(
-                    "dec expects 1 argument, got {}",
-                    args.len()
-                )));
+                return Err(EpherError::Type(
+                    format!("dec expects 1 argument, got {}", args.len()).into(),
+                ));
             };
             match x {
-                Value::Float(n) => float_to_decimal(*n)
-                    .map(Value::Decimal)
-                    .ok_or_else(|| EpherError::Type(format!("cannot convert {n} to a decimal"))),
-                other => Err(EpherError::Type(format!(
-                    "dec expects a number, got {other:?}"
-                ))),
+                Value::Float(n) => float_to_decimal(*n).map(Value::Decimal).ok_or_else(|| {
+                    EpherError::Type(KeyedMessage::new(
+                        "err-type-cannot-convert-decimal",
+                        "cannot convert {value} to a decimal",
+                        vec![("value", n.to_string())],
+                    ))
+                }),
+                other => Err(EpherError::Type(
+                    format!("dec expects a number, got {other:?}").into(),
+                )),
             }
         }
         "big" => {
             let [x] = args.as_slice() else {
-                return Err(EpherError::Type(format!(
-                    "big expects 1 argument, got {}",
-                    args.len()
-                )));
+                return Err(EpherError::Type(
+                    format!("big expects 1 argument, got {}", args.len()).into(),
+                ));
             };
             match x {
-                Value::Float(n) => float_to_big(*n)
-                    .map(Value::Big)
-                    .ok_or_else(|| EpherError::Type(format!("cannot convert {n} to big"))),
-                other => Err(EpherError::Type(format!(
-                    "big expects a number, got {other:?}"
-                ))),
+                Value::Float(n) => float_to_big(*n).map(Value::Big).ok_or_else(|| {
+                    EpherError::Type(KeyedMessage::new(
+                        "err-type-cannot-convert-big",
+                        "cannot convert {value} to big",
+                        vec![("value", n.to_string())],
+                    ))
+                }),
+                other => Err(EpherError::Type(
+                    format!("big expects a number, got {other:?}").into(),
+                )),
             }
         }
         _ => match astro::call(name, args) {
@@ -9367,9 +9543,9 @@ fn stmt_flow(stmt: &Statement, env: &mut Env, steps: &mut u64) -> Result<Flow, E
                 None => Flow::Normal(None),
             },
             other => {
-                return Err(EpherError::Type(format!(
-                    "if condition must be a boolean, got {other:?}"
-                )));
+                return Err(EpherError::Type(
+                    format!("if condition must be a boolean, got {other:?}").into(),
+                ));
             }
         },
         Statement::Return(expr) => Flow::Return(eval(expr, env)?),
@@ -9378,18 +9554,24 @@ fn stmt_flow(stmt: &Statement, env: &mut Env, steps: &mut u64) -> Result<Flow, E
         Statement::Destructure(names, expr) => {
             let value = eval(expr, env)?;
             let Value::List(items) = &value else {
-                return Err(EpherError::Type(format!(
-                    "destructuring needs a list to take apart, got {}; \
+                return Err(EpherError::Type(
+                    format!(
+                        "destructuring needs a list to take apart, got {}; \
                      try {{a, b}} = {{1, 2}}",
-                    format_value(&value, &DisplayPrefs::default())
-                )));
+                        format_value(&value, &DisplayPrefs::default())
+                    )
+                    .into(),
+                ));
             };
             if items.len() != names.len() {
-                return Err(EpherError::Type(format!(
-                    "the pattern has {} name(s) but the list holds {} value(s)",
-                    names.len(),
-                    items.len()
-                )));
+                return Err(EpherError::Type(
+                    format!(
+                        "the pattern has {} name(s) but the list holds {} value(s)",
+                        names.len(),
+                        items.len()
+                    )
+                    .into(),
+                ));
             }
             for (name, item) in names.iter().zip(items) {
                 if name == "_" {
@@ -9571,9 +9753,9 @@ fn run_while(
             },
             Value::Bool(false) => break,
             other => {
-                return Err(EpherError::Type(format!(
-                    "while condition must be a boolean, got {other:?}"
-                )));
+                return Err(EpherError::Type(
+                    format!("while condition must be a boolean, got {other:?}").into(),
+                ));
             }
         }
     }
@@ -9604,30 +9786,29 @@ fn run_for(
         ForIterable::Items(expr) => match eval(expr, env)? {
             Value::List(items) => items,
             other => {
-                return Err(EpherError::Type(format!(
-                    "for needs a list or a range, got {other:?}; \
+                return Err(EpherError::Type(
+                    format!(
+                        "for needs a list or a range, got {other:?}; \
                      try `for i in 1 to 5 do ...` or `for x in d do ...`"
-                )))
+                    )
+                    .into(),
+                ))
             }
         },
         ForIterable::Range { start, end, step } => {
             let Value::Float(start) = eval(start, env)? else {
-                return Err(EpherError::Type(
-                    "the range start must be a number".to_string(),
-                ));
+                return Err(EpherError::Type("the range start must be a number".into()));
             };
             let Value::Float(end) = eval(end, env)? else {
-                return Err(EpherError::Type(
-                    "the range end must be a number".to_string(),
-                ));
+                return Err(EpherError::Type("the range end must be a number".into()));
             };
             let step = match step {
                 Some(expr) => match eval(expr, env)? {
                     Value::Float(s) => s,
                     other => {
-                        return Err(EpherError::Type(format!(
-                            "the step must be a number, got {other:?}"
-                        )))
+                        return Err(EpherError::Type(
+                            format!("the step must be a number, got {other:?}").into(),
+                        ))
                     }
                 },
                 None => 1.0,
@@ -10497,7 +10678,7 @@ fn binop(lhs: Value, rhs: Value, op: BinOp) -> Result<Value, EpherError> {
             return Ok(Value::Str(format!("{a}{b}")));
         }
         return Err(EpherError::Type(
-            "strings only support + (concatenation)".to_string(),
+            "strings only support + (concatenation)".into(),
         ));
     }
     match (&lhs, &rhs) {
@@ -10506,37 +10687,67 @@ fn binop(lhs: Value, rhs: Value, op: BinOp) -> Result<Value, EpherError> {
             Ok(Value::Rational(rational_binop(op, a.clone(), b.clone())?))
         }
         (Value::Float(a), Value::Rational(b)) => {
-            let a = BigRational::from_float(*a)
-                .ok_or_else(|| EpherError::Type(format!("cannot promote {a} to a rational")))?;
+            let a = BigRational::from_float(*a).ok_or_else(|| {
+                EpherError::Type(KeyedMessage::new(
+                    "err-type-cannot-promote-rational",
+                    "cannot promote {value} to a rational",
+                    vec![("value", a.to_string())],
+                ))
+            })?;
             Ok(Value::Rational(rational_binop(op, a, b.clone())?))
         }
         (Value::Rational(a), Value::Float(b)) => {
-            let b = BigRational::from_float(*b)
-                .ok_or_else(|| EpherError::Type(format!("cannot promote {b} to a rational")))?;
+            let b = BigRational::from_float(*b).ok_or_else(|| {
+                EpherError::Type(KeyedMessage::new(
+                    "err-type-cannot-promote-rational",
+                    "cannot promote {value} to a rational",
+                    vec![("value", b.to_string())],
+                ))
+            })?;
             Ok(Value::Rational(rational_binop(op, a.clone(), b)?))
         }
         (Value::Decimal(a), Value::Decimal(b)) => {
             Ok(Value::Decimal(decimal_binop(op, a.clone(), b.clone())?))
         }
         (Value::Float(a), Value::Decimal(b)) => {
-            let a = float_to_decimal(*a)
-                .ok_or_else(|| EpherError::Type(format!("cannot promote {a} to a decimal")))?;
+            let a = float_to_decimal(*a).ok_or_else(|| {
+                EpherError::Type(KeyedMessage::new(
+                    "err-type-cannot-promote-decimal",
+                    "cannot promote {value} to a decimal",
+                    vec![("value", a.to_string())],
+                ))
+            })?;
             Ok(Value::Decimal(decimal_binop(op, a, b.clone())?))
         }
         (Value::Decimal(a), Value::Float(b)) => {
-            let b = float_to_decimal(*b)
-                .ok_or_else(|| EpherError::Type(format!("cannot promote {b} to a decimal")))?;
+            let b = float_to_decimal(*b).ok_or_else(|| {
+                EpherError::Type(KeyedMessage::new(
+                    "err-type-cannot-promote-decimal",
+                    "cannot promote {value} to a decimal",
+                    vec![("value", b.to_string())],
+                ))
+            })?;
             Ok(Value::Decimal(decimal_binop(op, a.clone(), b)?))
         }
         (Value::Big(a), Value::Big(b)) => Ok(Value::Big(big_binop(op, a.clone(), b.clone())?)),
         (Value::Float(a), Value::Big(b)) => {
-            let a = float_to_big(*a)
-                .ok_or_else(|| EpherError::Type(format!("cannot promote {a} to big")))?;
+            let a = float_to_big(*a).ok_or_else(|| {
+                EpherError::Type(KeyedMessage::new(
+                    "err-type-cannot-promote-big",
+                    "cannot promote {value} to big",
+                    vec![("value", a.to_string())],
+                ))
+            })?;
             Ok(Value::Big(big_binop(op, a, b.clone())?))
         }
         (Value::Big(a), Value::Float(b)) => {
-            let b = float_to_big(*b)
-                .ok_or_else(|| EpherError::Type(format!("cannot promote {b} to big")))?;
+            let b = float_to_big(*b).ok_or_else(|| {
+                EpherError::Type(KeyedMessage::new(
+                    "err-type-cannot-promote-big",
+                    "cannot promote {value} to big",
+                    vec![("value", b.to_string())],
+                ))
+            })?;
             Ok(Value::Big(big_binop(op, a.clone(), b)?))
         }
         // Complex arithmetic (ADR-0043): floats promote to complex, the
@@ -10552,9 +10763,9 @@ fn binop(lhs: Value, rhs: Value, op: BinOp) -> Result<Value, EpherError> {
             Complex::new(*a, 0.0),
             *b,
         )?)),
-        _ => Err(EpherError::Type(format!(
-            "cannot combine {lhs:?} and {rhs:?}"
-        ))),
+        _ => Err(EpherError::Type(
+            format!("cannot combine {lhs:?} and {rhs:?}").into(),
+        )),
     }
 }
 
@@ -10563,18 +10774,21 @@ fn binop(lhs: Value, rhs: Value, op: BinOp) -> Result<Value, EpherError> {
 /// honest float-vs-exact comparison.
 fn numeric_f64(v: &Value) -> Result<f64, EpherError> {
     use num_traits::ToPrimitive;
+    // All four arms share one key: the value's own repr fills the
+    // placeholder, so Display reads exactly as the old prose did.
+    let incomparable = |value: String| {
+        EpherError::Type(KeyedMessage::new(
+            "err-type-cannot-compare",
+            "cannot compare {value}",
+            vec![("value", value)],
+        ))
+    };
     match v {
         Value::Float(x) => Ok(*x),
-        Value::Rational(r) => r
-            .to_f64()
-            .ok_or_else(|| EpherError::Type(format!("cannot compare {v}"))),
-        Value::Decimal(d) => d
-            .to_f64()
-            .ok_or_else(|| EpherError::Type(format!("cannot compare {v}"))),
-        Value::Big(b) => b
-            .to_f64()
-            .ok_or_else(|| EpherError::Type(format!("cannot compare {v}"))),
-        other => Err(EpherError::Type(format!("cannot compare {other:?}"))),
+        Value::Rational(r) => r.to_f64().ok_or_else(|| incomparable(v.to_string())),
+        Value::Decimal(d) => d.to_f64().ok_or_else(|| incomparable(v.to_string())),
+        Value::Big(b) => b.to_f64().ok_or_else(|| incomparable(v.to_string())),
+        other => Err(incomparable(format!("{other:?}"))),
     }
 }
 
@@ -10586,17 +10800,17 @@ fn matrix_binop(lhs: Value, rhs: Value, op: BinOp) -> Result<Value, EpherError> 
     let as_matrix = |v: Value| -> Result<(usize, usize, Vec<f64>), EpherError> {
         match v {
             Value::Matrix { rows, cols, data } => Ok((rows, cols, data)),
-            other => Err(EpherError::Type(format!(
-                "cannot combine a matrix with {other:?}"
-            ))),
+            other => Err(EpherError::Type(
+                format!("cannot combine a matrix with {other:?}").into(),
+            )),
         }
     };
     let as_scalar = |v: &Value| -> Result<f64, EpherError> {
         match v {
             Value::Float(x) => Ok(*x),
-            other => Err(EpherError::Type(format!(
-                "a matrix only scales by a number, got {other:?}"
-            ))),
+            other => Err(EpherError::Type(
+                format!("a matrix only scales by a number, got {other:?}").into(),
+            )),
         }
     };
     match (&lhs, &rhs) {
@@ -10606,9 +10820,9 @@ fn matrix_binop(lhs: Value, rhs: Value, op: BinOp) -> Result<Value, EpherError> 
             match op {
                 BinOp::Add | BinOp::Sub => {
                     if ra != rb || ca != cb {
-                        return Err(EpherError::Type(format!(
-                            "matrix shapes must match: {ra}x{ca} and {rb}x{cb}"
-                        )));
+                        return Err(EpherError::Type(
+                            format!("matrix shapes must match: {ra}x{ca} and {rb}x{cb}").into(),
+                        ));
                     }
                     let data = a
                         .iter()
@@ -10629,9 +10843,10 @@ fn matrix_binop(lhs: Value, rhs: Value, op: BinOp) -> Result<Value, EpherError> 
                 }
                 BinOp::Mul => {
                     if ca != rb {
-                        return Err(EpherError::Type(format!(
-                            "matrix product needs {ca} columns in A and {rb} rows in B"
-                        )));
+                        return Err(EpherError::Type(
+                            format!("matrix product needs {ca} columns in A and {rb} rows in B")
+                                .into(),
+                        ));
                     }
                     let mut data = vec![0.0; ra * cb];
                     for i in 0..ra {
@@ -10649,10 +10864,10 @@ fn matrix_binop(lhs: Value, rhs: Value, op: BinOp) -> Result<Value, EpherError> 
                     })
                 }
                 BinOp::Div => Err(EpherError::Type(
-                    "cannot divide by a matrix; multiply by inv(M) instead".to_string(),
+                    "cannot divide by a matrix; multiply by inv(M) instead".into(),
                 )),
                 BinOp::Pow => Err(EpherError::Type(
-                    "a matrix power needs one matrix and a whole number".to_string(),
+                    "a matrix power needs one matrix and a whole number".into(),
                 )),
             }
         }
@@ -10673,14 +10888,16 @@ fn matrix_binop(lhs: Value, rhs: Value, op: BinOp) -> Result<Value, EpherError> 
                     // The whole-number matrix power (ADR-0049): n = 0 is
                     // the identity, so powers need square matrices.
                     if rows != cols {
-                        return Err(EpherError::Type(format!(
-                            "the matrix power needs a square matrix, got {rows}x{cols}"
-                        )));
+                        return Err(EpherError::Type(
+                            format!("the matrix power needs a square matrix, got {rows}x{cols}")
+                                .into(),
+                        ));
                     }
                     if s.fract() != 0.0 || !s.is_finite() || s < 0.0 || s > 1024.0 {
-                        return Err(EpherError::Type(format!(
-                            "the matrix power needs a whole number 0..=1024, got {s}"
-                        )));
+                        return Err(EpherError::Type(
+                            format!("the matrix power needs a whole number 0..=1024, got {s}")
+                                .into(),
+                        ));
                     }
                     let n = s as usize;
                     let mut result = identity_matrix(*rows);
@@ -10701,9 +10918,10 @@ fn matrix_binop(lhs: Value, rhs: Value, op: BinOp) -> Result<Value, EpherError> 
                         data: result,
                     })
                 }
-                BinOp::Add | BinOp::Sub => Err(EpherError::Type(format!(
-                    "a matrix and a number only multiply, divide, or power, not {op:?}"
-                ))),
+                BinOp::Add | BinOp::Sub => Err(EpherError::Type(
+                    format!("a matrix and a number only multiply, divide, or power, not {op:?}")
+                        .into(),
+                )),
             }
         }
         (Value::Float(_), Value::Matrix { rows, cols, data }) => {
@@ -10715,13 +10933,11 @@ fn matrix_binop(lhs: Value, rhs: Value, op: BinOp) -> Result<Value, EpherError> 
                     data: data.iter().map(|x| s * x).collect(),
                 }),
                 BinOp::Add | BinOp::Sub | BinOp::Div | BinOp::Pow => Err(EpherError::Type(
-                    "a matrix only scales by a number on its left for *".to_string(),
+                    "a matrix only scales by a number on its left for *".into(),
                 )),
             }
         }
-        _ => Err(EpherError::Type(
-            "cannot combine a matrix with that".to_string(),
-        )),
+        _ => Err(EpherError::Type("cannot combine a matrix with that".into())),
     }
 }
 
@@ -10754,9 +10970,9 @@ fn as_quantity(v: Value) -> Result<(f64, Dims, Option<(String, f64)>), EpherErro
     match v {
         Value::Float(x) => Ok((x, [0; 7], None)),
         Value::Quantity { value, dims, unit } => Ok((value, dims, unit)),
-        other => Err(EpherError::Type(format!(
-            "cannot combine quantities with {other:?}"
-        ))),
+        other => Err(EpherError::Type(
+            format!("cannot combine quantities with {other:?}").into(),
+        )),
     }
 }
 
@@ -10802,15 +11018,19 @@ fn quantity_binop(lhs: Value, rhs: Value, op: BinOp) -> Result<Value, EpherError
         }
         BinOp::Pow => {
             if db != zero {
-                return Err(EpherError::Type(format!(
-                    "cannot raise to a quantity ({})",
-                    quantity_display(b, db, ub)
-                )));
+                return Err(EpherError::Type(
+                    format!(
+                        "cannot raise to a quantity ({})",
+                        quantity_display(b, db, ub)
+                    )
+                    .into(),
+                ));
             }
             if da != zero && (b.fract() != 0.0 || b.abs() > 127.0 || !b.is_finite()) {
-                return Err(EpherError::Type(format!(
-                    "a quantity can only be raised to a whole-number power, got {b}"
-                )));
+                return Err(EpherError::Type(
+                    format!("a quantity can only be raised to a whole-number power, got {b}")
+                        .into(),
+                ));
             }
             let dims = if da == zero {
                 zero
@@ -10906,34 +11126,32 @@ fn list_binop(lhs: Value, rhs: Value, op: BinOp) -> Result<Value, EpherError> {
             Value::Float(x) => Ok(*x),
             Value::Rational(r) => r
                 .to_f64()
-                .ok_or_else(|| EpherError::Type(format!("cannot use {v} as a list scalar"))),
+                .ok_or_else(|| EpherError::Type(format!("cannot use {v} as a list scalar").into())),
             Value::Decimal(d) => d
                 .to_f64()
-                .ok_or_else(|| EpherError::Type(format!("cannot use {v} as a list scalar"))),
+                .ok_or_else(|| EpherError::Type(format!("cannot use {v} as a list scalar").into())),
             Value::Big(b) => b
                 .to_f64()
-                .ok_or_else(|| EpherError::Type(format!("cannot use {v} as a list scalar"))),
-            other => Err(EpherError::Type(format!(
-                "cannot combine a list with {other:?}"
-            ))),
+                .ok_or_else(|| EpherError::Type(format!("cannot use {v} as a list scalar").into())),
+            other => Err(EpherError::Type(
+                format!("cannot combine a list with {other:?}").into(),
+            )),
         }
     };
     let apply = |a: f64, b: f64| float_binop(op, a, b);
     match (&lhs, &rhs) {
         (Value::List(a), Value::List(b)) => {
             if a.len() != b.len() {
-                return Err(EpherError::Type(format!(
-                    "lists have different lengths: {} and {}",
-                    a.len(),
-                    b.len()
-                )));
+                return Err(EpherError::Type(
+                    format!("lists have different lengths: {} and {}", a.len(), b.len()).into(),
+                ));
             }
             let mut out = Vec::with_capacity(a.len());
             for (x, y) in a.iter().zip(b.iter()) {
                 let (Value::Float(x), Value::Float(y)) = (x, y) else {
-                    return Err(EpherError::Type(format!(
-                        "cannot combine {x:?} and {y:?} elementwise"
-                    )));
+                    return Err(EpherError::Type(
+                        format!("cannot combine {x:?} and {y:?} elementwise").into(),
+                    ));
                 };
                 out.push(Value::Float(apply(*x, *y)?));
             }
@@ -10944,9 +11162,9 @@ fn list_binop(lhs: Value, rhs: Value, op: BinOp) -> Result<Value, EpherError> {
             let mut out = Vec::with_capacity(a.len());
             for v in a {
                 let Value::Float(x) = v else {
-                    return Err(EpherError::Type(format!(
-                        "cannot combine {v:?} elementwise"
-                    )));
+                    return Err(EpherError::Type(
+                        format!("cannot combine {v:?} elementwise").into(),
+                    ));
                 };
                 out.push(Value::Float(apply(*x, s)?));
             }
@@ -10957,17 +11175,17 @@ fn list_binop(lhs: Value, rhs: Value, op: BinOp) -> Result<Value, EpherError> {
             let mut out = Vec::with_capacity(b.len());
             for v in b {
                 let Value::Float(x) = v else {
-                    return Err(EpherError::Type(format!(
-                        "cannot combine {v:?} elementwise"
-                    )));
+                    return Err(EpherError::Type(
+                        format!("cannot combine {v:?} elementwise").into(),
+                    ));
                 };
                 out.push(Value::Float(apply(s, *x)?));
             }
             Ok(Value::List(out))
         }
-        _ => Err(EpherError::Type(format!(
-            "cannot combine {lhs:?} and {rhs:?}"
-        ))),
+        _ => Err(EpherError::Type(
+            format!("cannot combine {lhs:?} and {rhs:?}").into(),
+        )),
     }
 }
 
@@ -11028,10 +11246,13 @@ fn as_quaternion(v: &Value) -> Option<Quaternion> {
 
 fn quaternion_binop(lhs: Value, rhs: Value, op: BinOp) -> Result<Value, EpherError> {
     let (Some(a), Some(b)) = (as_quaternion(&lhs), as_quaternion(&rhs)) else {
-        return Err(EpherError::Type(format!(
-            "cannot combine {lhs} and {rhs}: quaternions pair with numbers, \
+        return Err(EpherError::Type(
+            format!(
+                "cannot combine {lhs} and {rhs}: quaternions pair with numbers, \
              complex values, and other quaternions"
-        )));
+            )
+            .into(),
+        ));
     };
     let value = match op {
         BinOp::Add => a + b,
@@ -11115,9 +11336,7 @@ fn rational_binop(op: BinOp, a: BigRational, b: BigRational) -> Result<BigRation
             // reciprocal); a fractional exponent has no exact rational
             // answer in general, so the layer refuses rather than guess
             if !b.is_integer() {
-                return Err(EpherError::Type(
-                    "rational exponentiation needs an integer exponent; work in floats for fractional powers".into(),
-                ));
+                return Err(EpherError::Type("rational exponentiation needs an integer exponent; work in floats for fractional powers".into()));
             }
             let exp = b
                 .numer()
@@ -11151,15 +11370,11 @@ fn decimal_binop(op: BinOp, a: Decimal, b: Decimal) -> Result<Decimal, EpherErro
             // exact for an integer exponent; fractional exponents refuse,
             // mirroring the other exact layers (ADR-0005)
             let Some(exp) = b.to_i64() else {
-                return Err(EpherError::Type(
-                    "decimal exponentiation needs an integer exponent; work in floats for fractional powers".into(),
-                ));
+                return Err(EpherError::Type("decimal exponentiation needs an integer exponent; work in floats for fractional powers".into()));
             };
             // to_i64 truncates, so integrality is checked separately
             if b != b.trunc() {
-                return Err(EpherError::Type(
-                    "decimal exponentiation needs an integer exponent; work in floats for fractional powers".into(),
-                ));
+                return Err(EpherError::Type("decimal exponentiation needs an integer exponent; work in floats for fractional powers".into()));
             }
             if exp.unsigned_abs() > 100_000 {
                 return Err(EpherError::Type("decimal exponent too large".into()));
@@ -11215,15 +11430,11 @@ fn big_binop(op: BinOp, a: BigDecimal, b: BigDecimal) -> Result<BigDecimal, Ephe
             // negative exponents through the division context); a
             // fractional exponent refuses, mirroring the other layers
             let Some(exp) = b.to_i64() else {
-                return Err(EpherError::Type(
-                    "big exponentiation needs an integer exponent; work in floats for fractional powers".into(),
-                ));
+                return Err(EpherError::Type("big exponentiation needs an integer exponent; work in floats for fractional powers".into()));
             };
             // to_i64 truncates, so integrality is checked separately
             if b.fractional_digit_count() > 0 {
-                return Err(EpherError::Type(
-                    "big exponentiation needs an integer exponent; work in floats for fractional powers".into(),
-                ));
+                return Err(EpherError::Type("big exponentiation needs an integer exponent; work in floats for fractional powers".into()));
             }
             // normalized() strips the context's trailing zeros on negative
             // exponents (2^-10 is exactly 0.0009765625, not 100 digits of it)
