@@ -6,7 +6,9 @@
 
 use std::collections::BTreeSet;
 
-use crate::{eval, evaluate, parse, CmpOp, Env, EpherError, Expression, KeyedMessage, Sample, Value};
+use crate::{
+    eval, evaluate, parse, CmpOp, Env, EpherError, Expression, KeyedMessage, Sample, Value,
+};
 
 /// The default x (or t/θ) domain for a curve kind, when the command names no
 /// bounds.
@@ -70,7 +72,11 @@ pub struct SampledCurve {
 pub fn parse_graph_source(source: &str) -> Result<CurveSpec, EpherError> {
     let source = source.trim();
     if source.is_empty() {
-        return Err(EpherError::Parse("empty graph command".to_string()));
+        return Err(EpherError::Parse(KeyedMessage::new(
+            "err-parse-empty-graph-command",
+            "empty graph command",
+            vec![],
+        )));
     }
 
     let (body, domain) = split_domain(source)?;
@@ -84,9 +90,11 @@ pub fn parse_graph_source(source: &str) -> Result<CurveSpec, EpherError> {
                 y: parse(y.trim())?,
             },
             _ => {
-                return Err(EpherError::Parse(
-                    "parametric graphs need two expressions: `param <x(t)>, <y(t)>`".to_string(),
-                ))
+                return Err(EpherError::Parse(KeyedMessage::new(
+                    "err-parse-parametric-needs-two",
+                    "parametric graphs need two expressions: `param <x(t)>, <y(t)>`",
+                    vec![],
+                )))
             }
         }
     } else if let Some(rest) = body.strip_prefix("polar ") {
@@ -113,9 +121,11 @@ pub fn parse_graph_source(source: &str) -> Result<CurveSpec, EpherError> {
         // inequality fills above stay Cartesian.
         if matches!(parsed, Expression::Compare(CmpOp::Eq, ..)) {
             if f.is_some() {
-                return Err(EpherError::Parse(
-                    "implicit relations cannot be filled; drop the y < or y > prefix".to_string(),
-                ));
+                return Err(EpherError::Parse(KeyedMessage::new(
+                    "err-parse-implicit-not-fillable",
+                    "implicit relations cannot be filled; drop the y < or y > prefix",
+                    vec![],
+                )));
             }
             CurveKind::Implicit(parsed)
         } else {
@@ -127,9 +137,13 @@ pub fn parse_graph_source(source: &str) -> Result<CurveSpec, EpherError> {
         None => default_domain(&kind),
     };
     if domain.0 >= domain.1 {
-        return Err(EpherError::Parse(format!(
-            "graph domain must run low to high, got {:.3} .. {:.3}",
-            domain.0, domain.1
+        return Err(EpherError::Parse(KeyedMessage::new(
+            "err-parse-graph-domain-order",
+            "graph domain must run low to high, got {low} .. {high}",
+            vec![
+                ("low", format!("{:.3}", domain.0)),
+                ("high", format!("{:.3}", domain.1)),
+            ],
         )));
     }
     Ok(CurveSpec { kind, domain, fill })
@@ -148,9 +162,11 @@ fn split_domain(source: &str) -> DomainSplit<'_> {
     let (body, bounds) = source.split_at(idx);
     let bounds = bounds.trim_start_matches(" from ");
     let Some((a, b)) = bounds.split_once(" to ") else {
-        return Err(EpherError::Parse(
-            "expected `from a to b` after the expression".to_string(),
-        ));
+        return Err(EpherError::Parse(KeyedMessage::new(
+            "err-parse-expected-from-to",
+            "expected `from a to b` after the expression",
+            vec![],
+        )));
     };
     let fa = evaluate(a.trim())?;
     let fb = evaluate(b.trim())?;
@@ -429,7 +445,11 @@ pub fn parse_table_source(source: &str) -> Result<TableSpec, EpherError> {
 
     let source = source.trim();
     if source.is_empty() {
-        return Err(EpherError::Parse("empty table command".to_string()));
+        return Err(EpherError::Parse(KeyedMessage::new(
+            "err-parse-empty-table-command",
+            "empty table command",
+            vec![],
+        )));
     }
     // The `exact`/`approx` display suffix (ADR-0054) sits at the very
     // end, so strip it first; then `derivative <expr>`, then `points n`,
@@ -446,9 +466,11 @@ pub fn parse_table_source(source: &str) -> Result<TableSpec, EpherError> {
             let (expr, d) = rest.split_at(idx);
             let d = d.trim_start_matches(" derivative ").trim();
             if d.is_empty() {
-                return Err(EpherError::Parse(
-                    "`derivative` needs an expression after it".to_string(),
-                ));
+                return Err(EpherError::Parse(KeyedMessage::new(
+                    "err-parse-derivative-needs-expression",
+                    "`derivative` needs an expression after it",
+                    vec![],
+                )));
             }
             (expr.trim(), Some(parse(d)?))
         }
@@ -460,10 +482,18 @@ pub fn parse_table_source(source: &str) -> Result<TableSpec, EpherError> {
             let n = n.trim_start_matches(" points ").trim();
             let n: usize = n
                 .parse()
-                .map_err(|_| EpherError::Parse(format!("`points {n}` needs a whole number")))?;
+                .map_err(|_| {
+                    EpherError::Parse(KeyedMessage::new(
+                        "err-parse-points-whole-number",
+                        "`points {n}` needs a whole number",
+                        vec![("n", n.to_string())],
+                    ))
+                })?;
             if !(1..=MAX_POINTS).contains(&n) {
-                return Err(EpherError::Parse(format!(
-                    "`points` must be between 1 and {MAX_POINTS}"
+                return Err(EpherError::Parse(KeyedMessage::new(
+                    "err-parse-points-out-of-range",
+                    "`points` must be between 1 and {max}",
+                    vec![("max", MAX_POINTS.to_string())],
                 )));
             }
             (expr.trim(), Some(n))
@@ -475,9 +505,11 @@ pub fn parse_table_source(source: &str) -> Result<TableSpec, EpherError> {
             let (expr, v) = rest.split_at(idx);
             let v = v.trim_start_matches(" values ").trim();
             if v.is_empty() {
-                return Err(EpherError::Parse(
-                    "`values` needs a list after it: `table x^2 values d`".to_string(),
-                ));
+                return Err(EpherError::Parse(KeyedMessage::new(
+                    "err-parse-values-needs-list",
+                    "`values` needs a list after it: `table x^2 values d`",
+                    vec![],
+                )));
             }
             (expr.trim(), Some(parse(v)?))
         }
@@ -487,21 +519,30 @@ pub fn parse_table_source(source: &str) -> Result<TableSpec, EpherError> {
     let (x_min, x_max) = domain.unwrap_or((-5.0, 5.0));
     if let Some(v) = &values {
         if domain.is_some() {
-            return Err(EpherError::Parse(
-                "choose one x source: `from a to b` or `values <list>`, not both".to_string(),
-            ));
+            return Err(EpherError::Parse(KeyedMessage::new(
+                "err-parse-x-source-from-vs-values",
+                "choose one x source: `from a to b` or `values <list>`, not both",
+                vec![],
+            )));
         }
         if points.is_some() {
-            return Err(EpherError::Parse(
-                "choose one x source: `points n` or `values <list>`, not both".to_string(),
-            ));
+            return Err(EpherError::Parse(KeyedMessage::new(
+                "err-parse-x-source-points-vs-values",
+                "choose one x source: `points n` or `values <list>`, not both",
+                vec![],
+            )));
         }
         let _ = v;
     }
     let _ = &values;
     if x_min >= x_max {
-        return Err(EpherError::Parse(format!(
-            "table domain must run low to high, got {x_min:.3} .. {x_max:.3}"
+        return Err(EpherError::Parse(KeyedMessage::new(
+            "err-parse-table-domain-order",
+            "table domain must run low to high, got {low} .. {high}",
+            vec![
+                ("low", format!("{x_min:.3}")),
+                ("high", format!("{x_max:.3}")),
+            ],
         )));
     }
     Ok(TableSpec {
@@ -1013,9 +1054,11 @@ pub fn sample_data_plot(source: &str, env: &Env) -> Result<DataPlot, EpherError>
     let source = source.trim();
     let (body, domain) = split_domain(source)?;
     if domain.is_some() {
-        return Err(EpherError::Parse(
-            "data plots fit their window to the data: `from a to b` does not apply".to_string(),
-        ));
+        return Err(EpherError::Parse(KeyedMessage::new(
+            "err-parse-data-plot-no-domain",
+            "data plots fit their window to the data: `from a to b` does not apply",
+            vec![],
+        )));
     }
     let keyword_rest = |kw: &str| -> Option<&str> {
         let rest = body.strip_prefix(kw)?;
@@ -1041,17 +1084,20 @@ pub fn sample_data_plot(source: &str, env: &Env) -> Result<DataPlot, EpherError>
             [xs, ys] => ([*xs, *ys], ScatterFit::Linreg),
             [xs, ys, model] => {
                 let Some(m) = ScatterFit::named(model) else {
-                    return Err(EpherError::Parse(
-                        "the scatter model is one of linreg, quadreg, expreg, powreg, logreg"
-                            .to_string(),
-                    ));
+                    return Err(EpherError::Parse(KeyedMessage::new(
+                        "err-parse-unknown-scatter-model",
+                        "the scatter model is one of linreg, quadreg, expreg, powreg, logreg",
+                        vec![],
+                    )));
                 };
                 ([*xs, *ys], m)
             }
             _ => {
-                return Err(EpherError::Parse(
-                    "scatter needs two lists: `scatter <xs>, <ys>`".to_string(),
-                ))
+                return Err(EpherError::Parse(KeyedMessage::new(
+                    "err-parse-scatter-needs-two-lists",
+                    "scatter needs two lists: `scatter <xs>, <ys>`",
+                    vec![],
+                )))
             }
         };
         let [xs, ys] = data_parts;
@@ -1143,10 +1189,13 @@ pub fn sample_data_plot(source: &str, env: &Env) -> Result<DataPlot, EpherError>
                 }
                 n as usize
             }
-            _ => return Err(EpherError::Parse(
-                "histogram takes the data and an optional bin count: `histogram <data>[, <bins>]`"
-                    .to_string(),
-            )),
+            _ => {
+                return Err(EpherError::Parse(KeyedMessage::new(
+                    "err-parse-histogram-usage",
+                    "histogram takes the data and an optional bin count: `histogram <data>[, <bins>]`",
+                    vec![],
+                )))
+            }
         };
         let (mut lo, mut hi) = data
             .iter()
@@ -1188,9 +1237,11 @@ pub fn sample_data_plot(source: &str, env: &Env) -> Result<DataPlot, EpherError>
     }
     if let Some(rest) = keyword_rest("boxplot") {
         if split_top_level(rest, ',').len() != 1 {
-            return Err(EpherError::Parse(
-                "boxplot takes one list: `boxplot <data>`".to_string(),
-            ));
+            return Err(EpherError::Parse(KeyedMessage::new(
+                "err-parse-boxplot-usage",
+                "boxplot takes one list: `boxplot <data>`",
+                vec![],
+            )));
         }
         let data = eval_list(&parse(rest)?, env)?;
         if data.is_empty() {
@@ -1218,10 +1269,11 @@ pub fn sample_data_plot(source: &str, env: &Env) -> Result<DataPlot, EpherError>
             boxplot: Some(five),
         });
     }
-    Err(EpherError::Parse(
-        "data plots: `scatter <xs>, <ys>`, `histogram <data>[, <bins>]`, `boxplot <data>`"
-            .to_string(),
-    ))
+    Err(EpherError::Parse(KeyedMessage::new(
+        "err-parse-data-plots-usage",
+        "data plots: `scatter <xs>, <ys>`, `histogram <data>[, <bins>]`, `boxplot <data>`",
+        vec![],
+    )))
 }
 
 /// The plot window a data plot fits: (x_min, x_max, y_min, y_max).
@@ -1381,7 +1433,11 @@ pub struct Segment3D {
 pub fn parse_surface_source(source: &str) -> Result<(Expression, (f64, f64)), EpherError> {
     let source = source.trim();
     if source.is_empty() {
-        return Err(EpherError::Parse("empty graph3d command".to_string()));
+        return Err(EpherError::Parse(KeyedMessage::new(
+            "err-parse-empty-graph3d-command",
+            "empty graph3d command",
+            vec![],
+        )));
     }
     let (body, domain) = split_domain(source)?;
     let expr = parse(body.trim())?;
@@ -1407,9 +1463,11 @@ fn eval_at_xy(expr: &Expression, x: f64, y: f64, env: &Env) -> Result<Option<f64
 pub fn sample_surface(source: &str, grid: usize, env: &Env) -> Result<Surface, EpherError> {
     let (expr, (a, b)) = parse_surface_source(source)?;
     if a >= b {
-        return Err(EpherError::Parse(
-            "surface domain needs two bounds with the first smaller: `from a to b`".to_string(),
-        ));
+        return Err(EpherError::Parse(KeyedMessage::new(
+            "err-parse-surface-domain-order",
+            "surface domain needs two bounds with the first smaller: `from a to b`",
+            vec![],
+        )));
     }
     let grid = grid.clamp(4, 96);
     let mut xs = Vec::with_capacity(grid + 1);
@@ -1795,9 +1853,11 @@ pub fn parse_space_curve_source(
 ) -> Result<(Expression, Expression, Expression, (f64, f64)), EpherError> {
     let source = source.trim();
     let Some(rest) = source.strip_prefix("param ") else {
-        return Err(EpherError::Parse(
-            "3D parametric curves are spelled `graph3d param <x(t)>, <y(t)>, <z(t)>`".to_string(),
-        ));
+        return Err(EpherError::Parse(KeyedMessage::new(
+            "err-parse-graph3d-param-spelling",
+            "3D parametric curves are spelled `graph3d param <x(t)>, <y(t)>, <z(t)>`",
+            vec![],
+        )));
     };
     let (body, domain) = split_domain(rest)?;
     let parts: Vec<&str> = split_top_level(body, ',')
@@ -1805,15 +1865,21 @@ pub fn parse_space_curve_source(
         .map(|s| s.trim())
         .collect();
     let [x, y, z] = parts.as_slice() else {
-        return Err(EpherError::Parse(
-            "space curves need three expressions: `param <x(t)>, <y(t)>, <z(t)>`".to_string(),
-        ));
+        return Err(EpherError::Parse(KeyedMessage::new(
+            "err-parse-space-curve-needs-three",
+            "space curves need three expressions: `param <x(t)>, <y(t)>, <z(t)>`",
+            vec![],
+        )));
     };
     let domain = domain.unwrap_or((0.0, std::f64::consts::TAU));
     if domain.0 >= domain.1 {
-        return Err(EpherError::Parse(format!(
-            "graph domain must run low to high, got {:.3} .. {:.3}",
-            domain.0, domain.1
+        return Err(EpherError::Parse(KeyedMessage::new(
+            "err-parse-graph-domain-order",
+            "graph domain must run low to high, got {low} .. {high}",
+            vec![
+                ("low", format!("{:.3}", domain.0)),
+                ("high", format!("{:.3}", domain.1)),
+            ],
         )));
     }
     Ok((parse(x)?, parse(y)?, parse(z)?, domain))

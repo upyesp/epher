@@ -550,7 +550,7 @@ pub struct Function {
 #[derive(Debug, thiserror::Error)]
 pub enum EpherError {
     #[error("parse error: {0}")]
-    Parse(String),
+    Parse(KeyedMessage),
     #[error("type error: {0}")]
     Type(KeyedMessage),
     #[error("unknown name: {0}")]
@@ -686,6 +686,7 @@ impl EpherError {
         match self {
             EpherError::UnknownName(_) => Some("err-unknown-name"),
             EpherError::Type(m) => m.key(),
+            EpherError::Parse(m) => m.key(),
             EpherError::AssignToConstant(_) => Some("err-assign-to-constant"),
             EpherError::AssignToFunction(_) => Some("err-assign-to-function"),
             EpherError::ImaginaryReserved => Some("err-imaginary-reserved"),
@@ -707,6 +708,7 @@ impl EpherError {
         match self {
             EpherError::UnknownName(name) => vec![("name", name.clone())],
             EpherError::Type(m) => m.args().to_vec(),
+            EpherError::Parse(m) => m.args().to_vec(),
             EpherError::AssignToConstant(name)
             | EpherError::AssignToFunction(name)
             | EpherError::QuaternionUnitReserved(name)
@@ -878,7 +880,11 @@ pub fn parse(text: &str) -> Result<Expression, EpherError> {
     let mut parser = Parser { tokens, pos: 0 };
     let expr = parser.parse_expression()?;
     if parser.peek().is_some() {
-        return Err(EpherError::Parse("unexpected trailing input".into()));
+        return Err(EpherError::Parse(KeyedMessage::new(
+            "err-parse-unexpected-trailing-input",
+            "unexpected trailing input",
+            vec![],
+        )));
     }
     Ok(expr)
 }
@@ -925,8 +931,10 @@ fn translate_latex(text: &str) -> Result<String, EpherError> {
                     }
                 }
                 _ => {
-                    return Err(EpherError::Parse(format!(
-                        "unsupported LaTeX command: \\{cmd}"
+                    return Err(EpherError::Parse(KeyedMessage::new(
+                        "err-parse-unsupported-latex-command",
+                        "unsupported LaTeX command: \\{cmd}",
+                        vec![("cmd", cmd.clone())],
                     )));
                 }
             }
@@ -946,9 +954,19 @@ fn take_braced(chars: &mut impl Iterator<Item = char>) -> Result<String, EpherEr
     match chars.next() {
         Some('{') => {}
         Some(other) => {
-            return Err(EpherError::Parse(format!("expected '{{', found {other}")));
+            return Err(EpherError::Parse(KeyedMessage::new(
+                "err-parse-expected-brace-found",
+                "expected '{', found {other}",
+                vec![("other", other.to_string())],
+            )));
         }
-        None => return Err(EpherError::Parse("expected '{'".into())),
+        None => {
+            return Err(EpherError::Parse(KeyedMessage::new(
+                "err-parse-expected-brace",
+                "expected '{'",
+                vec![],
+            )))
+        }
     }
     let mut depth = 1;
     let mut inner = String::new();
@@ -968,7 +986,11 @@ fn take_braced(chars: &mut impl Iterator<Item = char>) -> Result<String, EpherEr
             _ => inner.push(c),
         }
     }
-    Err(EpherError::Parse("unbalanced braces in LaTeX".into()))
+    Err(EpherError::Parse(KeyedMessage::new(
+        "err-parse-unbalanced-braces-latex",
+        "unbalanced braces in LaTeX",
+        vec![],
+    )))
 }
 
 /// Parse a sequence of statements separated by `;` (the script seam).
@@ -1008,9 +1030,11 @@ pub fn parse_script_with_spans(text: &str) -> Result<Vec<SpannedStatement>, Span
             }
             None => break,
             Some(_) => {
-                return Err(parser.error_at_next(EpherError::Parse(
-                    "expected ';' or a newline between statements".into(),
-                )));
+                return Err(parser.error_at_next(EpherError::Parse(KeyedMessage::new(
+                    "err-parse-expected-statement-separator",
+                    "expected ';' or a newline between statements",
+                    vec![],
+                ))));
             }
         }
     }
@@ -1126,9 +1150,11 @@ fn tokenize(text: &str) -> Result<Vec<(Token, Span)>, SpannedError> {
                                 Some(consumed) => offset += consumed.len_utf8(),
                                 None => {
                                     return Err(spanned(
-                                        EpherError::Parse(
-                                            "unterminated block comment: expected */".into(),
-                                        ),
+                                        EpherError::Parse(KeyedMessage::new(
+                                            "err-parse-unterminated-block-comment",
+                                            "unterminated block comment: expected */",
+                                            vec![],
+                                        )),
                                         tok_start,
                                         offset,
                                     ));
@@ -1445,15 +1471,23 @@ fn tokenize(text: &str) -> Result<Vec<(Token, Span)>, SpannedError> {
                                 Some('\\') => s.push('\\'),
                                 Some('"') => s.push('"'),
                                 Some(other) => {
-                                    return Err(spanned(EpherError::Parse(format!(
-                                            "unknown escape \\{other} in a string: the escapes are \\n, \\t, \\r and \\\\"
-                                        )), tok_start, offset));
+                                    return Err(spanned(
+                                        EpherError::Parse(KeyedMessage::new(
+                                            "err-parse-unknown-string-escape",
+                                            "unknown escape \\{other} in a string: the escapes are \\n, \\t, \\r and \\\\",
+                                            vec![("other", other.to_string())],
+                                        )),
+                                        tok_start,
+                                        offset,
+                                    ));
                                 }
                                 None => {
                                     return Err(spanned(
-                                        EpherError::Parse(
-                                            "a string ends on a lone backslash".to_string(),
-                                        ),
+                                        EpherError::Parse(KeyedMessage::new(
+                                            "err-parse-string-lone-backslash",
+                                            "a string ends on a lone backslash",
+                                            vec![],
+                                        )),
                                         tok_start,
                                         offset,
                                     ));
@@ -1466,10 +1500,11 @@ fn tokenize(text: &str) -> Result<Vec<(Token, Span)>, SpannedError> {
                         }
                         None => {
                             return Err(spanned(
-                                EpherError::Parse(
-                                    "unterminated string: a literal needs its closing quote"
-                                        .to_string(),
-                                ),
+                                EpherError::Parse(KeyedMessage::new(
+                                    "err-parse-unterminated-string",
+                                    "unterminated string: a literal needs its closing quote",
+                                    vec![],
+                                )),
                                 tok_start,
                                 offset,
                             ));
@@ -1521,14 +1556,25 @@ fn tokenize(text: &str) -> Result<Vec<(Token, Span)>, SpannedError> {
                     if let Some(ch) = chars.peek().copied() {
                         if ch.is_ascii_alphanumeric() {
                             return Err(spanned(
-                                EpherError::Parse(format!("invalid digit {ch} after 0{marker}")),
+                                EpherError::Parse(KeyedMessage::new(
+                                    "err-parse-invalid-digit-after-prefix",
+                                    "invalid digit {ch} after 0{marker}",
+                                    vec![
+                                        ("ch", ch.to_string()),
+                                        ("marker", marker.to_string()),
+                                    ],
+                                )),
                                 tok_start,
                                 offset,
                             ));
                         }
                     }
                     return Err(spanned(
-                        EpherError::Parse(format!("expected digits after 0{marker}")),
+                        EpherError::Parse(KeyedMessage::new(
+                            "err-parse-expected-digits-after-prefix",
+                            "expected digits after 0{marker}",
+                            vec![("marker", marker.to_string())],
+                        )),
                         tok_start,
                         offset,
                     ));
@@ -1539,7 +1585,14 @@ fn tokenize(text: &str) -> Result<Vec<(Token, Span)>, SpannedError> {
                     Ok(n) => n,
                     Err(_) => {
                         return Err(spanned(
-                            EpherError::Parse(format!("invalid number: 0{marker}{digits}")),
+                            EpherError::Parse(KeyedMessage::new(
+                                "err-parse-invalid-number-prefix",
+                                "invalid number: 0{marker}{digits}",
+                                vec![
+                                    ("marker", marker.to_string()),
+                                    ("digits", digits.clone()),
+                                ],
+                            )),
                             tok_start,
                             offset,
                         ))
@@ -1597,7 +1650,11 @@ fn tokenize(text: &str) -> Result<Vec<(Token, Span)>, SpannedError> {
                     Ok(n) => n,
                     Err(_) => {
                         return Err(spanned(
-                            EpherError::Parse(format!("invalid number: {num:?}")),
+                            EpherError::Parse(KeyedMessage::new(
+                                "err-parse-invalid-number",
+                                "invalid number: {num}",
+                                vec![("num", format!("{num:?}"))],
+                            )),
                             tok_start,
                             offset,
                         ))
@@ -1636,7 +1693,11 @@ fn tokenize(text: &str) -> Result<Vec<(Token, Span)>, SpannedError> {
             }
             other => {
                 return Err(spanned(
-                    EpherError::Parse(format!("unexpected character: {other:?}")),
+                    EpherError::Parse(KeyedMessage::new(
+                        "err-parse-unexpected-character",
+                        "unexpected character: {other}",
+                        vec![("other", format!("{other:?}"))],
+                    )),
                     tok_start,
                     tok_start + other.len_utf8(),
                 ));
@@ -1830,11 +1891,13 @@ impl Parser {
                         Some(Token::Comma) => continue,
                         Some(Token::RParen) => break,
                         Some(other) => {
-                            return Err(EpherError::Parse(format!(
-                                "expected ',' or ')', found {other:?}"
+                            return Err(EpherError::Parse(KeyedMessage::new(
+                                "err-parse-expected-comma-or-paren",
+                                "expected ',' or ')', found {other}",
+                                vec![("other", format!("{other:?}"))],
                             )));
                         }
-                        None => return Err(EpherError::Parse("unexpected end of input".into())),
+                        None => return Err(EpherError::Parse(KeyedMessage::new("err-parse-unexpected-end-of-input", "unexpected end of input", vec![]))),
                     }
                 }
             } else {
@@ -1915,23 +1978,29 @@ impl Parser {
                 return Ok(stmts);
             }
             if self.peek().is_none() {
-                return Err(EpherError::Parse(
-                    "unterminated block: a `do` body needs its `end`".into(),
-                ));
+                return Err(EpherError::Parse(KeyedMessage::new(
+                    "err-parse-unterminated-do-block",
+                    "unterminated block: a `do` body needs its `end`",
+                    vec![],
+                )));
             }
             stmts.push(self.parse_statement()?);
             match self.next() {
                 Some(Token::Semicolon) => {}
                 Some(Token::Ident(kw)) if kw == "end" => return Ok(stmts),
                 Some(other) => {
-                    return Err(EpherError::Parse(format!(
-                        "expected ';' or 'end' in a do body, found {other:?}"
+                    return Err(EpherError::Parse(KeyedMessage::new(
+                        "err-parse-expected-separator-or-end",
+                        "expected ';' or 'end' in a do body, found {other}",
+                        vec![("other", format!("{other:?}"))],
                     )));
                 }
                 None => {
-                    return Err(EpherError::Parse(
-                        "unterminated block: a `do` body needs its `end`".into(),
-                    ))
+                    return Err(EpherError::Parse(KeyedMessage::new(
+                        "err-parse-unterminated-do-block",
+                        "unterminated block: a `do` body needs its `end`",
+                        vec![],
+                    )))
                 }
             }
         }
@@ -1946,28 +2015,36 @@ impl Parser {
             match self.next() {
                 Some(Token::Ident(name)) => names.push(name),
                 Some(other) => {
-                    return Err(EpherError::Parse(format!(
-                        "a destructuring pattern holds names, found {other:?}"
+                    return Err(EpherError::Parse(KeyedMessage::new(
+                        "err-parse-destructuring-holds-names",
+                        "a destructuring pattern holds names, found {other}",
+                        vec![("other", format!("{other:?}"))],
                     )));
                 }
                 None => {
-                    return Err(EpherError::Parse(
-                        "unexpected end of input in a destructuring pattern".into(),
-                    ))
+                    return Err(EpherError::Parse(KeyedMessage::new(
+                        "err-parse-unexpected-end-destructuring",
+                        "unexpected end of input in a destructuring pattern",
+                        vec![],
+                    )))
                 }
             }
             match self.next() {
                 Some(Token::Comma) => continue,
                 Some(Token::RBrace) => return Ok(names),
                 Some(other) => {
-                    return Err(EpherError::Parse(format!(
-                        "expected ',' or '}}' in a destructuring pattern, found {other:?}"
+                    return Err(EpherError::Parse(KeyedMessage::new(
+                        "err-parse-expected-comma-or-brace-destructuring",
+                        "expected ',' or '}' in a destructuring pattern, found {other}",
+                        vec![("other", format!("{other:?}"))],
                     )));
                 }
                 None => {
-                    return Err(EpherError::Parse(
-                        "unexpected end of input in a destructuring pattern".into(),
-                    ))
+                    return Err(EpherError::Parse(KeyedMessage::new(
+                        "err-parse-unexpected-end-destructuring",
+                        "unexpected end of input in a destructuring pattern",
+                        vec![],
+                    )))
                 }
             }
         }
@@ -1985,20 +2062,30 @@ impl Parser {
     fn expect_ident(&mut self, what: &str) -> Result<String, EpherError> {
         match self.next() {
             Some(Token::Ident(name)) => Ok(name),
-            Some(other) => Err(EpherError::Parse(format!(
-                "expected {what}, found {other:?}"
+            Some(other) => Err(EpherError::Parse(KeyedMessage::new(
+                "err-parse-expected-token-found",
+                "expected {what}, found {other}",
+                vec![
+                    ("what", what.to_string()),
+                    ("other", format!("{other:?}")),
+                ],
             ))),
-            None => Err(EpherError::Parse("unexpected end of input".into())),
+            None => Err(EpherError::Parse(KeyedMessage::new("err-parse-unexpected-end-of-input", "unexpected end of input", vec![]))),
         }
     }
 
     fn expect_token(&mut self, token: Token, what: &str) -> Result<(), EpherError> {
         match self.next() {
             Some(found) if found == token => Ok(()),
-            Some(other) => Err(EpherError::Parse(format!(
-                "expected {what}, found {other:?}"
+            Some(other) => Err(EpherError::Parse(KeyedMessage::new(
+                "err-parse-expected-token-found",
+                "expected {what}, found {other}",
+                vec![
+                    ("what", what.to_string()),
+                    ("other", format!("{other:?}")),
+                ],
             ))),
-            None => Err(EpherError::Parse("unexpected end of input".into())),
+            None => Err(EpherError::Parse(KeyedMessage::new("err-parse-unexpected-end-of-input", "unexpected end of input", vec![]))),
         }
     }
 
@@ -2058,10 +2145,15 @@ impl Parser {
     fn expect_keyword(&mut self, kw: &str) -> Result<(), EpherError> {
         match self.next() {
             Some(Token::Ident(found)) if found == kw => Ok(()),
-            Some(other) => Err(EpherError::Parse(format!(
-                "expected '{kw}', found {other:?}"
+            Some(other) => Err(EpherError::Parse(KeyedMessage::new(
+                "err-parse-expected-keyword-found",
+                "expected '{kw}', found {other}",
+                vec![
+                    ("kw", kw.to_string()),
+                    ("other", format!("{other:?}")),
+                ],
             ))),
-            None => Err(EpherError::Parse("unexpected end of input".into())),
+            None => Err(EpherError::Parse(KeyedMessage::new("err-parse-unexpected-end-of-input", "unexpected end of input", vec![]))),
         }
     }
 
@@ -2163,8 +2255,10 @@ impl Parser {
                     }
                 }
                 other => {
-                    return Err(EpherError::Parse(format!(
-                        "expected a whole-number power after the unit, found {other:?}"
+                    return Err(EpherError::Parse(KeyedMessage::new(
+                        "err-parse-expected-unit-power",
+                        "expected a whole-number power after the unit, found {other}",
+                        vec![("other", format!("{other:?}"))],
                     )))
                 }
             }
@@ -2184,13 +2278,19 @@ impl Parser {
             let name = match self.next() {
                 Some(Token::Ident(n)) => n,
                 other => {
-                    return Err(EpherError::Parse(format!(
-                        "expected a unit after the conversion, found {other:?}"
+                    return Err(EpherError::Parse(KeyedMessage::new(
+                        "err-parse-expected-unit",
+                        "expected a unit after the conversion, found {other}",
+                        vec![("other", format!("{other:?}"))],
                     )))
                 }
             };
             let Some(UnitDef { factor: f, dims: d }) = unit_def_with_prefix(&name) else {
-                return Err(EpherError::Parse(format!("unknown unit '{name}'")));
+                return Err(EpherError::Parse(KeyedMessage::new(
+                    "err-parse-unknown-unit",
+                    "unknown unit '{name}'",
+                    vec![("name", name.clone())],
+                )));
             };
             let (mut f, mut d, mut u) = (f, d, name);
             if matches!(self.peek(), Some(Token::Caret)) {
@@ -2205,8 +2305,10 @@ impl Parser {
                         }
                     }
                     other => {
-                        return Err(EpherError::Parse(format!(
-                            "expected a whole-number power in the unit, found {other:?}"
+                        return Err(EpherError::Parse(KeyedMessage::new(
+                            "err-parse-expected-unit-power-inner",
+                            "expected a whole-number power in the unit, found {other}",
+                            vec![("other", format!("{other:?}"))],
                         )))
                     }
                 }
@@ -2306,8 +2408,10 @@ impl Parser {
                                                 }
                                             }
                                             other => {
-                                                return Err(EpherError::Parse(format!(
-                                                    "expected a whole-number power after the unit, found {other:?}"
+                                                return Err(EpherError::Parse(KeyedMessage::new(
+                                                    "err-parse-expected-unit-power",
+                                                    "expected a whole-number power after the unit, found {other}",
+                                                    vec![("other", format!("{other:?}"))],
                                                 )))
                                             }
                                         }
@@ -2449,14 +2553,18 @@ impl Parser {
                                 Some(Token::Comma) => continue,
                                 Some(Token::RParen) => break,
                                 Some(other) => {
-                                    return Err(EpherError::Parse(format!(
-                                        "expected ',' or ')', found {other:?}"
+                                    return Err(EpherError::Parse(KeyedMessage::new(
+                                        "err-parse-expected-comma-or-paren",
+                                        "expected ',' or ')', found {other}",
+                                        vec![("other", format!("{other:?}"))],
                                     )));
                                 }
                                 None => {
-                                    return Err(EpherError::Parse(
-                                        "unexpected end of input".into(),
-                                    ));
+                                    return Err(EpherError::Parse(KeyedMessage::new(
+                                        "err-parse-unexpected-end-of-input",
+                                        "unexpected end of input",
+                                        vec![],
+                                    )));
                                 }
                             }
                         }
@@ -2491,8 +2599,12 @@ impl Parser {
                 let expr = self.parse_expression()?;
                 match self.next() {
                     Some(Token::RParen) => Ok(expr),
-                    Some(other) => Err(EpherError::Parse(format!("expected ')', found {other:?}"))),
-                    None => Err(EpherError::Parse("unexpected end of input".into())),
+                    Some(other) => Err(EpherError::Parse(KeyedMessage::new(
+                        "err-parse-expected-paren-found",
+                        "expected ')', found {other}",
+                        vec![("other", format!("{other:?}"))],
+                    ))),
+                    None => Err(EpherError::Parse(KeyedMessage::new("err-parse-unexpected-end-of-input", "unexpected end of input", vec![]))),
                 }
             }
             // A matrix literal (ADR-0049): an expression-start `[`
@@ -2503,17 +2615,21 @@ impl Parser {
                 // (the match already consumed the opening '[')
                 let mut rows = Vec::new();
                 if matches!(self.peek(), Some(Token::RBracket)) {
-                    return Err(EpherError::Parse(
-                        "a matrix needs rows: [[1, 2], [3, 4]]".to_string(),
-                    ));
+                    return Err(EpherError::Parse(KeyedMessage::new(
+                        "err-parse-matrix-needs-rows",
+                        "a matrix needs rows: [[1, 2], [3, 4]]",
+                        vec![],
+                    )));
                 }
                 loop {
                     self.expect_token(Token::LBracket, "'[' to start a row")?;
                     let mut row = Vec::new();
                     if matches!(self.peek(), Some(Token::RBracket)) {
-                        return Err(EpherError::Parse(
-                            "a matrix row needs at least one element".to_string(),
-                        ));
+                        return Err(EpherError::Parse(KeyedMessage::new(
+                            "err-parse-matrix-row-empty",
+                            "a matrix row needs at least one element",
+                            vec![],
+                        )));
                     }
                     loop {
                         row.push(self.parse_expression()?);
@@ -2521,12 +2637,18 @@ impl Parser {
                             Some(Token::Comma) => continue,
                             Some(Token::RBracket) => break,
                             Some(other) => {
-                                return Err(EpherError::Parse(format!(
-                                    "expected ',' or ']' in the row, found {other:?}"
+                                return Err(EpherError::Parse(KeyedMessage::new(
+                                    "err-parse-expected-comma-or-bracket-row",
+                                    "expected ',' or ']' in the row, found {other}",
+                                    vec![("other", format!("{other:?}"))],
                                 )))
                             }
                             None => {
-                                return Err(EpherError::Parse("unexpected end of input".into()))
+                                return Err(EpherError::Parse(KeyedMessage::new(
+                                    "err-parse-unexpected-end-of-input",
+                                    "unexpected end of input",
+                                    vec![],
+                                )))
                             }
                         }
                     }
@@ -2535,11 +2657,13 @@ impl Parser {
                         Some(Token::Comma) => continue,
                         Some(Token::RBracket) => break,
                         Some(other) => {
-                            return Err(EpherError::Parse(format!(
-                                "expected ',' or ']' between rows, found {other:?}"
+                            return Err(EpherError::Parse(KeyedMessage::new(
+                                "err-parse-expected-comma-or-bracket-rows",
+                                "expected ',' or ']' between rows, found {other}",
+                                vec![("other", format!("{other:?}"))],
                             )))
                         }
-                        None => return Err(EpherError::Parse("unexpected end of input".into())),
+                        None => return Err(EpherError::Parse(KeyedMessage::new("err-parse-unexpected-end-of-input", "unexpected end of input", vec![]))),
                     }
                 }
                 Ok(Expression::Matrix(rows))
@@ -2565,23 +2689,29 @@ impl Parser {
                         }
                         Some(Token::RBrace) => break,
                         Some(other) => {
-                            return Err(EpherError::Parse(format!(
-                                "expected ',' or '}}' in the list, found {other:?}"
+                            return Err(EpherError::Parse(KeyedMessage::new(
+                                "err-parse-expected-comma-or-brace-list",
+                                "expected ',' or '}' in the list, found {other}",
+                                vec![("other", format!("{other:?}"))],
                             )))
                         }
                         None => {
-                            return Err(EpherError::Parse(
-                                "unexpected end of input in the list".into(),
-                            ))
+                            return Err(EpherError::Parse(KeyedMessage::new(
+                                "err-parse-unexpected-end-list",
+                                "unexpected end of input in the list",
+                                vec![],
+                            )))
                         }
                     }
                 }
                 Ok(Expression::List(items))
             }
-            Some(other) => Err(EpherError::Parse(format!(
-                "expected a number, found {other:?}"
+            Some(other) => Err(EpherError::Parse(KeyedMessage::new(
+                "err-parse-expected-number-found",
+                "expected a number, found {other}",
+                vec![("other", format!("{other:?}"))],
             ))),
-            None => Err(EpherError::Parse("unexpected end of input".into())),
+            None => Err(EpherError::Parse(KeyedMessage::new("err-parse-unexpected-end-of-input", "unexpected end of input", vec![]))),
         }
     }
 }
