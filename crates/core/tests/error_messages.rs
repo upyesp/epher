@@ -4,7 +4,7 @@
 //! and the CLI; frontends render keyed errors through their Localizer.
 
 use epher_core::{
-    eval, graph, parse, parse_latex, parse_script, Env, EpherError, Session,
+    eval, graph, parse, parse_latex, parse_script, Env, EpherError, KeyedMessage, Session,
 };
 
 /// Evaluate source text, returning the evaluation error (ticket #331's
@@ -28,12 +28,38 @@ fn display_stays_english() {
 }
 
 #[test]
-fn a_variant_without_a_key_yet_reports_none() {
-    // The prose-carrying variants gain their keys in the localisation
-    // tickets; until then every renderer falls back to Display.
-    let e = EpherError::Type("expected a number".into());
-    assert_eq!(e.message_key(), None);
-    assert!(e.message_args().is_empty());
+fn every_variant_reports_a_message_key() {
+    // The interim retires with ticket #334: the prose constructors
+    // From<String>/From<&'static str> are gone, so no variant can be
+    // built carrying formatted English prose as data. Each of the
+    // sixteen variants answers with its catalogue key, and the
+    // renderer's Display fallback stays a seam, never a reachable
+    // path.
+    let errors: Vec<EpherError> = vec![
+        EpherError::Parse(KeyedMessage::new("err-parse-pin", "p", vec![])),
+        EpherError::Type(KeyedMessage::new("err-type-pin", "t", vec![])),
+        EpherError::UnknownName("tax".to_string()),
+        EpherError::Domain(KeyedMessage::new("err-domain-pin", "d", vec![])),
+        EpherError::Dimension(KeyedMessage::new("err-dimension-pin", "m", vec![])),
+        EpherError::ZeroDivision,
+        EpherError::StepLimit,
+        EpherError::AssignToConstant("c".to_string()),
+        EpherError::AssignToFunction("f".to_string()),
+        EpherError::ImaginaryReserved,
+        EpherError::QuaternionUnitReserved("k".to_string()),
+        EpherError::ConstantAlreadyDefined("c".to_string()),
+        EpherError::ConstantNameTaken("c".to_string(), "constant"),
+        EpherError::FunctionAlreadyDefined("f".to_string()),
+        EpherError::FunctionNameTaken("f".to_string(), "function"),
+        EpherError::Io(KeyedMessage::new(
+            "err-io",
+            "{error}",
+            vec![("error", "x".to_string())],
+        )),
+    ];
+    for e in &errors {
+        assert!(e.message_key().is_some(), "{e:?} reports no key");
+    }
 }
 
 // The numeric Type cluster (ticket #331): promotion, conversion,
@@ -170,13 +196,46 @@ fn a_comparison_of_nonnumeric_values_names_the_value() {
     );
 }
 
+// The last prose carriers (ticket #334): Domain, Dimension, and Io
+// hold keyed messages like the rest, beside their byte-identical
+// English Display.
 #[test]
-fn io_stays_keyless_for_now() {
-    // Io's payload is free-form prose like the Type carrier; it gains
-    // its key with the prose batches, not with the structured ones.
-    let e = EpherError::Io("disk full".to_string());
-    assert_eq!(e.message_key(), None);
+fn a_domain_error_carries_its_key_and_stays_english() {
+    let e = eval_err("inv([[1, 2], [2, 4]])");
+    assert_eq!(e.message_key(), Some("err-domain-matrix-is-singular"));
     assert!(e.message_args().is_empty());
+    assert_eq!(e.to_string(), "domain error: the matrix is singular");
+}
+
+#[test]
+fn a_dimension_error_carries_its_key_and_stays_english() {
+    let e = eval_err("5 m + 3 s");
+    assert_eq!(
+        e.message_key(),
+        Some("err-dimension-cannot-add-or-subtract")
+    );
+    assert_eq!(
+        e.message_args(),
+        vec![
+            ("op", "add".to_string()),
+            ("a", "5 m".to_string()),
+            ("b", "3 s".to_string()),
+        ]
+    );
+    assert_eq!(e.to_string(), "dimension error: cannot add 5 m and 3 s");
+}
+
+#[test]
+fn an_io_error_carries_its_key() {
+    let e = EpherError::Io(KeyedMessage::new(
+        "err-io",
+        "{error}",
+        vec![("error", "disk full".to_string())],
+    ));
+    assert_eq!(e.message_key(), Some("err-io"));
+    assert_eq!(e.message_args(), vec![("error", "disk full".to_string())]);
+    // Display stays the one true English text, byte for byte.
+    assert_eq!(e.to_string(), "io error: disk full");
 }
 
 #[test]

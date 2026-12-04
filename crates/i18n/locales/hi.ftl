@@ -708,3 +708,126 @@ err-type-the-values-list-holds-numbers-got = मान सूची में �
 err-type-the-values-list-is-capped-at-1000-x-values = मान सूची 1000 x-मानों तक सीमित है, { $got } मिला
 err-type-the-values-list-needs-at-least-one-x = मान सूची को कम से कम एक x चाहिए
 err-type-while-condition-must-be-a-boolean-got = while शर्त बूलियन होनी चाहिए, { $other } मिला
+
+# Domain errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
+err-domain-bits-expects = bits को 8, 16, 32 या 64 चाहिए, { $n } मिला
+err-domain-random-needs-a-lt-b = random(a, b) को a < b चाहिए, { $a } और { $b } मिले
+err-domain-needs-sigma = { $name } को sigma > 0 चाहिए, { $sigma } मिला
+err-domain-randint-needs-a-le-b = randint(a, b) को a <= b चाहिए, { $a } और { $b } मिले
+err-domain-linear-fit-needs-2-points = रैखिक फ़िट को कम से कम 2 बिंदु चाहिए
+err-domain-linear-fit-needs-distinct-x = रैखिक फ़िट को कम से कम 2 अलग x मान चाहिए
+err-domain-quadratic-fit-needs-3-points = द्विघात फ़िट को कम से कम 3 बिंदु चाहिए
+err-domain-quadratic-fit-needs-distinct-x = द्विघात फ़िट को कम से कम 3 अलग x मान चाहिए
+err-domain-exponential-fit-needs-2-points = चरघातांकी फ़िट को कम से कम 2 बिंदु चाहिए
+err-domain-exponential-fit-needs-positive-y = चरघातांकी फ़िट को y > 0 चाहिए (मॉडल y = a*e^(b*x) है)
+err-domain-exponential-fit-overflows = चरघातांकी फ़िट ओवरफ़्लो हो जाता है
+err-domain-power-fit-needs-2-points = घात फ़िट को कम से कम 2 बिंदु चाहिए
+err-domain-power-fit-needs-positive-x-y = घात फ़िट को x > 0 और y > 0 चाहिए (मॉडल y = a*x^b है)
+err-domain-power-fit-overflows = घात फ़िट ओवरफ़्लो हो जाता है
+err-domain-logarithmic-fit-needs-2-points = लघुगुणक फ़िट को कम से कम 2 बिंदु चाहिए
+err-domain-logarithmic-fit-needs-positive-x = लघुगुणक फ़िट को x > 0 चाहिए (मॉडल y = a + b*ln(x) है)
+err-domain-expects-probability = { $name } को 0..1 में प्रायिकता चाहिए, { $v } मिला
+err-domain-substr-start = substr का प्रारंभ एक पूर्ण संख्या 1 से है, { $start } मिला
+err-domain-substr-length = substr की लंबाई एक पूर्ण संख्या 0 से है, { $len } मिला
+err-domain-of-an-empty-list = खाली सूची का { $name }
+err-domain-factorial-negative = ऋणात्मक संख्या { $n } का क्रमगुणित
+err-domain-factorial-overflows = { $n } का क्रमगुणित ओवरफ़्लो हो जाता है
+err-domain-payment-timing = भुगतान की समय-स्थिति 0 (अंत) या 1 (शुरुआत) है, { $begin } मिला
+err-domain-no-solution-found = { $name }: { $lo } और { $hi } के बीच कोई हल नहीं मिला
+err-domain-needs-cash-flow = { $name } को कम से कम एक नकदी प्रवाह चाहिए
+err-domain-needs-square-matrix = { $name } को एक वर्ग मैट्रिक्स चाहिए, { $rows }x{ $cols } मिला
+err-domain-matrix-is-singular = मैट्रिक्स सिंगुलर है
+err-domain-needs-nonzero-axis = { $name } को एक अशून्य अक्ष चाहिए
+err-domain-qaxis-no-axis = वास्तविक क्वाटर्नियन का qaxis: यह कोई अक्ष नहीं बताता
+err-domain-qangle-of-zero = शून्य क्वाटर्नियन का qangle अपरिभाषित है
+err-domain-qrot-by-zero = शून्य क्वाटर्नियन से qrot अपरिभाषित है
+err-domain-q2m-of-zero = शून्य क्वाटर्नियन का q2m अपरिभाषित है
+err-domain-qslerp-nonzero = qslerp को दो अशून्य क्वाटर्नियन चाहिए
+err-domain-qunit-of-zero = शून्य क्वाटर्नियन का qunit अपरिभाषित है
+err-domain-asin-range = -1..1 से बाहर { $x } का asin
+err-domain-acos-range = -1..1 से बाहर { $x } का acos
+err-domain-acosh-below-1 = 1 से नीचे { $x } का acosh
+err-domain-atanh-range = -1..1 से बाहर { $x } का atanh
+err-domain-ln-of-zero-quaternion = शून्य क्वाटर्नियन का ln
+err-domain-ln-non-positive = गैर-धनात्मक संख्या { $x } का ln
+err-domain-log-of-zero-quaternion = शून्य क्वाटर्नियन का log
+err-domain-log-non-positive = गैर-धनात्मक संख्या { $x } का log
+err-domain-log2-non-positive = गैर-धनात्मक संख्या { $x } का log2
+err-domain-logb-non-positive = गैर-धनात्मक संख्या { $x } का logb
+err-domain-logb-base = logb का आधार { $base } धनात्मक और 1 नहीं होना चाहिए
+err-domain-root-order = मूल की कोटि { $n } एक अशून्य पूर्णांक होनी चाहिए
+err-domain-even-root-negative = ऋणात्मक संख्या { $x } की सम मूल
+err-domain-sqrt-negative = ऋणात्मक संख्या { $x } का sqrt
+err-domain-needs-r-in-0-n = { $name } को 0 <= r <= n चाहिए, n = { $n }, r = { $r } मिला
+err-domain-npr-overflows = { $n } और { $r } का npr ओवरफ़्लो हो जाता है
+err-domain-no-prime-below = { $n } से नीचे कोई अभाज्य नहीं
+err-domain-modpow-exponent = modpow का घातांक { $e } >= 0 होना चाहिए
+err-domain-totient-positive = { $n } का totient एक धनात्मक पूर्णांक होना चाहिए
+err-domain-ndivisors-positive = { $n } का ndivisors एक धनात्मक पूर्णांक होना चाहिए
+err-domain-factors-positive = { $n } का factors एक धनात्मक पूर्णांक होना चाहिए
+err-domain-split-nonempty-separator = split को एक गैर-खाली विभाजक चाहिए
+err-domain-find-nonempty-text = find को खोजने के लिए एक गैर-खाली पाठ चाहिए
+err-domain-replace-nonempty-text = replace को बदलने के लिए एक गैर-खाली पाठ चाहिए
+err-domain-fixed-digits-range = fixed को 0 से 15 तक अंकों की एक पूर्ण संख्या चाहिए, { $digits } मिला
+err-domain-mode-empty-list = खाली सूची का mode
+err-domain-range-empty-list = खाली सूची का range
+err-domain-needs-list-and-k = { $name } को एक गैर-खाली सूची और 1..3 में k चाहिए
+err-domain-needs-df = { $name } को df > 0 चाहिए, { $df } मिला
+err-domain-of-a-negative-x = ऋणात्मक x का { $name }
+err-domain-needs-n-non-negative = { $name } को n >= 0 चाहिए, { $n } मिला
+err-domain-needs-lambda = { $name } को lambda >= 0 चाहिए, { $lambda } मिला
+err-domain-amort-periods = amort को अवधियों की एक पूर्ण संख्या चाहिए, { $n } मिला
+err-domain-amort-period-range = amort की अवधि k 0 और { $n } के बीच होनी चाहिए, { $k } मिला
+err-domain-ztest-needs-points = ztest को कम से कम 2 डेटा बिंदु चाहिए
+err-domain-ztest-needs-sigma = ztest को sigma > 0 चाहिए, { $sigma } मिला
+err-domain-ttest-needs-points = ttest को कम से कम 2 डेटा बिंदु चाहिए
+err-domain-ttestpaired-needs-pairs = ttestpaired को कम से कम 2 जोड़े चाहिए
+err-domain-anova-groups = anova को गैर-खाली समूह चाहिए
+err-domain-anova-more-points = anova को समूहों से अधिक डेटा बिंदु चाहिए
+err-domain-zinterval-data = zinterval को डेटा चाहिए
+err-domain-tinterval-needs-points = tinterval को कम से कम 2 डेटा बिंदु चाहिए
+err-domain-expected-counts-positive = अपेक्षित गिनती धनात्मक होनी चाहिए, { $e } मिला
+err-domain-step-nonzero = चरण एक अशून्य संख्या होनी चाहिए, { $step } मिला
+err-domain-for-iteration-limit = for अधिकतम { $max } पुनरावृत्तियाँ चलाता है, { $count } मिले
+err-domain-zero-quaternion-power = शून्य क्वाटर्नियन को घात नहीं उठा सकते
+err-domain-negative-base-power = गैर-पूर्णांक घातांक के साथ ऋणात्मक आधार की घात; वास्तविक मूलों के लिए root(n, x) का उपयोग करें
+err-domain-month-out-of-range = माह { $m } 1..12 से बाहर है
+err-domain-day-out-of-range = { $y } के माह { $m } के लिए दिन { $d } 1..{ $month_len } से बाहर है
+err-domain-expects-julian-date = { $name } को 0 या अधिक का जूलियन तिथि चाहिए (युग, -4712 जन 1.5), { $jd } मिला
+err-domain-airmass-altitude = airmass को 0 < alt <= 90 डिग्री में ऊँचाई चाहिए, { $alt } मिला
+err-domain-dawes-aperture = dawes को मिलीमीटर में धनात्मक द्वारक चाहिए, { $d } मिला
+err-domain-needs-eccentricity = { $name } को 0..1 में उत्केंद्रता चाहिए, { $e } मिला
+err-domain-did-not-converge = M = { $m }, e = { $e } के लिए { $name } अभिसरित नहीं हुआ
+err-domain-jy2mag-flux = jy2mag को Jy में धनात्मक फ़्लक्स घनत्व चाहिए, { $jy } मिला
+err-domain-unknown-body-number = अज्ञात निकाय { $number }: बुध 1..वरुण 8, प्लूटो 9, सूर्य 10, चंद्रमा 11
+err-domain-earth-is-observer = पृथ्वी पर्यवेक्षक है, लक्ष्य नहीं: एक निकाय 1, 2, 4..11 चुनें
+err-domain-snapshot-unreadable = सिस्टम स्नैपशॉट पढ़ने योग्य नहीं: { $e }
+err-domain-snapshot-missing-key = इफ़ेमेरिस स्नैपशॉट में { $key } अनुपस्थित है
+err-domain-snapshot-no-entry = इफ़ेमेरिस स्नैपशॉट में { $body } के लिए कोई प्रविष्टि नहीं है
+err-domain-needs-latitude = { $name } को -90..90 डिग्री में अक्षांश चाहिए, { $lat } मिला
+err-domain-never-on-that-day =
+{ $event ->
+    [rise] { $body } उस स्थानीय दिन उस अक्षांश पर कभी नहीं उगता
+    [set] { $body } उस स्थानीय दिन उस अक्षांश पर कभी नहीं डूबता
+    *[other] { $body } उस स्थानीय दिन उस अक्षांश पर कभी { $event } नहीं करता
+}
+err-domain-no-magnitude = { $body } के लिए कोई कांतिमान नहीं
+err-domain-satellites-jupiter-saturn = { $name } केवल बृहस्पति (5) और शनि (6) के उपग्रह सारणीबद्ध करता है, निकाय { $planet } मिला
+err-domain-season-crossing = { $year } का ऋतु परिवर्तन अपनी खोज-सीमा के बाहर गिर गया
+err-domain-year-within-i32 = { $name } को i32 के भीतर एक वर्ष चाहिए, { $year } मिला
+err-domain-jupiter-satellites = बृहस्पति के उपग्रह 1 आयो, 2 यूरोपा, 3 गैनीमेड, 4 कैलिस्टो हैं
+err-domain-saturn-satellites = शनि के उपग्रह 1 माइमास, 2 एन्सेलाडस, 3 टेथिस, 4 डायोन, 5 रिया, 6 टाइटन, 7 हाइपेरियन, 8 इआपेटस हैं
+err-domain-no-finite-surface-values = सतह के लिए कोई परिमित मान नहीं: { $source }
+# Dimension errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
+err-dimension-cannot-convert = { $v } को { $unit } में बदल नहीं सकते: विमाएँ मेल नहीं खातीं
+err-dimension-cannot-compare = { $a } और { $b } की तुलना नहीं कर सकते
+err-dimension-cannot-sqrt = { $v } का वर्गमूल नहीं ले सकते: विमाएँ समान रूप से विभाजित नहीं होतीं
+err-dimension-cannot-add-or-subtract =
+{ $op ->
+    [add] { $a } और { $b } को जोड़ नहीं सकते
+    [subtract] { $a } और { $b } को घटा नहीं सकते
+    *[other] { $a } और { $b } को { $op } नहीं सकते
+}
+err-dimension-overflow = विमाएँ ओवरफ़्लो हो जाती हैं
+# I/O errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
+err-io = { $error }

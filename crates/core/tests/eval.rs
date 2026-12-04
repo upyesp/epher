@@ -1,8 +1,8 @@
 use bigdecimal::BigDecimal;
 use epher_core::{
     catalog, eval, evaluate, parse, parse_latex, parse_script, run, run_all, sample,
-    sample_parametric, sample_polar, Env, HistoryEntry, HistoryKind, Sample, Session, Value,
-    HISTORY_MAX,
+    sample_parametric, sample_polar, Env, HistoryEntry, HistoryKind, KeyedMessage, Sample,
+    Session, Value, HISTORY_MAX,
 };
 use num_rational::BigRational;
 use rust_decimal::Decimal;
@@ -791,7 +791,9 @@ fn eval_str_checked(src: &str) -> Result<Value, epher_core::EpherError> {
 /// Run script lines against a fresh Env, returning the last value's display.
 fn run_script(src: &str) -> Result<Value, epher_core::EpherError> {
     let mut env = Env::default();
-    run(&parse_script(src)?, &mut env)?.ok_or(epher_core::EpherError::Parse("no value".into()))
+    run(&parse_script(src)?, &mut env)?.ok_or(epher_core::EpherError::Parse(
+        KeyedMessage::new("err-parse-pin", "no value", vec![]),
+    ))
 }
 
 #[test]
@@ -2760,7 +2762,11 @@ fn table_commands_parse_and_evaluate_with_derivative() {
 /// Env, ADR-0045).
 fn eval_in_env(src: &str, env: &mut Env) -> Result<Value, epher_core::EpherError> {
     run(&parse_script(src).expect("parse"), env)?
-        .ok_or(epher_core::EpherError::Parse("no value".into()))
+        .ok_or(epher_core::EpherError::Parse(KeyedMessage::new(
+            "err-parse-pin",
+            "no value",
+            vec![],
+        )))
 }
 
 #[test]
@@ -3029,13 +3035,13 @@ fn quantities_arithmetic_tracks_dimensions() {
 fn dimension_errors_name_the_operands() {
     match eval_str_checked("5 m + 3 s") {
         Err(epher_core::EpherError::Dimension(msg)) => {
-            assert_eq!(msg, "cannot add 5 m and 3 s");
+            assert_eq!(msg.to_string(), "cannot add 5 m and 3 s");
         }
         other => panic!("expected a dimension error, got {other:?}"),
     }
     match eval_str_checked("5 m < 3 s") {
         Err(epher_core::EpherError::Dimension(msg)) => {
-            assert_eq!(msg, "cannot compare 5 m and 3 s");
+            assert_eq!(msg.to_string(), "cannot compare 5 m and 3 s");
         }
         other => panic!("expected a dimension error, got {other:?}"),
     }
@@ -3054,7 +3060,7 @@ fn the_conversion_operator_rescales_and_remembers() {
     // the dims must match
     match eval_str_checked("5 m in s") {
         Err(epher_core::EpherError::Dimension(msg)) => {
-            assert!(msg.contains("cannot convert 5 m to s"), "{msg}");
+            assert!(msg.to_string().contains("cannot convert 5 m to s"), "{msg}");
         }
         other => panic!("expected a dimension error, got {other:?}"),
     }
@@ -3093,7 +3099,7 @@ fn unit_chains_powers_and_roots() {
     assert_eq!(format_value_of("sqrt(9 m^2) in km"), "0.003 km");
     match eval_str_checked("sqrt(4 m)") {
         Err(epher_core::EpherError::Dimension(msg)) => {
-            assert!(msg.contains("square root"), "{msg}");
+            assert!(msg.to_string().contains("square root"), "{msg}");
         }
         other => panic!("expected a dimension error, got {other:?}"),
     }
@@ -3342,7 +3348,9 @@ fn matrix_functions_cover_the_numworks_floor() {
     );
     // singular matrices are a domain error
     match eval_str_checked("inv([[1, 2], [2, 4]])") {
-        Err(epher_core::EpherError::Domain(msg)) => assert!(msg.contains("singular"), "{msg}"),
+        Err(epher_core::EpherError::Domain(msg)) => {
+            assert!(msg.to_string().contains("singular"), "{msg}")
+        }
         other => panic!("expected a domain error, got {other:?}"),
     }
     // transpose and dim
@@ -3407,7 +3415,9 @@ fn tvm_solves_any_field_of_the_mortgage() {
     assert_eq!(eval_f64("tvm_pmt(5, 0, -100, 0)"), 20.0);
     // out-of-range problems report the searched range
     match eval_str_checked("tvm_i(12, -1000, 0, 0)") {
-        Err(epher_core::EpherError::Domain(msg)) => assert!(msg.contains("no solution"), "{msg}"),
+        Err(epher_core::EpherError::Domain(msg)) => {
+            assert!(msg.to_string().contains("no solution"), "{msg}")
+        }
         other => panic!("expected a domain error, got {other:?}"),
     }
     assert!(

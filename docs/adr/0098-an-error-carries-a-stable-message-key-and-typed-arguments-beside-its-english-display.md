@@ -226,3 +226,56 @@ hint) render them through the same one-pass substitution that leaves
 non-slot brace runs alone. The catalogue test sweep holds all 161 keys
 in the seven draft locales; the native pass remains owed. Parse,
 Domain, and Dimension keep the keyless interim until #333 and #334.
+
+## Amendment: the interim retires, every error is keyed (2026-12-04, ticket #334)
+
+The contract is complete: no error variant carries formatted English
+prose as data. The last three prose carriers moved to the #331 form,
+and the interim that let them ride prose retired with them.
+
+- **The last carriers.** `Domain`, `Dimension`, and `Io` now hold
+  `KeyedMessage` like `Type` and `Parse`: 113 Domain raise sites
+  (the `domain_error` helper's 108 callers plus 5 direct
+  constructors) resolved to 103 keys, identical English templates
+  sharing one key; 7 Dimension sites resolved to 5 keys; and Io's 8
+  sites (7 in the CLI, 1 in the tauri shell, all wrapping OS error
+  text) resolved to one key, `err-io`, whose `{ $error }` argument
+  carries the OS text as data, the way `{ $name }` carries a name.
+- **The interim constructors are gone.** `From<String>`/`From<&'static
+  str>` for `KeyedMessage` are removed, so a keyless message can no
+  longer be built; `key()` keeps its `Option` shape only so
+  `message_key()` can hand the renderer seam its fallback contract,
+  and `message_key()`/`message_args()` match exhaustively, which makes
+  a future prose variant a compile error rather than a silent
+  regression. The old pinning test ("a variant without a key yet
+  reports none") became a sweep asserting all sixteen variants report
+  a key.
+- **The catalogue holds the whole set.** 109 new keys land the error
+  catalogue at 351 keys in each of the eight locales, and the sweep
+  test asserts that total explicitly, so dropping a key or a locale
+  fails a test. The seven non-English blocks are machine drafts under
+  the established marker; the native pass remains owed. Two message
+  shapes whose English embeds a variable word (`cannot { $op }`,
+  `never { $event }s`) localise through multiline select expressions
+  with whole-sentence branches, per the #330 precedent and the
+  fluent-rs single-line-select constraint.
+- **Display stays byte-identical.** The 240 eval pins and every
+  prose-pinning test stayed unmodified and green; payload access in
+  the six eval tests that read a `Domain`/`Dimension` message gained a
+  `to_string()` on the same pinned text, and two test-only helpers
+  construct their `Parse` placeholder through `KeyedMessage::new`
+  because the prose constructors they used no longer exist. The
+  frontends' keyless-fallback fixtures ("5 m + 3 s" kept the English
+  line) became keyed-fixture tests: with no keyless variant left, the
+  last prose carrier localising through the catalogue is the fact
+  worth pinning, and the Display fallback survives as the renderer
+  seam's contract, pinned in core.
+- **English Display for logs and piping still produces today's text.**
+  Nothing outside the catalogue changed wording; `Display` still
+  renders the variant prefix plus the English template with arguments
+  substituted, so the CLI, logs, and history read exactly what they
+  read before.
+
+With this amendment the mechanism is whole: every error a frontend can
+surface carries a stable key, typed arguments, and a byte-identical
+English Display beside them.

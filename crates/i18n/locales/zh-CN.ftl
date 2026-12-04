@@ -707,3 +707,126 @@ err-type-the-values-list-holds-numbers-got = 值列表应包含数字，却得�
 err-type-the-values-list-is-capped-at-1000-x-values = 值列表最多 1000 个 x 值，却得到 { $got }
 err-type-the-values-list-needs-at-least-one-x = 值列表至少需要一个 x
 err-type-while-condition-must-be-a-boolean-got = while 条件必须是布尔值，却得到 { $other }
+
+# Domain errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
+err-domain-bits-expects = bits 需要 8、16、32 或 64，却得到 { $n }
+err-domain-random-needs-a-lt-b = random(a, b) 需要 a < b，却得到 { $a } 和 { $b }
+err-domain-needs-sigma = { $name } 需要 sigma > 0，却得到 { $sigma }
+err-domain-randint-needs-a-le-b = randint(a, b) 需要 a <= b，却得到 { $a } 和 { $b }
+err-domain-linear-fit-needs-2-points = 线性拟合至少需要 2 个点
+err-domain-linear-fit-needs-distinct-x = 线性拟合至少需要 2 个不同的 x 值
+err-domain-quadratic-fit-needs-3-points = 二次拟合至少需要 3 个点
+err-domain-quadratic-fit-needs-distinct-x = 二次拟合至少需要 3 个不同的 x 值
+err-domain-exponential-fit-needs-2-points = 指数拟合至少需要 2 个点
+err-domain-exponential-fit-needs-positive-y = 指数拟合需要 y > 0（模型是 y = a*e^(b*x)）
+err-domain-exponential-fit-overflows = 指数拟合溢出
+err-domain-power-fit-needs-2-points = 幂拟合至少需要 2 个点
+err-domain-power-fit-needs-positive-x-y = 幂拟合需要 x > 0 且 y > 0（模型是 y = a*x^b）
+err-domain-power-fit-overflows = 幂拟合溢出
+err-domain-logarithmic-fit-needs-2-points = 对数拟合至少需要 2 个点
+err-domain-logarithmic-fit-needs-positive-x = 对数拟合需要 x > 0（模型是 y = a + b*ln(x)）
+err-domain-expects-probability = { $name } 需要 0..1 范围内的概率，却得到 { $v }
+err-domain-substr-start = substr 的起始位置是从 1 开始的整数，却得到 { $start }
+err-domain-substr-length = substr 的长度是从 0 开始的整数，却得到 { $len }
+err-domain-of-an-empty-list = 空列表的{ $name }
+err-domain-factorial-negative = 负数 { $n } 的阶乘
+err-domain-factorial-overflows = { $n } 的阶乘溢出
+err-domain-payment-timing = 付款时点为 0（期末）或 1（期初），却得到 { $begin }
+err-domain-no-solution-found = { $name }：在 { $lo } 与 { $hi } 之间未找到解
+err-domain-needs-cash-flow = { $name } 至少需要一个现金流
+err-domain-needs-square-matrix = { $name } 需要方阵，却得到 { $rows }x{ $cols }
+err-domain-matrix-is-singular = 矩阵是奇异的
+err-domain-needs-nonzero-axis = { $name } 需要非零轴
+err-domain-qaxis-no-axis = 实四元数的 qaxis：它未指明轴
+err-domain-qangle-of-zero = 零四元数的 qangle 未定义
+err-domain-qrot-by-zero = 用零四元数做 qrot 未定义
+err-domain-q2m-of-zero = 零四元数的 q2m 未定义
+err-domain-qslerp-nonzero = qslerp 需要两个非零四元数
+err-domain-qunit-of-zero = 零四元数的 qunit 未定义
+err-domain-asin-range = { $x } 的 asin 超出 -1..1
+err-domain-acos-range = { $x } 的 acos 超出 -1..1
+err-domain-acosh-below-1 = { $x } 的 acosh 低于 1
+err-domain-atanh-range = { $x } 的 atanh 超出 -1..1
+err-domain-ln-of-zero-quaternion = 零四元数的 ln
+err-domain-ln-non-positive = 非正数 { $x } 的 ln
+err-domain-log-of-zero-quaternion = 零四元数的 log
+err-domain-log-non-positive = 非正数 { $x } 的 log
+err-domain-log2-non-positive = 非正数 { $x } 的 log2
+err-domain-logb-non-positive = 非正数 { $x } 的 logb
+err-domain-logb-base = logb 的底数 { $base } 必须为正且不等于 1
+err-domain-root-order = 根的次数 { $n } 必须是非零整数
+err-domain-even-root-negative = 负数 { $x } 的偶次根
+err-domain-sqrt-negative = 负数 { $x } 的 sqrt
+err-domain-needs-r-in-0-n = { $name } 需要 0 <= r <= n，却得到 n = { $n }, r = { $r }
+err-domain-npr-overflows = { $n } 与 { $r } 的 npr 溢出
+err-domain-no-prime-below = { $n } 以下没有素数
+err-domain-modpow-exponent = modpow 的指数 { $e } 必须 >= 0
+err-domain-totient-positive = { $n } 的 totient 必须是正整数
+err-domain-ndivisors-positive = { $n } 的 ndivisors 必须是正整数
+err-domain-factors-positive = { $n } 的 factors 必须是正整数
+err-domain-split-nonempty-separator = split 需要非空分隔符
+err-domain-find-nonempty-text = find 需要非空的查找文本
+err-domain-replace-nonempty-text = replace 需要非空的替换文本
+err-domain-fixed-digits-range = fixed 需要 0 到 15 的整数位数，却得到 { $digits }
+err-domain-mode-empty-list = 空列表的 mode
+err-domain-range-empty-list = 空列表的 range
+err-domain-needs-list-and-k = { $name } 需要非空列表和 1..3 内的 k
+err-domain-needs-df = { $name } 需要 df > 0，却得到 { $df }
+err-domain-of-a-negative-x = 负 x 的{ $name }
+err-domain-needs-n-non-negative = { $name } 需要 n >= 0，却得到 { $n }
+err-domain-needs-lambda = { $name } 需要 lambda >= 0，却得到 { $lambda }
+err-domain-amort-periods = amort 需要整数期数，却得到 { $n }
+err-domain-amort-period-range = amort 的期数 k 必须在 0 与 { $n } 之间，却得到 { $k }
+err-domain-ztest-needs-points = ztest 至少需要 2 个数据点
+err-domain-ztest-needs-sigma = ztest 需要 sigma > 0，却得到 { $sigma }
+err-domain-ttest-needs-points = ttest 至少需要 2 个数据点
+err-domain-ttestpaired-needs-pairs = ttestpaired 至少需要 2 对数据
+err-domain-anova-groups = anova 需要非空组
+err-domain-anova-more-points = anova 需要的数据点多于组数
+err-domain-zinterval-data = zinterval 需要数据
+err-domain-tinterval-needs-points = tinterval 至少需要 2 个数据点
+err-domain-expected-counts-positive = 期望频数必须为正，却得到 { $e }
+err-domain-step-nonzero = 步长必须是非零数字，却得到 { $step }
+err-domain-for-iteration-limit = for 最多运行 { $max } 次迭代，却得到 { $count }
+err-domain-zero-quaternion-power = 无法将零四元数取幂
+err-domain-negative-base-power = 负底数的非整数次幂；实数根请使用 root(n, x)
+err-domain-month-out-of-range = 月份 { $m } 超出 1..12
+err-domain-day-out-of-range = { $y } 年 { $m } 月的日期 { $d } 超出 1..{ $month_len }
+err-domain-expects-julian-date = { $name } 需要 0 或更大的儒略日（纪元 -4712 年 1 月 1.5 日），却得到 { $jd }
+err-domain-airmass-altitude = airmass 需要 0 < alt <= 90 度的地平高度，却得到 { $alt }
+err-domain-dawes-aperture = dawes 需要以毫米为单位的正口径，却得到 { $d }
+err-domain-needs-eccentricity = { $name } 需要 0..1 内的偏心率，却得到 { $e }
+err-domain-did-not-converge = M = { $m }, e = { $e } 时 { $name } 未收敛
+err-domain-jy2mag-flux = jy2mag 需要以 Jy 为单位的正流量密度，却得到 { $jy }
+err-domain-unknown-body-number = 未知天体 { $number }：水星 1..海王星 8，冥王星 9，太阳 10，月球 11
+err-domain-earth-is-observer = 地球是观测者，不是目标：请选择天体 1、2、4..11
+err-domain-snapshot-unreadable = 系统快照不可读：{ $e }
+err-domain-snapshot-missing-key = 星历快照缺少 { $key }
+err-domain-snapshot-no-entry = 星历快照没有 { $body } 的条目
+err-domain-needs-latitude = { $name } 需要 -90..90 度内的纬度，却得到 { $lat }
+err-domain-never-on-that-day =
+{ $event ->
+    [rise] 在那个当地那天、那个纬度，{ $body } 从不升起
+    [set] 在那个当地那天、那个纬度，{ $body } 从不落下
+    *[other] 在那个当地那天、那个纬度，{ $body } 从不{ $event }
+}
+err-domain-no-magnitude = { $body } 没有星等
+err-domain-satellites-jupiter-saturn = { $name } 只列出木星（5）和土星（6）的卫星，却得到天体 { $planet }
+err-domain-season-crossing = { $year } 年的季节交替落在搜索窗口之外
+err-domain-year-within-i32 = { $name } 需要 i32 范围内的年份，却得到 { $year }
+err-domain-jupiter-satellites = 木星的卫星是 1 Io、2 Europa、3 Ganymede、4 Callisto
+err-domain-saturn-satellites = 土星的卫星是 1 Mimas、2 Enceladus、3 Tethys、4 Dione、5 Rhea、6 Titan、7 Hyperion、8 Iapetus
+err-domain-no-finite-surface-values = 曲面没有有限值：{ $source }
+# Dimension errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
+err-dimension-cannot-convert = 无法将 { $v } 换算为 { $unit }：量纲不匹配
+err-dimension-cannot-compare = 无法比较 { $a } 和 { $b }
+err-dimension-cannot-sqrt = 无法对 { $v } 取平方根：量纲不能整除
+err-dimension-cannot-add-or-subtract =
+{ $op ->
+    [add] 无法将 { $a } 与 { $b } 相加
+    [subtract] 无法将 { $a } 与 { $b } 相减
+    *[other] 无法对 { $a } 与 { $b } 执行 { $op }
+}
+err-dimension-overflow = 量纲溢出
+# I/O errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
+err-io = { $error }
