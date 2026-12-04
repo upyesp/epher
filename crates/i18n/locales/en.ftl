@@ -473,6 +473,69 @@ err-function-name-taken = { $kind ->
     [constant] cannot define function { $name }: the name is already a constant (this session already bound it; `reset` starts a fresh session, or rename the definition)
    *[other] cannot define function { $name }: the name is already a { $kind } (this session already bound it; `reset` starts a fresh session, or rename the definition)
 }
+# Parse errors (ticket #333): the tokenizer, the expression parser,
+# and the graph/table/data-plot command parsers. Each row mirrors the
+# core Display template byte for byte.
+err-parse-unexpected-trailing-input = unexpected trailing input
+err-parse-unsupported-latex-command = unsupported LaTeX command: \{ $cmd }
+err-parse-expected-brace-found = expected '{ "{" }', found { $other }
+err-parse-expected-brace = expected '{ "{" }'
+err-parse-unbalanced-braces-latex = unbalanced braces in LaTeX
+err-parse-expected-statement-separator = expected ';' or a newline between statements
+err-parse-unterminated-block-comment = unterminated block comment: expected */
+err-parse-unknown-string-escape = unknown escape \{ $other } in a string: the escapes are \n, \t, \r and \\
+err-parse-string-lone-backslash = a string ends on a lone backslash
+err-parse-unterminated-string = unterminated string: a literal needs its closing quote
+err-parse-invalid-digit-after-prefix = invalid digit { $ch } after 0{ $marker }
+err-parse-expected-digits-after-prefix = expected digits after 0{ $marker }
+err-parse-invalid-number-prefix = invalid number: 0{ $marker }{ $digits }
+err-parse-invalid-number = invalid number: { $num }
+err-parse-unexpected-character = unexpected character: { $other }
+err-parse-expected-comma-or-paren = expected ',' or ')', found { $other }
+err-parse-unexpected-end-of-input = unexpected end of input
+err-parse-unterminated-do-block = unterminated block: a `do` body needs its `end`
+err-parse-expected-separator-or-end = expected ';' or 'end' in a do body, found { $other }
+err-parse-destructuring-holds-names = a destructuring pattern holds names, found { $other }
+err-parse-unexpected-end-destructuring = unexpected end of input in a destructuring pattern
+err-parse-expected-comma-or-brace-destructuring = expected ',' or '{ "}" }' in a destructuring pattern, found { $other }
+err-parse-expected-token-found = expected { $what }, found { $other }
+err-parse-expected-keyword-found = expected '{ $kw }', found { $other }
+err-parse-expected-unit-power = expected a whole-number power after the unit, found { $other }
+err-parse-expected-unit = expected a unit after the conversion, found { $other }
+err-parse-unknown-unit = unknown unit '{ $name }'
+err-parse-expected-unit-power-inner = expected a whole-number power in the unit, found { $other }
+err-parse-expected-paren-found = expected ')', found { $other }
+err-parse-matrix-needs-rows = a matrix needs rows: [[1, 2], [3, 4]]
+err-parse-matrix-row-empty = a matrix row needs at least one element
+err-parse-expected-comma-or-bracket-row = expected ',' or ']' in the row, found { $other }
+err-parse-expected-comma-or-bracket-rows = expected ',' or ']' between rows, found { $other }
+err-parse-unexpected-end-list = unexpected end of input in the list
+err-parse-expected-comma-or-brace-list = expected ',' or '{ "}" }' in the list, found { $other }
+err-parse-expected-number-found = expected a number, found { $other }
+err-parse-empty-graph-command = empty graph command
+err-parse-parametric-needs-two = parametric graphs need two expressions: `param <x(t)>, <y(t)>`
+err-parse-implicit-not-fillable = implicit relations cannot be filled; drop the y < or y > prefix
+err-parse-graph-domain-order = graph domain must run low to high, got { $low } .. { $high }
+err-parse-expected-from-to = expected `from a to b` after the expression
+err-parse-empty-table-command = empty table command
+err-parse-derivative-needs-expression = `derivative` needs an expression after it
+err-parse-points-whole-number = `points { $n }` needs a whole number
+err-parse-points-out-of-range = `points` must be between 1 and { $max }
+err-parse-values-needs-list = `values` needs a list after it: `table x^2 values d`
+err-parse-x-source-from-vs-values = choose one x source: `from a to b` or `values <list>`, not both
+err-parse-x-source-points-vs-values = choose one x source: `points n` or `values <list>`, not both
+err-parse-table-domain-order = table domain must run low to high, got { $low } .. { $high }
+err-parse-data-plot-no-domain = data plots fit their window to the data: `from a to b` does not apply
+err-parse-unknown-scatter-model = the scatter model is one of linreg, quadreg, expreg, powreg, logreg
+err-parse-scatter-needs-two-lists = scatter needs two lists: `scatter <xs>, <ys>`
+err-parse-histogram-usage = histogram takes the data and an optional bin count: `histogram <data>[, <bins>]`
+err-parse-boxplot-usage = boxplot takes one list: `boxplot <data>`
+err-parse-data-plots-usage = data plots: `scatter <xs>, <ys>`, `histogram <data>[, <bins>]`, `boxplot <data>`
+err-parse-empty-graph3d-command = empty graph3d command
+err-parse-surface-domain-order = surface domain needs two bounds with the first smaller: `from a to b`
+err-parse-graph3d-param-spelling = 3D parametric curves are spelled `graph3d param <x(t)>, <y(t)>, <z(t)>`
+err-parse-space-curve-needs-three = space curves need three expressions: `param <x(t)>, <y(t)>, <z(t)>`
+
 err-type-cannot-negate = cannot negate { $value }
 err-type-cannot-promote-rational = cannot promote { $value } to a rational
 err-type-cannot-promote-decimal = cannot promote { $value } to a decimal

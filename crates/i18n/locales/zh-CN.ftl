@@ -470,6 +470,69 @@ err-function-name-taken = { $kind ->
     [constant] 无法定义函数 { $name }：该名称已经是 一个常量 （本会话已绑定该名称；`reset` 可开始新会话，或为定义改名）
    *[other] 无法定义函数 { $name }：该名称已经是 { $kind } （本会话已绑定该名称；`reset` 可开始新会话，或为定义改名）
 }
+# Parse errors (ticket #333): the tokenizer, the expression parser,
+# and the graph/table/data-plot command parsers.
+
+err-parse-unexpected-trailing-input = 末尾出现意外的输入
+err-parse-unsupported-latex-command = 不支持的 LaTeX 命令：\{ $cmd }
+err-parse-expected-brace-found = 应为 '{ "{" }'，但发现：{ $other }
+err-parse-expected-brace = 应为 '{ "{" }'
+err-parse-unbalanced-braces-latex = LaTeX 中的大括号不配对
+err-parse-expected-statement-separator = 语句之间应为 ';' 或换行
+err-parse-unterminated-block-comment = 块注释未结束：应为 */
+err-parse-unknown-string-escape = 字符串中的转义序列 \{ $other } 未知：转义序列是 \n、\t、\r 和 \\
+err-parse-string-lone-backslash = 字符串以孤立的反斜杠结束
+err-parse-unterminated-string = 字符串未结束：字面量需要它的结束引号
+err-parse-invalid-digit-after-prefix = 0{ $marker } 后出现无效数字 { $ch }
+err-parse-expected-digits-after-prefix = 0{ $marker } 后应为数字
+err-parse-invalid-number-prefix = 无效数字：0{ $marker }{ $digits }
+err-parse-invalid-number = 无效数字：{ $num }
+err-parse-unexpected-character = 意外的字符：{ $other }
+err-parse-expected-comma-or-paren = 应为 ',' 或 ')'，但发现：{ $other }
+err-parse-unexpected-end-of-input = 意外的输入结束
+err-parse-unterminated-do-block = 块未结束：`do` 体需要它的 `end`
+err-parse-expected-separator-or-end = do 体中应为 ';' 或 'end'，但发现：{ $other }
+err-parse-destructuring-holds-names = 解构模式中只应有名称，但发现：{ $other }
+err-parse-unexpected-end-destructuring = 解构模式中出现意外的输入结束
+err-parse-expected-comma-or-brace-destructuring = 解构模式中应为 ',' 或 '{ "}" }'，但发现：{ $other }
+err-parse-expected-token-found = 应为 { $what }，但发现：{ $other }
+err-parse-expected-keyword-found = 应为 '{ $kw }'，但发现：{ $other }
+err-parse-expected-unit-power = 单位后应为整数次幂，但发现：{ $other }
+err-parse-expected-unit = 换算后应为单位，但发现：{ $other }
+err-parse-unknown-unit = 未知单位 '{ $name }'
+err-parse-expected-unit-power-inner = 单位内应为整数次幂，但发现：{ $other }
+err-parse-expected-paren-found = 应为 ')'，但发现：{ $other }
+err-parse-matrix-needs-rows = 矩阵需要行：[[1, 2], [3, 4]]
+err-parse-matrix-row-empty = 矩阵的一行至少需要一个元素
+err-parse-expected-comma-or-bracket-row = 行内应为 ',' 或 ']'，但发现：{ $other }
+err-parse-expected-comma-or-bracket-rows = 行之间应为 ',' 或 ']'，但发现：{ $other }
+err-parse-unexpected-end-list = 列表中出现意外的输入结束
+err-parse-expected-comma-or-brace-list = 列表中应为 ',' 或 '{ "}" }'，但发现：{ $other }
+err-parse-expected-number-found = 应为一个数，但发现：{ $other }
+err-parse-empty-graph-command = 空的 graph 命令
+err-parse-parametric-needs-two = 参数图需要两个表达式：`param <x(t)>, <y(t)>`
+err-parse-implicit-not-fillable = 隐式关系无法填充；去掉 y < 或 y > 前缀
+err-parse-graph-domain-order = 图像定义域必须从低到高，得到：{ $low } .. { $high }
+err-parse-expected-from-to = 表达式后应为 `from a to b`
+err-parse-empty-table-command = 空的 table 命令
+err-parse-derivative-needs-expression = `derivative` 后面需要一个表达式
+err-parse-points-whole-number = `points { $n }` 需要一个整数
+err-parse-points-out-of-range = `points` 必须在 1 和 { $max } 之间
+err-parse-values-needs-list = `values` 后面需要一个列表：`table x^2 values d`
+err-parse-x-source-from-vs-values = 只选一个 x 来源：`from a to b` 或 `values <list>`，不能两者都用
+err-parse-x-source-points-vs-values = 只选一个 x 来源：`points n` 或 `values <list>`，不能两者都用
+err-parse-table-domain-order = 表定义域必须从低到高，得到：{ $low } .. { $high }
+err-parse-data-plot-no-domain = 数据图会让窗口贴合数据：`from a to b` 不适用
+err-parse-unknown-scatter-model = scatter 模型是 linreg、quadreg、expreg、powreg、logreg 之一
+err-parse-scatter-needs-two-lists = scatter 需要两个列表：`scatter <xs>, <ys>`
+err-parse-histogram-usage = histogram 接受数据和可选的分箱数：`histogram <data>[, <bins>]`
+err-parse-boxplot-usage = boxplot 接受一个列表：`boxplot <data>`
+err-parse-data-plots-usage = 数据图：`scatter <xs>, <ys>`、`histogram <data>[, <bins>]`、`boxplot <data>`
+err-parse-empty-graph3d-command = 空的 graph3d 命令
+err-parse-surface-domain-order = 曲面定义域需要两个界，较小的在前：`from a to b`
+err-parse-graph3d-param-spelling = 三维参数曲线写作 `graph3d param <x(t)>, <y(t)>, <z(t)>`
+err-parse-space-curve-needs-three = 空间曲线需要三个表达式：`param <x(t)>, <y(t)>, <z(t)>'
+
 err-type-cannot-negate = 无法对 { $value } 取负
 err-type-cannot-promote-rational = 无法将 { $value } 提升为有理数
 err-type-cannot-promote-decimal = 无法将 { $value } 提升为十进制数

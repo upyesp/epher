@@ -471,6 +471,69 @@ err-function-name-taken = { $kind ->
     [constant] não é possível definir a função { $name }: o nome já é uma constante (esta sessão já o vinculou; `reset` inicia uma sessão nova, ou renomeie a definição)
    *[other] não é possível definir a função { $name }: o nome já é { $kind } (esta sessão já o vinculou; `reset` inicia uma sessão nova, ou renomeie a definição)
 }
+# Parse errors (ticket #333): the tokenizer, the expression parser,
+# and the graph/table/data-plot command parsers.
+
+err-parse-unexpected-trailing-input = Entrada inesperada no fim
+err-parse-unsupported-latex-command = Comando de LaTeX não suportado: \{ $cmd }
+err-parse-expected-brace-found = Esperava-se '{ "{" }', encontrado: { $other }
+err-parse-expected-brace = Esperava-se '{ "{" }'
+err-parse-unbalanced-braces-latex = Chaves desequilibradas em LaTeX
+err-parse-expected-statement-separator = Esperava-se ';' ou uma quebra de linha entre instruções
+err-parse-unterminated-block-comment = Comentário de bloco não terminado: esperava-se */
+err-parse-unknown-string-escape = Sequência de escape \{ $other } desconhecida numa cadeia: as sequências de escape são \n, \t, \r e \\
+err-parse-string-lone-backslash = Uma cadeia termina com uma barra invertida isolada
+err-parse-unterminated-string = Cadeia não terminada: um literal precisa da sua aspa de fecho
+err-parse-invalid-digit-after-prefix = Dígito { $ch } inválido após 0{ $marker }
+err-parse-expected-digits-after-prefix = Esperavam-se dígitos após 0{ $marker }
+err-parse-invalid-number-prefix = Número inválido: 0{ $marker }{ $digits }
+err-parse-invalid-number = Número inválido: { $num }
+err-parse-unexpected-character = Carácter inesperado: { $other }
+err-parse-expected-comma-or-paren = Esperava-se ',' ou ')', encontrado: { $other }
+err-parse-unexpected-end-of-input = Fim da entrada inesperado
+err-parse-unterminated-do-block = Bloco não terminado: um corpo `do` precisa do seu `end`
+err-parse-expected-separator-or-end = Esperava-se ';' ou 'end' num corpo do, encontrado: { $other }
+err-parse-destructuring-holds-names = Um padrão de desestruturação contém nomes, encontrado: { $other }
+err-parse-unexpected-end-destructuring = Fim da entrada inesperado num padrão de desestruturação
+err-parse-expected-comma-or-brace-destructuring = Esperava-se ',' ou '{ "}" }' num padrão de desestruturação, encontrado: { $other }
+err-parse-expected-token-found = Esperava-se { $what }, encontrado: { $other }
+err-parse-expected-keyword-found = Esperava-se '{ $kw }', encontrado: { $other }
+err-parse-expected-unit-power = Esperava-se uma potência inteira após a unidade, encontrado: { $other }
+err-parse-expected-unit = Esperava-se uma unidade após a conversão, encontrado: { $other }
+err-parse-unknown-unit = Unidade desconhecida '{ $name }'
+err-parse-expected-unit-power-inner = Esperava-se uma potência inteira na unidade, encontrado: { $other }
+err-parse-expected-paren-found = Esperava-se ')', encontrado: { $other }
+err-parse-matrix-needs-rows = Uma matriz precisa de linhas: [[1, 2], [3, 4]]
+err-parse-matrix-row-empty = Uma linha de matriz precisa de pelo menos um elemento
+err-parse-expected-comma-or-bracket-row = Esperava-se ',' ou ']' na linha, encontrado: { $other }
+err-parse-expected-comma-or-bracket-rows = Esperava-se ',' ou ']' entre linhas, encontrado: { $other }
+err-parse-unexpected-end-list = Fim da entrada inesperado na lista
+err-parse-expected-comma-or-brace-list = Esperava-se ',' ou '{ "}" }' na lista, encontrado: { $other }
+err-parse-expected-number-found = Esperava-se um número, encontrado: { $other }
+err-parse-empty-graph-command = Comando graph vazio
+err-parse-parametric-needs-two = Gráficos paramétricos precisam de duas expressões: `param <x(t)>, <y(t)>`
+err-parse-implicit-not-fillable = Relações implícitas não podem ser preenchidas; remove o prefixo y < ou y >
+err-parse-graph-domain-order = O domínio do gráfico deve ir de baixo para cima, obtido: { $low } .. { $high }
+err-parse-expected-from-to = Esperava-se `from a to b` depois da expressão
+err-parse-empty-table-command = Comando table vazio
+err-parse-derivative-needs-expression = `derivative` precisa de uma expressão a seguir
+err-parse-points-whole-number = `points { $n }` precisa de um número inteiro
+err-parse-points-out-of-range = `points` tem de estar entre 1 e { $max }
+err-parse-values-needs-list = `values` precisa de uma lista a seguir: `table x^2 values d`
+err-parse-x-source-from-vs-values = Escolhe uma origem de x: `from a to b` ou `values <list>`, não ambas
+err-parse-x-source-points-vs-values = Escolhe uma origem de x: `points n` ou `values <list>`, não ambas
+err-parse-table-domain-order = O domínio da tabela deve ir de baixo para cima, obtido: { $low } .. { $high }
+err-parse-data-plot-no-domain = Os gráficos de dados ajustam a sua janela aos dados: `from a to b` não se aplica
+err-parse-unknown-scatter-model = O modelo scatter é um de linreg, quadreg, expreg, powreg, logreg
+err-parse-scatter-needs-two-lists = Scatter precisa de duas listas: `scatter <xs>, <ys>`
+err-parse-histogram-usage = Histogram toma os dados e uma contagem opcional de intervalos: `histogram <data>[, <bins>]`
+err-parse-boxplot-usage = Boxplot toma uma lista: `boxplot <data>`
+err-parse-data-plots-usage = Gráficos de dados: `scatter <xs>, <ys>`, `histogram <data>[, <bins>]`, `boxplot <data>`
+err-parse-empty-graph3d-command = Comando graph3d vazio
+err-parse-surface-domain-order = O domínio da superfície precisa de dois limites com o menor primeiro: `from a to b`
+err-parse-graph3d-param-spelling = As curvas paramétricas 3D escrevem-se `graph3d param <x(t)>, <y(t)>, <z(t)>`
+err-parse-space-curve-needs-three = Curvas espaciais precisam de três expressões: `param <x(t)>, <y(t)>, <z(t)>'
+
 err-type-cannot-negate = não é possível negar { $value }
 err-type-cannot-promote-rational = não é possível promover { $value } para um racional
 err-type-cannot-promote-decimal = não é possível promover { $value } para um decimal

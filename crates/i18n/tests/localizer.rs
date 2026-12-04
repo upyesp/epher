@@ -70,6 +70,52 @@ fn error_placeholders_are_filled() {
         strip_isolates(&de.lookup_args("err-type-cannot-promote-decimal", &[("value", "inf")])),
         "kann inf nicht zu einer Dezimalzahl befördern"
     );
+    // ticket #333: the Parse cluster fills its typed arguments; the
+    // literal-brace construct renders a real brace
+    assert_eq!(
+        strip_isolates(&en.lookup_args("err-parse-unexpected-character", &[("other", "'$'")])),
+        "unexpected character: '$'"
+    );
+    assert_eq!(
+        strip_isolates(&de.lookup_args("err-parse-unexpected-character", &[("other", "'$'")])),
+        "Unerwartetes Zeichen: '$'"
+    );
+    assert_eq!(
+        strip_isolates(&en.lookup_args(
+            "err-parse-invalid-digit-after-prefix",
+            &[("ch", "8"), ("marker", "b")]
+        )),
+        "invalid digit 8 after 0b"
+    );
+    assert_eq!(
+        strip_isolates(&de.lookup_args(
+            "err-parse-invalid-digit-after-prefix",
+            &[("ch", "8"), ("marker", "b")]
+        )),
+        "Ungültige Ziffer 8 nach 0b"
+    );
+    assert_eq!(
+        strip_isolates(&en.lookup_args("err-parse-expected-brace-found", &[("other", "x")])),
+        "expected '{', found x"
+    );
+    assert_eq!(
+        strip_isolates(&en.lookup_args(
+            "err-parse-expected-token-found",
+            &[("what", "parameter name"), ("other", "Number(1.0)")]
+        )),
+        "expected parameter name, found Number(1.0)"
+    );
+    assert_eq!(
+        strip_isolates(&en.lookup_args(
+            "err-parse-graph-domain-order",
+            &[("low", "5.000"), ("high", "1.000")]
+        )),
+        "graph domain must run low to high, got 5.000 .. 1.000"
+    );
+    assert_eq!(
+        strip_isolates(&de.lookup_args("err-parse-points-out-of-range", &[("max", "1000")])),
+        "`points` muss zwischen 1 und 1000 liegen"
+    );
     // ticket #330: the name-taken errors interpolate both the name and
     // the existing kind; locales localise the kind with a select
     // expression over `$kind`, whose branches must agree with the
