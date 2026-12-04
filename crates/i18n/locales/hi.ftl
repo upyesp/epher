@@ -81,6 +81,8 @@ menu-theme = थीम
 theme-light = लाइट
 theme-dark = डार्क
 theme-night = रात्रि
+# Machine-translated drafts; a native pass is owed.
+theme-system = सिस्टम
 menu-language = भाषा
 theme-set = थीम { $name } पर सेट हो गई
 menu-loaded = फ़ाइल इनपुट में लोड हो गई
