@@ -632,7 +632,7 @@ where
         }
         dispatch::Action::Repl => epher_cli::run_repl(),
         dispatch::Action::Tui => {
-            epher_tui::run().map_err(|e| epher_core::EpherError::Io(e.to_string()))
+            epher_tui::run().map_err(|e| epher_core::EpherError::keyed_io(e.to_string()))
         }
         dispatch::Action::Gui(file) => {
             launch_gui(file);

@@ -75,10 +75,10 @@ fn empty_input_does_nothing() {
 #[test]
 fn graph_command_samples_expression() {
     let mut app = App::default();
-    app.submit_graph("x ^ 2").expect("graph should sample");
+    app.submit_graph("x ^ 2", &Localizer::resolve(None, &[])).expect("graph should sample");
     assert_eq!(app.graph().len(), 1);
     assert_eq!(app.graph()[0].samples.len(), 120);
-    app.submit_graph("1 / x").expect("graph should sample");
+    app.submit_graph("1 / x", &Localizer::resolve(None, &[])).expect("graph should sample");
     assert_eq!(app.graph().len(), 2, "curves overlay");
 }
 
@@ -87,7 +87,7 @@ fn graph_command_uses_session_functions() {
     let mut app = App::default();
     app.set_input("def f(x) = x ^ 3");
     app.submit();
-    app.submit_graph("f(x)").expect("graph should sample");
+    app.submit_graph("f(x)", &Localizer::resolve(None, &[])).expect("graph should sample");
     assert_eq!(app.graph().len(), 1);
     assert_eq!(app.graph()[0].samples.len(), 120);
 }
@@ -96,15 +96,15 @@ fn graph_command_uses_session_functions() {
 fn graph_command_records_source_for_caption() {
     let mut app = App::default();
     assert_eq!(app.graph().len(), 0);
-    app.submit_graph("x ^ 2").expect("graph should sample");
+    app.submit_graph("x ^ 2", &Localizer::resolve(None, &[])).expect("graph should sample");
     assert_eq!(app.graph()[0].source, "x ^ 2");
 }
 
 #[test]
 fn graph_clear_empties_the_plot() {
     let mut app = App::default();
-    app.submit_graph("x ^ 2").expect("graph should sample");
-    app.submit_graph("clear").expect("clear should work");
+    app.submit_graph("x ^ 2", &Localizer::resolve(None, &[])).expect("graph should sample");
+    app.submit_graph("clear", &Localizer::resolve(None, &[])).expect("clear should work");
     assert!(app.graph().is_empty());
     assert!(app.pois().is_empty());
 }
@@ -112,7 +112,7 @@ fn graph_clear_empties_the_plot() {
 #[test]
 fn data_plots_own_the_pane_and_render_ascii() {
     let mut app = App::default();
-    app.submit_graph("scatter({1, 2, 3}, {2, 4, 6})")
+    app.submit_graph("scatter({1, 2, 3}, {2, 4, 6})", &Localizer::resolve(None, &[]))
         .expect("scatter should plot");
     let data = app.data().expect("a data plot");
     assert_eq!(data.points, vec![(1.0, 2.0), (2.0, 4.0), (3.0, 6.0)]);
@@ -122,11 +122,11 @@ fn data_plots_own_the_pane_and_render_ascii() {
     let ascii = render_ascii_data(data, 40, 12);
     assert!(ascii.contains('o'), "{ascii}");
     // a plain curve command displaces the data plot
-    app.submit_graph("x").expect("curve should sample");
+    app.submit_graph("x", &Localizer::resolve(None, &[])).expect("curve should sample");
     assert!(app.data().is_none());
     assert_eq!(app.graph().len(), 1);
     // and a data plot displaces the curves back
-    app.submit_graph("histogram({1, 2, 2, 3, 3, 3, 4}, 4)")
+    app.submit_graph("histogram({1, 2, 2, 3, 3, 3, 4}, 4)", &Localizer::resolve(None, &[]))
         .expect("histogram should plot");
     assert!(app.graph().is_empty());
     let hist = app.data().expect("a histogram");
@@ -134,28 +134,28 @@ fn data_plots_own_the_pane_and_render_ascii() {
     assert_eq!(counts, vec![1.0, 2.0, 3.0, 1.0]);
     let ascii = render_ascii_data(hist, 40, 12);
     assert!(ascii.contains('█'), "{ascii}");
-    app.submit_graph("boxplot({1, 2, 2, 3, 3, 3, 9})")
+    app.submit_graph("boxplot({1, 2, 2, 3, 3, 3, 9})", &Localizer::resolve(None, &[]))
         .expect("boxplot should plot");
     let boxed = app.data().expect("a boxplot");
     assert_eq!(boxed.boxplot, Some([1.0, 2.0, 3.0, 3.0, 9.0]));
     let ascii = render_ascii_data(boxed, 40, 12);
     assert!(ascii.contains('┼'), "{ascii}");
     // clear empties the data plot too
-    app.submit_graph("clear").expect("clear should work");
+    app.submit_graph("clear", &Localizer::resolve(None, &[])).expect("clear should work");
     assert!(app.data().is_none());
 }
 
 #[test]
 fn graph_reports_points_of_interest() {
     let mut app = App::default();
-    app.submit_graph("x ^ 2 - 1").expect("graph should sample");
+    app.submit_graph("x ^ 2 - 1", &Localizer::resolve(None, &[])).expect("graph should sample");
     let pois = app.pois();
     assert!(
         pois.iter()
             .any(|p| p.kind == epher_core::graph::InterestKind::Root && (p.x - 1.0).abs() < 1e-3),
         "root near x=1 in {pois:?}"
     );
-    app.submit_graph("2 - x").expect("graph should sample");
+    app.submit_graph("2 - x", &Localizer::resolve(None, &[])).expect("graph should sample");
     assert!(app
         .pois()
         .iter()
@@ -165,11 +165,11 @@ fn graph_reports_points_of_interest() {
 #[test]
 fn graph_parses_parametric_polar_and_domains() {
     let mut app = App::default();
-    app.submit_graph("param t, t ^ 2 from 0 to 3")
+    app.submit_graph("param t, t ^ 2 from 0 to 3", &Localizer::resolve(None, &[]))
         .expect("parametric should sample");
-    app.submit_graph("polar 2").expect("polar should sample");
+    app.submit_graph("polar 2", &Localizer::resolve(None, &[])).expect("polar should sample");
     assert_eq!(app.graph().len(), 2);
-    assert!(app.submit_graph("x from 5 to -5").is_err());
+    assert!(app.submit_graph("x from 5 to -5", &Localizer::resolve(None, &[])).is_err());
 }
 
 fn curve_of(ys: &[f64]) -> epher_core::graph::SampledCurve {
@@ -1539,7 +1539,7 @@ fn history_walk_ends_when_the_recalled_text_changes() {
 #[test]
 fn mouse_2d_pan_zoom_and_reset_follow_the_viewport() {
     let mut app = App::default();
-    app.submit_graph("x").expect("graph x");
+    app.submit_graph("x", &Localizer::resolve(None, &[])).expect("graph x");
     let auto = app.graph2d_effective().expect("auto ranges");
     assert_eq!(app.graph2d_view(), None);
     // Panning right by one cell moves the window left through the data:
@@ -1565,11 +1565,11 @@ fn mouse_2d_pan_zoom_and_reset_follow_the_viewport() {
     assert_eq!(app.graph2d_view(), None);
     app.graph2d_pan(1.0, 0.0, 30, 10);
     assert!(app.graph2d_view().is_some());
-    app.submit_graph("x + 1").expect("graph x + 1");
+    app.submit_graph("x + 1", &Localizer::resolve(None, &[])).expect("graph x + 1");
     assert_eq!(app.graph2d_view(), None);
     // Clearing the graph drops the override as well.
     app.graph2d_pan(1.0, 0.0, 30, 10);
-    app.submit_graph("clear").expect("clear");
+    app.submit_graph("clear", &Localizer::resolve(None, &[])).expect("clear");
     assert_eq!(app.graph2d_view(), None);
 }
 
@@ -1614,7 +1614,7 @@ fn mouse_history_click_picks_the_expression_only() {
 fn mouse_double_click_resets_the_3d_pose() {
     let mut app = App::default();
     use epher_core::graph::View3D;
-    app.submit_surface("x ^ 2 - y ^ 2").expect("surface");
+    app.submit_surface("x ^ 2 - y ^ 2", &Localizer::resolve(None, &[])).expect("surface");
     app.rotate_view(1.0, -0.5);
     app.view_set_camera(12.0);
     assert_ne!(app.view(), &View3D::default());

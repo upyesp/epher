@@ -448,3 +448,387 @@ key-hint-logreg = Logarithmische Anpassung: logreg(xs, ys)
 key-hint-anova = Einfaktorielle Varianzanalyse: anova(g1, g2, ...)
 key-hint-ttestpaired = Gepaarter t-Test: ttestpaired(before, after)
 tune-reset = { $name } zurücksetzen
+
+# Evaluation errors (ADR-0098)
+# Machine-translated drafts; a native pass is owed.
+err-unknown-name = unbekannter Name: { $name }
+err-zero-division = Division durch null
+err-step-limit = Schrittgrenze überschritten
+err-assign-to-constant = Zuweisung an die Konstante { $name } ist nicht möglich
+err-assign-to-function = Zuweisung an die Funktion { $name } ist nicht möglich
+err-imaginary-reserved = Zuweisung an i ist nicht möglich: dieser Name ist die imaginäre Einheit
+err-quaternion-unit-reserved = Zuweisung an { $name } ist nicht möglich: dieser Name ist die Quaternioneneinheit
+err-constant-already-defined = Konstante bereits definiert: { $name }
+err-function-already-defined = Funktion bereits definiert: { $name }
+err-constant-name-taken = { $kind ->
+    [variable] Konstante { $name } kann nicht definiert werden: der Name ist bereits eine Variable (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder wähle einen anderen Namen)
+    [function] Konstante { $name } kann nicht definiert werden: der Name ist bereits eine Funktion (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder wähle einen anderen Namen)
+    [constant] Konstante { $name } kann nicht definiert werden: der Name ist bereits eine Konstante (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder wähle einen anderen Namen)
+   *[other] Konstante { $name } kann nicht definiert werden: der Name ist bereits { $kind } (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder wähle einen anderen Namen)
+}
+err-function-name-taken = { $kind ->
+    [variable] Funktion { $name } kann nicht definiert werden: der Name ist bereits eine Variable (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder benenne die Definition um)
+    [function] Funktion { $name } kann nicht definiert werden: der Name ist bereits eine Funktion (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder benenne die Definition um)
+    [constant] Funktion { $name } kann nicht definiert werden: der Name ist bereits eine Konstante (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder benenne die Definition um)
+   *[other] Funktion { $name } kann nicht definiert werden: der Name ist bereits { $kind } (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder benenne die Definition um)
+}
+# Parse errors (ticket #333): the tokenizer, the expression parser,
+# and the graph/table/data-plot command parsers.
+
+err-parse-unexpected-trailing-input = Unerwartete Eingabe am Ende
+err-parse-unsupported-latex-command = Nicht unterstützter LaTeX-Befehl: \{ $cmd }
+err-parse-expected-brace-found = Erwartet '{ "{" }', gefunden: { $other }
+err-parse-expected-brace = Erwartet '{ "{" }'
+err-parse-unbalanced-braces-latex = Unausgeglichene Klammern in LaTeX
+err-parse-expected-statement-separator = Erwartet ';' oder einen Zeilenumbruch zwischen Anweisungen
+err-parse-unterminated-block-comment = Nicht beendeter Blockkommentar: erwartet */
+err-parse-unknown-string-escape = Unbekannte Escape-Sequenz \{ $other } in einer Zeichenkette: die Escape-Sequenzen sind \n, \t, \r und \\
+err-parse-string-lone-backslash = Eine Zeichenkette endet mit einem einzelnen Backslash
+err-parse-unterminated-string = Nicht beendete Zeichenkette: ein Literal braucht sein schließendes Anführungszeichen
+err-parse-invalid-digit-after-prefix = Ungültige Ziffer { $ch } nach 0{ $marker }
+err-parse-expected-digits-after-prefix = Erwartet Ziffern nach 0{ $marker }
+err-parse-invalid-number-prefix = Ungültige Zahl: 0{ $marker }{ $digits }
+err-parse-invalid-number = Ungültige Zahl: { $num }
+err-parse-unexpected-character = Unerwartetes Zeichen: { $other }
+err-parse-expected-comma-or-paren = Erwartet ',' oder ')', gefunden: { $other }
+err-parse-unexpected-end-of-input = Unerwartetes Ende der Eingabe
+err-parse-unterminated-do-block = Nicht beendeter Block: ein `do`-Körper braucht sein `end`
+err-parse-expected-separator-or-end = Erwartet ';' oder 'end' in einem do-Körper, gefunden: { $other }
+err-parse-destructuring-holds-names = Ein Destrukturierungsmuster enthält Namen, gefunden: { $other }
+err-parse-unexpected-end-destructuring = Unerwartetes Ende der Eingabe in einem Destrukturierungsmuster
+err-parse-expected-comma-or-brace-destructuring = Erwartet ',' oder '{ "}" }' in einem Destrukturierungsmuster, gefunden: { $other }
+err-parse-expected-token-found = Erwartet { $what }, gefunden: { $other }
+err-parse-expected-keyword-found = Erwartet '{ $kw }', gefunden: { $other }
+err-parse-expected-unit-power = Erwartet eine ganze Zahl als Potenz nach der Einheit, gefunden: { $other }
+err-parse-expected-unit = Erwartet eine Einheit nach der Umrechnung, gefunden: { $other }
+err-parse-unknown-unit = Unbekannte Einheit '{ $name }'
+err-parse-expected-unit-power-inner = Erwartet eine ganze Zahl als Potenz in der Einheit, gefunden: { $other }
+err-parse-expected-paren-found = Erwartet ')', gefunden: { $other }
+err-parse-matrix-needs-rows = Eine Matrix braucht Zeilen: [[1, 2], [3, 4]]
+err-parse-matrix-row-empty = Eine Matrixzeile braucht mindestens ein Element
+err-parse-expected-comma-or-bracket-row = Erwartet ',' oder ']' in der Zeile, gefunden: { $other }
+err-parse-expected-comma-or-bracket-rows = Erwartet ',' oder ']' zwischen Zeilen, gefunden: { $other }
+err-parse-unexpected-end-list = Unerwartetes Ende der Eingabe in der Liste
+err-parse-expected-comma-or-brace-list = Erwartet ',' oder '{ "}" }' in der Liste, gefunden: { $other }
+err-parse-expected-number-found = Erwartet eine Zahl, gefunden: { $other }
+err-parse-empty-graph-command = Leerer graph-Befehl
+err-parse-parametric-needs-two = Parametrische Grafiken brauchen zwei Ausdrücke: `param <x(t)>, <y(t)>`
+err-parse-implicit-not-fillable = Implizite Beziehungen können nicht gefüllt werden; lasse das Präfix y < oder y > weg
+err-parse-graph-domain-order = Der Graph-Bereich muss von niedrig nach hoch laufen, erhalten: { $low } .. { $high }
+err-parse-expected-from-to = Erwartet `from a to b` nach dem Ausdruck
+err-parse-empty-table-command = Leerer table-Befehl
+err-parse-derivative-needs-expression = `derivative` braucht danach einen Ausdruck
+err-parse-points-whole-number = `points { $n }` braucht eine ganze Zahl
+err-parse-points-out-of-range = `points` muss zwischen 1 und { $max } liegen
+err-parse-values-needs-list = `values` braucht danach eine Liste: `table x^2 values d`
+err-parse-x-source-from-vs-values = Wähle eine x-Quelle: `from a to b` oder `values <list>`, nicht beides
+err-parse-x-source-points-vs-values = Wähle eine x-Quelle: `points n` oder `values <list>`, nicht beides
+err-parse-table-domain-order = Der Tabellenbereich muss von niedrig nach hoch laufen, erhalten: { $low } .. { $high }
+err-parse-data-plot-no-domain = Datenplots passen ihr Fenster an die Daten an: `from a to b` gilt nicht
+err-parse-unknown-scatter-model = Das Scatter-Modell ist eines von linreg, quadreg, expreg, powreg, logreg
+err-parse-scatter-needs-two-lists = Scatter braucht zwei Listen: `scatter <xs>, <ys>`
+err-parse-histogram-usage = Histogramm nimmt die Daten und eine optionale Bin-Anzahl: `histogram <data>[, <bins>]`
+err-parse-boxplot-usage = Boxplot nimmt eine Liste: `boxplot <data>`
+err-parse-data-plots-usage = Datenplots: `scatter <xs>, <ys>`, `histogram <data>[, <bins>]`, `boxplot <data>`
+err-parse-empty-graph3d-command = Leerer graph3d-Befehl
+err-parse-surface-domain-order = Der Oberflächenbereich braucht zwei Grenzen mit der kleineren zuerst: `from a to b`
+err-parse-graph3d-param-spelling = 3D-parametrische Kurven werden geschrieben als `graph3d param <x(t)>, <y(t)>, <z(t)>`
+err-parse-space-curve-needs-three = Raumkurven brauchen drei Ausdrücke: `param <x(t)>, <y(t)>, <z(t)>'
+
+err-type-cannot-negate = kann { $value } nicht negieren
+err-type-cannot-promote-rational = kann { $value } nicht zu einer rationalen Zahl befördern
+err-type-cannot-promote-decimal = kann { $value } nicht zu einer Dezimalzahl befördern
+err-type-cannot-promote-big = kann { $value } nicht zu big befördern
+err-type-cannot-convert-decimal = kann { $value } nicht in eine Dezimalzahl umwandeln
+err-type-cannot-convert-big = kann { $value } nicht in big umwandeln
+err-type-cannot-convert-unit = kann { $value } nicht in { $unit } umwandeln
+err-type-quaternion-no-order = Quaternionen haben keine Ordnung; vergleiche sie mit == oder !=
+err-type-cannot-compare-quaternion = kann ein Quaternion nicht mit { $value } vergleichen: Quaternionen vergleichen nur mit Quaternionen
+err-type-cannot-compare-two = kann { $left } und { $right } nicht vergleichen
+err-type-cannot-compare = kann { $value } nicht vergleichen
+
+# Ticket #332: the remaining Type messages, machine-translated drafts.
+err-type-expects-arguments-got = { $name } erwartet { $want } Argumente, erhalten { $got }
+err-type-expects-body-jd = { $name } erwartet (body, jd, ...): eine Himmelskörper-Nummer und ein julianisches Datum
+err-type-expects-body-jd-lat-lon-got-arguments = { $name } erwartet (body, jd, lat, lon), erhalten { $got } Argumente
+err-type-expects-jd-lat-lon-got-arguments = { $name } erwartet (jd, lat, lon), erhalten { $got } Argumente
+err-type-expects-planet-satellite-jd = { $name } erwartet (planet, satellite, jd): 5 Io..Callisto 1-4, 6 Mimas..Iapetus 1-8
+err-type-expects-1-argument-got-arguments = { $name } erwartet 1 Argument, erhalten { $got }
+err-type-expects-1-number-got-arguments = { $name } erwartet 1 Zahl, erhalten { $got } Argumente
+err-type-expects-1-or-3-numbers-got-arguments = { $name } erwartet 1 oder 3 Zahlen, erhalten { $got } Argumente
+err-type-expects-2-numbers-got-arguments = { $name } erwartet 2 Zahlen, erhalten { $got } Argumente
+err-type-expects-3-numbers-got-arguments = { $name } erwartet 3 Zahlen, erhalten { $got } Argumente
+err-type-expects-3-or-4-numbers-year-month-day = { $name } erwartet 3 oder 4 Zahlen (Jahr, Monat, Tag [, Stunde]), erhalten { $n }
+err-type-expects-4-arguments-plus-optional-timing-got = { $name } erwartet 4 Argumente (plus optionales 0/1-Timing), erhalten { $got }
+err-type-expects-4-numbers-got-arguments = { $name } erwartet 4 Zahlen, erhalten { $got } Argumente
+err-type-expects-cash-flow-list-like-irr = { $name } erwartet eine Cashflow-Liste, wie irr({ "{" }-100, 60, 60{ "}" })
+err-type-expects-a-data-list-and-a-level-got = { $name } erwartet eine Datenliste und ein Level, erhalten { $got } Argumente
+err-type-expects-a-data-list-and-a-mean-got = { $name } erwartet eine Datenliste und einen Mittelwert, erhalten { $got } Argumente
+err-type-expects-a-data-list-a-mean-and-sigma = { $name } erwartet eine Datenliste, einen Mittelwert und Sigma, erhalten { $got } Argumente
+err-type-expects-a-data-list-got = { $name } erwartet eine Datenliste, erhalten { $v }
+err-type-expects-a-data-list-got-arguments = { $name } erwartet eine Datenliste, erhalten { $got } Argumente
+err-type-expects-a-data-list-sigma-and-a-level = { $name } erwartet eine Datenliste, Sigma und ein Level, erhalten { $got } Argumente
+err-type-expects-a-list-and-a-whole-number-1-3-got = { $name } erwartet eine Liste und eine ganze Zahl 1..3, erhalten { $got } Argumente
+err-type-expects-a-matrix = { $name } erwartet eine Matrix
+err-type-expects-a-number-got = { $name } erwartet eine Zahl, erhalten { $got }
+err-type-expects-a-quaternion-got = { $name } erwartet ein Quaternion, erhalten { $v }
+err-type-expects-rate-and-cash-flow-list-like-npv = { $name } erwartet einen Zinssatz und eine Cashflow-Liste, wie npv(0.1, { "{" }-100, 60, 60{ "}" })
+err-type-expects-a-string-got-arguments = { $name } erwartet eine Zeichenkette, erhalten { $got } Argumente
+err-type-expects-a-vector-as-a-3-element-list = { $name } erwartet einen Vektor als 3-elementige Liste, erhalten { $v }
+err-type-expects-a-vector-of-3-numbers-got = { $name } erwartet einen Vektor aus 3 Zahlen, erhalten { $v }
+err-type-expects-a-whole-number-1-3-got = { $name } erwartet eine ganze Zahl 1..3, erhalten { $k }
+err-type-expects-a-whole-number-got = { $name } erwartet eine ganze Zahl, erhalten { $v }
+err-type-expects-a-whole-number-body-got-non-integer = { $name } erwartet einen ganzzahligen Körper, keine ganze Zahl erhalten
+err-type-expects-a-whole-number-year-got = { $name } erwartet ein ganzahliges Jahr, erhalten { $y }
+err-type-expects-a-whole-number-year-month-and-day = { $name } erwartet ein ganzahliges Jahr, einen Monat und einen Tag, erhalten { $y }, { $m }, { $d }
+err-type-expects-an-integer-got = { $name } erwartet eine ganze Zahl, erhalten { $v }
+err-type-expects-at-least-1-number-got-0 = { $name } erwartet mindestens 1 Zahl, erhalten 0
+err-type-expects-cash-flows-as-numbers-got = { $name } erwartet Cashflows als Zahlen, erhalten { $other }
+err-type-expects-integers-got = { $name } erwartet ganze Zahlen, erhalten { $x }
+err-type-expects-integers-got-and = { $name } erwartet ganze Zahlen, erhalten { $a } und { $b }
+err-type-expects-numbers-in-the-list-got = { $name } erwartet in der Liste Zahlen, erhalten { $other }
+err-type-expects-numbers-got = { $name } erwartet Zahlen, erhalten { $got }
+err-type-expects-two-same-length-lists-got-arguments = { $name } erwartet zwei gleich lange Listen, erhalten { $got } Argumente
+err-type-expects-two-same-length-non-empty-lists-got = { $name } erwartet zwei gleich lange, nicht leere Listen, erhalten { $got } Argumente
+err-type-expects-whole-number-planet-and-satellite-got = { $name } erwartet ganzzahlige Planeten- und Satelliten-Nummern, erhalten { $got }
+err-type-argument-lists-have-different-lengths = die { $name }-Listen haben unterschiedliche Längen: { $left } und { $right }
+err-type-regression-needs-at-least-min-points = { $model } braucht mindestens { $min } Punkte, erhalten { $got }
+err-type-produced-no-value-end-with-expression-or-return = { $name } lieferte keinen Wert: beende den Körper mit einem Ausdruck oder einem return
+err-type-takes-no-arguments-or-two-got = { $name } nimmt keine Argumente oder zwei, erhalten { $got }
+err-type-factorial-expects-integers-got = ! erwartet ganze Zahlen, erhalten { $x }
+err-type-matrix-and-number-only-multiply-divide-or-power = Matrix und Zahl erlauben nur Multiplikation, Division oder Potenz, nicht { $op }
+err-type-a-matrix-needs-at-least-one-row = eine Matrix braucht mindestens eine Zeile
+err-type-matrix-only-scales-by-a-number-on-its-left = bei * skaliert eine Matrix nur mit einer Zahl auf ihrer linken Seite
+err-type-a-matrix-only-scales-by-a-number-got = eine Matrix wird nur mit einer Zahl skaliert, erhalten { $other }
+err-type-matrix-power-needs-one-matrix-and-a-whole-number = eine Matrixpotenz braucht eine Matrix und eine ganze Zahl
+err-type-quantity-only-raised-to-a-whole-number-power = eine Größe kann nur zu einer ganzzahligen Potenz erhoben werden, erhalten { $b }
+err-type-a-unit-suffix-applies-to-a-number-got = ein Einheits-Suffix gehört zu einer Zahl, erhalten { $other }
+err-type-and-expects-booleans-got = and erwartet Wahrheitswerte, erhalten { $other }
+err-type-anova-needs-at-least-two-lists-got = anova braucht mindestens zwei Listen, erhalten { $got }
+err-type-big-expects-1-argument-got = big erwartet 1 Argument, erhalten { $got }
+err-type-big-expects-a-number-got = big erwartet eine Zahl, erhalten { $other }
+err-type-big-exponentiation-needs-an-integer-exponent = die Potenzierung mit big braucht einen ganzzahligen Exponenten; verwende Gleitkommazahlen für gebrochene Potenzen
+err-type-bits-takes-0-or-1-arguments-got = bits nimmt 0 oder 1 Argumente, erhalten { $got }
+err-type-boxplot-needs-data = der Boxplot braucht Daten
+err-type-break-outside-a-loop = break außerhalb einer Schleife
+err-type-cannot-combine-two-values = { $lhs } und { $rhs } lassen sich nicht kombinieren
+err-type-cannot-combine-two-values-elementwise = { $x } und { $y } lassen sich nicht elementweise kombinieren
+err-type-cannot-combine-quaternion-with = { $lhs } und { $rhs } lassen sich nicht kombinieren: Quaternionen passen zu Zahlen, komplexen Werten und anderen Quaternionen
+err-type-cannot-combine-elementwise = { $v } lässt sich nicht elementweise kombinieren
+err-type-cannot-combine-a-list-with-other = eine Liste lässt sich nicht mit { $other } kombinieren
+err-type-cannot-combine-a-matrix-with-other = eine Matrix lässt sich nicht mit { $other } kombinieren
+err-type-cannot-combine-a-matrix-with-that = eine Matrix lässt sich damit nicht kombinieren
+err-type-cannot-combine-quantities-with-other = Größen lassen sich nicht mit { $other } kombinieren
+err-type-cannot-divide-by-a-matrix = Division durch eine Matrix ist nicht möglich; multipliziere stattdessen mit inv(M)
+err-type-cannot-raise-to-a-quantity = Potenzierung mit einer Größe ist nicht möglich ({ $quantity })
+err-type-cannot-use-as-a-list-scalar = { $v } ist als Listen-Skalar nicht verwendbar
+err-type-continue-outside-a-loop = continue außerhalb einer Schleife
+err-type-data-plots-need-a-list-got = Datenplots brauchen eine Liste, erhalten { $v }
+err-type-data-plots-need-numbers-got = Datenplots brauchen Zahlen, erhalten { $other }
+err-type-dec-expects-1-argument-got = dec erwartet 1 Argument, erhalten { $got }
+err-type-dec-expects-a-number-got = dec erwartet eine Zahl, erhalten { $other }
+err-type-decimal-division-error = Dezimal-Divisionsfehler
+err-type-decimal-exponent-too-large = Dezimal-Exponent zu groß
+err-type-decimal-exponentiation-needs-an-integer-exponent = die Dezimal-Potenzierung braucht einen ganzzahligen Exponenten; verwende Gleitkommazahlen für gebrochene Potenzen
+err-type-decimal-overflow = Dezimalzahl-Überlauf
+err-type-derivative-expects-2-arguments-got = derivative erwartet 2 Argumente, erhalten { $got }
+err-type-derivative-expects-a-number-at-the-point-got = derivative erwartet am Punkt eine Zahl, erhalten { $other }
+err-type-derivative-expects-a-real-valued-expression-got = derivative erwartet einen reellwertigen Ausdruck, erhalten { $other }
+err-type-destructuring-needs-a-list-to-take-apart-got = Destructuring braucht eine Liste zum Aufteilen, erhalten { $value }; versuche { "{" }a, b{ "}" } = { "{" }1, 2{ "}" }
+err-type-find-expects-2-arguments-got = find erwartet 2 Argumente, erhalten { $got }
+err-type-fixed-expects-a-number-and-a-digit-count = fixed erwartet eine Zahl und eine Ziffernanzahl, erhalten { $got } Argumente
+err-type-for-needs-a-list-or-a-range-got = for braucht eine Liste oder einen Bereich, erhalten { $other }; versuche `for i in 1 to 5 do ...` oder `for x in d do ...`
+err-type-frac-expects-2-arguments-got = frac erwartet 2 Argumente, erhalten { $got }
+err-type-frac-expects-integer-arguments-got-and = frac erwartet ganzzahlige Argumente, erhalten { $n } und { $d }
+err-type-frac-expects-numbers-got-and = frac erwartet Zahlen, erhalten { $n } und { $d }
+err-type-graph-domain-bounds-must-be-numbers = die Bereichsgrenzen des Graphen müssen Zahlen sein
+err-type-histogram-needs-data = das Histogramm braucht Daten
+err-type-if-condition-must-be-a-boolean-got = die if-Bedingung muss ein Wahrheitswert sein, erhalten { $other }
+err-type-index-is-out-of-range-for-a-list = Index { $i } liegt außerhalb des Bereichs für eine Liste mit { $len } Elementen
+err-type-index-is-out-of-range-for-a-matrix = Index { $i } liegt außerhalb des Bereichs für eine Matrix mit { $rows } Zeilen
+err-type-index-is-out-of-range-for-a-string = Index { $i } liegt außerhalb des Bereichs für eine Zeichenkette mit { $n } Zeichen
+err-type-indexing-needs-a-list-matrix-or-string-got = Indexierung braucht eine Liste, Matrix oder Zeichenkette, erhalten { $other }
+err-type-integral-expects-3-arguments-got = integral erwartet 3 Argumente, erhalten { $got }
+err-type-integral-expects-a-real-valued-expression-got = integral erwartet einen reellwertigen Ausdruck, erhalten { $other }
+err-type-integral-expects-numbers-for-the-bounds-got-and = integral erwartet für die Grenzen Zahlen, erhalten { $other_a } und { $other_b }
+err-type-join-expects-2-arguments-got = join erwartet 2 Argumente, erhalten { $got }
+err-type-join-expects-a-list-got = join erwartet eine Liste, erhalten { $value }
+err-type-len-expects-a-list-or-string-got = len erwartet eine Liste oder Zeichenkette, erhalten { $other }
+err-type-lists-have-different-lengths = Listen haben unterschiedliche Längen: { $left } und { $right }
+err-type-lists-hold-numbers-and-strings-got = Listen halten Zahlen und Zeichenketten, erhalten { $other }
+err-type-m2q-expects-1-matrix-got-arguments = m2q erwartet 1 Matrix, erhalten { $got } Argumente
+err-type-m2q-expects-a-3x3-rotation-matrix = m2q erwartet eine 3×3-Rotationsmatrix, erhalten { $rows }×{ $cols }
+err-type-m2q-expects-a-matrix-got = m2q erwartet eine Matrix, erhalten { $value }
+err-type-matrices-hold-numbers-got = Matrizen halten Zahlen, erhalten { $other }
+err-type-matrix-product-needs-matching-inner-dimensions = das Matrixprodukt braucht { $ca } Spalten in A und { $rb } Zeilen in B
+err-type-matrix-rows-must-have-the-same-length = Matrixzeilen müssen gleich lang sein: { $left } und { $right }
+err-type-matrix-shapes-must-match = Matrixformen müssen übereinstimmen: { $ra }×{ $ca } und { $rb }×{ $cb }
+err-type-modpow-expects-3-arguments-got = modpow erwartet 3 Argumente, erhalten { $got }
+err-type-modpow-expects-integers-got = modpow erwartet ganze Zahlen, erhalten { $b }, { $e }, { $m }
+err-type-modpow-expects-numbers-got = modpow erwartet Zahlen, erhalten { $b }, { $e }, { $m }
+err-type-not-expects-a-boolean-got = not erwartet einen Wahrheitswert, erhalten { $other }
+err-type-now-expects-0-arguments-got = now erwartet 0 Argumente, erhalten { $got }
+err-type-or-expects-booleans-got = or erwartet Wahrheitswerte, erhalten { $other }
+err-type-qrot-expects-q-v-got-arguments = qrot erwartet (q, v), erhalten { $got } Argumente
+err-type-qrot-expects-a-quaternion-got = qrot erwartet ein Quaternion, erhalten { $q }
+err-type-qslerp-expects-q1-q2-t-got-arguments = qslerp erwartet (q1, q2, t), erhalten { $got } Argumente
+err-type-qslerp-expects-quaternions-got = qslerp erwartet Quaternionen, erhalten { $got }
+err-type-quaternion-expects-4-real-numbers = quaternion erwartet 4 reelle Zahlen (w, x, y, z), erhalten { $got }
+err-type-quaternion-part-must-be-a-real-number = der { $part }-Teil des Quaternion muss eine reelle Zahl sein, erhalten { $other }
+err-type-rational-exponent-too-large = rationaler Exponent zu groß
+err-type-rational-exponentiation-needs-an-integer-exponent = die rationale Potenzierung braucht einen ganzzahligen Exponenten; verwende Gleitkommazahlen für gebrochene Potenzen
+err-type-replace-expects-3-arguments-got = replace erwartet 3 Argumente, erhalten { $got }
+err-type-return-outside-a-function = return außerhalb einer Funktion
+err-type-scatter-lists-have-different-lengths = die Streudiagramm-Listen haben unterschiedliche Längen: { $left } und { $right }
+err-type-scatter-needs-at-least-one-point = das Streudiagramm braucht mindestens einen Punkt
+err-type-shift-amount-too-large = die Verschiebeweite { $b } ist zu groß
+err-type-solar3d-needs-a-julian-date-number = solar3d braucht eine Zahl (ein julianisches Datum), erhalten { $other }
+err-type-solve-found-no-variable-in-the-equation = solve hat keine Variable in der Gleichung gefunden
+err-type-solve-found-several-variables = solve fand mehrere Variablen: { $variables }
+err-type-solve-needs-a-real-valued-equation = solve braucht eine reellwertige Gleichung über dem Definitionsbereich
+err-type-solve-needs-an-equation-in-one-bound-variable = solve braucht eine Gleichung in einer Variablen; { $other } ist nicht gebunden, also ist { $variable } nicht die einzige Unbekannte ({ $unknowns })
+err-type-solve-needs-an-equation-with-like-solve-x = solve braucht eine Gleichung mit ==, wie solve x^2 == 9
+err-type-split-expects-2-arguments-got = split erwartet 2 Argumente, erhalten { $got }
+err-type-str-expects-1-argument-got = str erwartet 1 Argument, erhalten { $got }
+err-type-strings-only-support-concatenation = Zeichenketten unterstützen nur + (Verkettung)
+err-type-substr-expects-a-string-a-start-and-an-optional-length = substr erwartet eine Zeichenkette, einen Anfang und eine optionale Länge, erhalten { $got } Argumente
+err-type-the-bin-count-must-be-a-whole-number = die Bin-Anzahl muss eine ganze Zahl sein
+err-type-the-bin-count-must-be-a-whole-number-between = die Bin-Anzahl muss eine ganze Zahl zwischen 1 und 50 sein
+err-type-the-expression-uses-several-variables = der Ausdruck verwendet mehrere Variablen: { $variables }
+err-type-the-fit-needs-two-same-length-lists-got = der Fit braucht zwei gleich lange Listen, erhalten { $left } und { $right }
+err-type-the-index-must-be-a-whole-number-got = der Index muss eine ganze Zahl sein, erhalten { $got }
+err-type-the-matrix-power-needs-a-square-matrix-got = die Matrixpotenz braucht eine quadratische Matrix, erhalten { $rows }×{ $cols }
+err-type-the-matrix-power-needs-a-whole-number-up-to-1024 = die Matrixpotenz braucht eine ganze Zahl bis 1024, erhalten { $s }
+err-type-the-pattern-has-names-but-the-list-holds = das Muster hat { $want } Namen, aber die Liste hält { $got } Werte
+err-type-the-range-end-must-be-a-number = das Ende des Bereichs muss eine Zahl sein
+err-type-the-range-start-must-be-a-number = der Anfang des Bereichs muss eine Zahl sein
+err-type-the-space-curve-needs-two-defined-points = die Raumkurve braucht mindestens zwei definierte Punkte
+err-type-the-step-must-be-a-number-got = die Schrittweite muss eine Zahl sein, erhalten { $other }
+err-type-the-values-argument-must-be-a-list = das Werte-Argument muss eine Liste sein
+err-type-the-values-list-holds-numbers-got = die Werte-Liste hält Zahlen, erhalten { $other }
+err-type-the-values-list-is-capped-at-1000-x-values = die Werte-Liste ist auf 1000 x-Werte begrenzt, erhalten { $got }
+err-type-the-values-list-needs-at-least-one-x = die Werte-Liste braucht mindestens ein x
+err-type-while-condition-must-be-a-boolean-got = die while-Bedingung muss ein Wahrheitswert sein, erhalten { $other }
+
+# Domain errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
+err-domain-bits-expects = bits erwartet 8, 16, 32 oder 64, erhielt { $n }
+err-domain-random-needs-a-lt-b = random(a, b) braucht a < b, erhielt { $a } und { $b }
+err-domain-needs-sigma = { $name } braucht sigma > 0, erhielt { $sigma }
+err-domain-randint-needs-a-le-b = randint(a, b) braucht a <= b, erhielt { $a } und { $b }
+err-domain-linear-fit-needs-2-points = lineare Ausgleichung braucht mindestens 2 Punkte
+err-domain-linear-fit-needs-distinct-x = lineare Ausgleichung braucht mindestens 2 verschiedene x-Werte
+err-domain-quadratic-fit-needs-3-points = quadratische Ausgleichung braucht mindestens 3 Punkte
+err-domain-quadratic-fit-needs-distinct-x = quadratische Ausgleichung braucht mindestens 3 verschiedene x-Werte
+err-domain-exponential-fit-needs-2-points = exponentielle Ausgleichung braucht mindestens 2 Punkte
+err-domain-exponential-fit-needs-positive-y = exponentielle Ausgleichung braucht y > 0 (das Modell ist y = a*e^(b*x))
+err-domain-exponential-fit-overflows = die exponentielle Ausgleichung läuft über
+err-domain-power-fit-needs-2-points = Potenz-Ausgleichung braucht mindestens 2 Punkte
+err-domain-power-fit-needs-positive-x-y = Potenz-Ausgleichung braucht x > 0 und y > 0 (das Modell ist y = a*x^b)
+err-domain-power-fit-overflows = die Potenz-Ausgleichung läuft über
+err-domain-logarithmic-fit-needs-2-points = logarithmische Ausgleichung braucht mindestens 2 Punkte
+err-domain-logarithmic-fit-needs-positive-x = logarithmische Ausgleichung braucht x > 0 (das Modell ist y = a + b*ln(x))
+err-domain-expects-probability = { $name } erwartet eine Wahrscheinlichkeit in 0..1, erhielt { $v }
+err-domain-substr-start = der Start von substr ist eine ganze Zahl ab 1, erhielt { $start }
+err-domain-substr-length = die Länge von substr ist eine ganze Zahl ab 0, erhielt { $len }
+err-domain-of-an-empty-list = { $name } einer leeren Liste
+err-domain-factorial-negative = Fakultät der negativen Zahl { $n }
+err-domain-factorial-overflows = Fakultät von { $n } läuft über
+err-domain-payment-timing = die Zahlungszeit ist 0 (Ende) oder 1 (Anfang), erhielt { $begin }
+err-domain-no-solution-found = { $name }: keine Lösung zwischen { $lo } und { $hi } gefunden
+err-domain-needs-cash-flow = { $name } braucht mindestens einen Cashflow
+err-domain-needs-square-matrix = { $name } braucht eine quadratische Matrix, erhielt { $rows }x{ $cols }
+err-domain-matrix-is-singular = die Matrix ist singulär
+err-domain-needs-nonzero-axis = { $name } braucht eine Achse ungleich null
+err-domain-qaxis-no-axis = qaxis einer reelen Quaternion: sie nennt keine Achse
+err-domain-qangle-of-zero = qangle der Nullquaternion ist undefiniert
+err-domain-qrot-by-zero = qrot mit der Nullquaternion ist undefiniert
+err-domain-q2m-of-zero = q2m der Nullquaternion ist undefiniert
+err-domain-qslerp-nonzero = qslerp braucht zwei Quaternionen ungleich null
+err-domain-qunit-of-zero = qunit der Nullquaternion ist undefiniert
+err-domain-asin-range = asin von { $x } außerhalb -1..1
+err-domain-acos-range = acos von { $x } außerhalb -1..1
+err-domain-acosh-below-1 = acosh von { $x } unter 1
+err-domain-atanh-range = atanh von { $x } außerhalb -1..1
+err-domain-ln-of-zero-quaternion = ln der Nullquaternion
+err-domain-ln-non-positive = ln der nichtpositiven Zahl { $x }
+err-domain-log-of-zero-quaternion = log der Nullquaternion
+err-domain-log-non-positive = log der nichtpositiven Zahl { $x }
+err-domain-log2-non-positive = log2 der nichtpositiven Zahl { $x }
+err-domain-logb-non-positive = logb der nichtpositiven Zahl { $x }
+err-domain-logb-base = die Basis { $base } von logb muss positiv und nicht 1 sein
+err-domain-root-order = die Wurzelordnung { $n } muss eine ganze Zahl ungleich null sein
+err-domain-even-root-negative = gerade Wurzel der negativen Zahl { $x }
+err-domain-sqrt-negative = sqrt der negativen Zahl { $x }
+err-domain-needs-r-in-0-n = { $name } braucht 0 <= r <= n, erhielt n = { $n }, r = { $r }
+err-domain-npr-overflows = npr von { $n } und { $r } läuft über
+err-domain-no-prime-below = keine Primzahl unter { $n }
+err-domain-modpow-exponent = der modpow-Exponent { $e } muss >= 0 sein
+err-domain-totient-positive = totient von { $n } muss eine positive ganze Zahl sein
+err-domain-ndivisors-positive = ndivisors von { $n } muss eine positive ganze Zahl sein
+err-domain-factors-positive = factors von { $n } muss eine positive ganze Zahl sein
+err-domain-split-nonempty-separator = split braucht ein nichtleeres Trennzeichen
+err-domain-find-nonempty-text = find braucht einen nichtleeren Text zum Suchen
+err-domain-replace-nonempty-text = replace braucht einen nichtleeren Text zum Ersetzen
+err-domain-fixed-digits-range = fixed erwartet eine ganze Zahl von Ziffern von 0 bis 15, erhielt { $digits }
+err-domain-mode-empty-list = mode einer leeren Liste
+err-domain-range-empty-list = range einer leeren Liste
+err-domain-needs-list-and-k = { $name } braucht eine nichtleere Liste und k in 1..3
+err-domain-needs-df = { $name } braucht df > 0, erhielt { $df }
+err-domain-of-a-negative-x = { $name } eines negativen x
+err-domain-needs-n-non-negative = { $name } braucht n >= 0, erhielt { $n }
+err-domain-needs-lambda = { $name } braucht lambda >= 0, erhielt { $lambda }
+err-domain-amort-periods = amort braucht eine ganze Zahl von Perioden, erhielt { $n }
+err-domain-amort-period-range = die Periode k von amort muss zwischen 0 und { $n } liegen, erhielt { $k }
+err-domain-ztest-needs-points = ztest braucht mindestens 2 Datenpunkte
+err-domain-ztest-needs-sigma = ztest braucht sigma > 0, erhielt { $sigma }
+err-domain-ttest-needs-points = ttest braucht mindestens 2 Datenpunkte
+err-domain-ttestpaired-needs-pairs = ttestpaired braucht mindestens 2 Paare
+err-domain-anova-groups = anova braucht nichtleere Gruppen
+err-domain-anova-more-points = anova braucht mehr Datenpunkte als Gruppen
+err-domain-zinterval-data = zinterval braucht Daten
+err-domain-tinterval-needs-points = tinterval braucht mindestens 2 Datenpunkte
+err-domain-expected-counts-positive = erwartete Häufigkeiten müssen positiv sein, erhielt { $e }
+err-domain-step-nonzero = die Schrittweite muss eine Zahl ungleich null sein, erhielt { $step }
+err-domain-for-iteration-limit = for läuft höchstens { $max } Wiederholungen, erhielt { $count }
+err-domain-zero-quaternion-power = die Nullquaternion kann nicht potenziert werden
+err-domain-negative-base-power = Potenz einer negativen Basis mit nicht ganzzahligem Exponenten; für reelle Wurzeln root(n, x) verwenden
+err-domain-month-out-of-range = Monat { $m } liegt außerhalb von 1..12
+err-domain-day-out-of-range = Tag { $d } liegt für Monat { $m } von { $y } außerhalb 1..{ $month_len }
+err-domain-expects-julian-date = { $name } erwartet ein Julianisches Datum von 0 oder mehr (die Epoche, -4712 Jan 1.5), erhielt { $jd }
+err-domain-airmass-altitude = airmass braucht eine Höhe in 0 < alt <= 90 Grad, erhielt { $alt }
+err-domain-dawes-aperture = dawes braucht eine positive Öffnung in Millimetern, erhielt { $d }
+err-domain-needs-eccentricity = { $name } braucht eine Exzentrizität in 0..1, erhielt { $e }
+err-domain-did-not-converge = { $name } ist für M = { $m }, e = { $e } nicht konvergiert
+err-domain-jy2mag-flux = jy2mag braucht eine positive Flussdichte in Jy, erhielt { $jy }
+err-domain-unknown-body-number = unbekannter Körper { $number }: Merkur 1..Neptun 8, Pluto 9, Sonne 10, Mond 11
+err-domain-earth-is-observer = die Erde ist der Beobachter, kein Ziel: einen Körper 1, 2, 4..11 wählen
+err-domain-snapshot-unreadable = System-Snapshot unlesbar: { $e }
+err-domain-snapshot-missing-key = im Ephemeriden-Snapshot fehlt { $key }
+err-domain-snapshot-no-entry = der Ephemeriden-Snapshot hat keinen Eintrag für { $body }
+err-domain-needs-latitude = { $name } braucht eine Breite in -90..90 Grad, erhielt { $lat }
+err-domain-never-on-that-day =
+{ $event ->
+    [rise] geht { $body } an jenem Tag an jener Breite nie auf
+    [set] geht { $body } an jenem Tag an jener Breite nie unter
+    *[other] für { $body } gibt es an jenem lokalen Tag an jener Breite kein { $event }
+}
+err-domain-no-magnitude = keine Helligkeit für { $body }
+err-domain-satellites-jupiter-saturn = { $name } tabelliert nur Satelliten von Jupiter (5) und Saturn (6), erhielt Körper { $planet }
+err-domain-season-crossing = der Jahreszeitenübergang für { $year } fiel außerhalb seines Suchfensters
+err-domain-year-within-i32 = { $name } braucht ein Jahr innerhalb i32, erhielt { $year }
+err-domain-jupiter-satellites = Jupiters Satelliten sind 1 Io, 2 Europa, 3 Ganymed, 4 Kallisto
+err-domain-saturn-satellites = Saturns Satelliten sind 1 Mimas, 2 Enceladus, 3 Tethys, 4 Dione, 5 Rhea, 6 Titan, 7 Hyperion, 8 Iapetus
+err-domain-no-finite-surface-values = keine endlichen Werte für die Fläche: { $source }
+# Dimension errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
+err-dimension-cannot-convert = kann { $v } nicht in { $unit } umrechnen: die Dimensionen passen nicht zusammen
+err-dimension-cannot-compare = kann { $a } und { $b } nicht vergleichen
+err-dimension-cannot-sqrt = kann die Quadratwurzel von { $v } nicht nehmen: die Dimensionen teilen sich nicht glatt
+err-dimension-cannot-add-or-subtract =
+{ $op ->
+    [add] kann { $a } und { $b } nicht addieren
+    [subtract] kann { $a } und { $b } nicht subtrahieren
+    *[other] kann { $a } und { $b } nicht { $op }
+}
+err-dimension-overflow = die Dimensionen laufen über
+# I/O errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
+err-io = { $error }

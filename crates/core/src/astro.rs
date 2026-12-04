@@ -12,7 +12,7 @@
 //!   variable, user constant, builtin.
 
 use crate::quat::Quaternion;
-use crate::{domain_error, one_float, three_floats, two_floats, EpherError, Value};
+use crate::{domain_error, one_float, three_floats, two_floats, EpherError, KeyedMessage, Value};
 
 /// Dispatch an astronomy builtin. Returns `None` when the name is not an
 /// astronomy function, so the caller can fall through to its own unknown-name
@@ -109,15 +109,21 @@ fn calendar_jd(name: &str, args: &[Value], offset: Option<f64>) -> Result<Value,
                 (*a, *b, *c, *h)
             }
             _ => {
-                return Err(EpherError::Type(format!(
-                    "{name} expects numbers, got {args:?}"
-                )))
+                return Err(EpherError::Type(
+                    KeyedMessage::new(
+                        "err-type-expects-numbers-got",
+                        "{name} expects numbers, got {got}",
+                        vec![("name", name.to_string()), ("got", format!("{:?}", args))],
+                    )))
             }
         },
         n => {
-            return Err(EpherError::Type(format!(
-                "{name} expects 3 or 4 numbers (year, month, day [, hour]), got {n}"
-            )))
+            return Err(EpherError::Type(
+                KeyedMessage::new(
+                    "err-type-expects-3-or-4-numbers-year-month-day",
+                    "{name} expects 3 or 4 numbers (year, month, day [, hour]), got {n}",
+                    vec![("name", name.to_string()), ("n", n.to_string())],
+                )))
         }
     };
     let (Some(y), Some(m), Some(d)) = (
@@ -125,12 +131,24 @@ fn calendar_jd(name: &str, args: &[Value], offset: Option<f64>) -> Result<Value,
         crate::float_to_int(m),
         crate::float_to_int(d),
     ) else {
-        return Err(EpherError::Type(format!(
-            "{name} expects a whole-number year, month, and day, got {y}, {m}, {d}"
-        )));
+        return Err(EpherError::Type(
+            KeyedMessage::new(
+                "err-type-expects-a-whole-number-year-month-and-day",
+                "{name} expects a whole-number year, month, and day, got {y}, {m}, {d}",
+                vec![
+                    ("name", name.to_string()),
+                    ("y", y.to_string()),
+                    ("m", m.to_string()),
+                    ("d", d.to_string()),
+                ],
+            )));
     };
     if !(1..=12).contains(&m) {
-        return Err(domain_error(format!("month {m} is outside 1..12")));
+        return Err(domain_error(
+        "err-domain-month-out-of-range",
+        "month {m} is outside 1..12",
+        vec![("m", m.to_string())],
+    ));
     }
     let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
     let month_len = match m {
@@ -140,9 +158,16 @@ fn calendar_jd(name: &str, args: &[Value], offset: Option<f64>) -> Result<Value,
         _ => 28,
     };
     if !(1..=month_len).contains(&d) {
-        return Err(domain_error(format!(
-            "day {d} is outside 1..{month_len} for month {m} of {y}"
-        )));
+        return Err(domain_error(
+            "err-domain-day-out-of-range",
+            "day {d} is outside 1..{month_len} for month {m} of {y}",
+            vec![
+                ("d", d.to_string()),
+                ("month_len", month_len.to_string()),
+                ("m", m.to_string()),
+                ("y", y.to_string()),
+            ],
+        ));
     }
     let mut yy = y;
     let mut mm = m;
@@ -214,9 +239,11 @@ fn jd_to_ymdhms(
     }
     let z = day_f as i64;
     if z < 0 {
-        return Err(domain_error(format!(
-            "{name} expects a Julian Date of 0 or more (the epoch, -4712 Jan 1.5), got {jd}"
-        )));
+        return Err(domain_error(
+            "err-domain-expects-julian-date",
+            "{name} expects a Julian Date of 0 or more (the epoch, -4712 Jan 1.5), got {jd}",
+            vec![("name", name.to_string()), ("jd", jd.to_string())],
+        ));
     }
     let a = if z >= 2299161 {
         let alpha = (((z as f64) - 1_867_216.25) / 36_524.25).floor() as i64;
@@ -258,10 +285,12 @@ fn iso_string(y: i64, m: i64, d: i64, h: i64, mi: i64, s: i64) -> String {
 fn now(args: &[Value]) -> Result<Value, EpherError> {
     match args {
         [] => Ok(Value::Float(2_440_587.5 + now_unix_seconds() / 86_400.0)),
-        _ => Err(EpherError::Type(format!(
-            "now expects 0 arguments, got {}",
-            args.len()
-        ))),
+        _ => Err(EpherError::Type(
+            KeyedMessage::new(
+                "err-type-now-expects-0-arguments-got",
+                "now expects 0 arguments, got {got}",
+                vec![("got", args.len().to_string())],
+            ))),
     }
 }
 
@@ -352,9 +381,11 @@ fn degrees_to_dms(deg: f64) -> String {
 fn airmass(name: &str, args: &[Value]) -> Result<Value, EpherError> {
     let alt = one_float(name, args)?;
     if alt <= 0.0 || alt > 90.0 {
-        return Err(domain_error(format!(
-            "airmass needs an altitude in 0 < alt <= 90 degrees, got {alt}"
-        )));
+        return Err(domain_error(
+            "err-domain-airmass-altitude",
+            "airmass needs an altitude in 0 < alt <= 90 degrees, got {alt}",
+            vec![("alt", alt.to_string())],
+        ));
     }
     Ok(Value::Float(1.0 / (90.0 - alt).to_radians().cos()))
 }
@@ -364,9 +395,11 @@ fn airmass(name: &str, args: &[Value]) -> Result<Value, EpherError> {
 fn dawes(name: &str, args: &[Value]) -> Result<Value, EpherError> {
     let d = one_float(name, args)?;
     if d <= 0.0 {
-        return Err(domain_error(format!(
-            "dawes needs a positive aperture in millimetres, got {d}"
-        )));
+        return Err(domain_error(
+            "err-domain-dawes-aperture",
+            "dawes needs a positive aperture in millimetres, got {d}",
+            vec![("d", d.to_string())],
+        ));
     }
     Ok(Value::Float(116.0 / d))
 }
@@ -375,9 +408,11 @@ fn dawes(name: &str, args: &[Value]) -> Result<Value, EpherError> {
 /// classic starter (Meeus ch. 30). Degrees in, degrees out.
 fn kepler(name: &str, m_deg: f64, e: f64) -> Result<Value, EpherError> {
     if !(0.0..1.0).contains(&e) {
-        return Err(domain_error(format!(
-            "{name} needs an eccentricity in 0..1, got {e}"
-        )));
+        return Err(domain_error(
+            "err-domain-needs-eccentricity",
+            "{name} needs an eccentricity in 0..1, got {e}",
+            vec![("name", name.to_string()), ("e", e.to_string())],
+        ));
     }
     let m = m_deg.to_radians();
     let mut ea = m + e * m.sin();
@@ -393,9 +428,15 @@ fn kepler(name: &str, m_deg: f64, e: f64) -> Result<Value, EpherError> {
         ea -= residual / slope;
     }
     if (ea - e * ea.sin() - m).abs() > 1e-9 {
-        return Err(domain_error(format!(
-            "{name} did not converge for M = {m_deg}, e = {e}"
-        )));
+        return Err(domain_error(
+            "err-domain-did-not-converge",
+            "{name} did not converge for M = {m}, e = {e}",
+            vec![
+                ("name", name.to_string()),
+                ("m", m_deg.to_string()),
+                ("e", e.to_string()),
+            ],
+        ));
     }
     Ok(Value::Float(ea.to_degrees().rem_euclid(360.0)))
 }
@@ -405,9 +446,11 @@ fn kepler(name: &str, m_deg: f64, e: f64) -> Result<Value, EpherError> {
 fn jy2mag(name: &str, args: &[Value]) -> Result<Value, EpherError> {
     let jy = one_float(name, args)?;
     if jy <= 0.0 {
-        return Err(domain_error(format!(
-            "jy2mag needs a positive flux density in Jy, got {jy}"
-        )));
+        return Err(domain_error(
+            "err-domain-jy2mag-flux",
+            "jy2mag needs a positive flux density in Jy, got {jy}",
+            vec![("jy", jy.to_string())],
+        ));
     }
     Ok(Value::Float(-2.5 * (jy / 3631.0).log10()))
 }
@@ -510,24 +553,33 @@ fn body_arg(name: &str, args: &[Value]) -> Result<(&'static BodyDef, f64), Epher
     let (number, jd) = match args {
         [Value::Float(a), Value::Float(b), ..] => (crate::float_to_int(*a), *b),
         _ => {
-            return Err(EpherError::Type(format!(
-                "{name} expects (body, jd, ...): a body number and a Julian Date"
-            )))
+            return Err(EpherError::Type(
+                KeyedMessage::new(
+                    "err-type-expects-body-jd",
+                    "{name} expects (body, jd, ...): a body number and a Julian Date",
+                    vec![("name", name.to_string())],
+                )))
         }
     };
     let number = number.ok_or_else(|| {
-        EpherError::Type(format!(
-            "{name} expects a whole-number body, got non-integer"
+        EpherError::Type(KeyedMessage::new(
+            "err-type-expects-a-whole-number-body-got-non-integer",
+            "{name} expects a whole-number body, got non-integer",
+            vec![("name", name.to_string())],
         ))
     })?;
     let body = body_from_number(number).ok_or_else(|| {
-        domain_error(format!(
-            "unknown body {number}: Mercury 1..Neptune 8, Pluto 9, Sun 10, Moon 11"
-        ))
+        domain_error(
+            "err-domain-unknown-body-number",
+            "unknown body {number}: Mercury 1..Neptune 8, Pluto 9, Sun 10, Moon 11",
+            vec![("number", number.to_string())],
+        )
     })?;
     if body.number == 3 {
         return Err(domain_error(
+            "err-domain-earth-is-observer",
             "Earth is the observer, not a target: pick a body 1, 2, 4..11",
+            vec![],
         ));
     }
     Ok((body, jd))
@@ -551,7 +603,13 @@ pub(crate) fn system_snapshot(jd: f64) -> Result<serde_json::Value, EpherError> 
     }
     let json = solar_ephemeris::system_snapshot_json(jd);
     let parsed: serde_json::Value = serde_json::from_str(&json)
-        .map_err(|e| EpherError::Domain(format!("system snapshot unreadable: {e}")))?;
+        .map_err(|e| {
+            EpherError::Domain(KeyedMessage::new(
+                "err-domain-snapshot-unreadable",
+                "system snapshot unreadable: {e}",
+                vec![("e", e.to_string())],
+            ))
+        })?;
     SYSTEM.with(|cell| *cell.borrow_mut() = Some((jd, parsed.clone())));
     Ok(parsed)
 }
@@ -559,7 +617,11 @@ pub(crate) fn system_snapshot(jd: f64) -> Result<serde_json::Value, EpherError> 
 pub(crate) fn json_f64(obj: &serde_json::Value, key: &str) -> Result<f64, EpherError> {
     obj.get(key)
         .and_then(|v| v.as_f64())
-        .ok_or_else(|| EpherError::Domain(format!("ephemeris snapshot missing {key}")))
+        .ok_or_else(|| EpherError::Domain(KeyedMessage::new(
+            "err-domain-snapshot-missing-key",
+            "ephemeris snapshot missing {key}",
+            vec![("key", key.to_string())],
+        )))
 }
 
 // --- the direct single-body path (every crate body) ---
@@ -833,7 +895,11 @@ pub(crate) fn snapshot_body<'a>(
                 .find(|b| b.get("name").and_then(|n| n.as_str()) == Some(body_name))
         })
         .ok_or_else(|| {
-            EpherError::Domain(format!("ephemeris snapshot has no entry for {body_name}"))
+            EpherError::Domain(KeyedMessage::new(
+                "err-domain-snapshot-no-entry",
+                "ephemeris snapshot has no entry for {body}",
+                vec![("body", body_name.to_string())],
+            ))
         })
 }
 
@@ -932,15 +998,19 @@ pub(crate) fn horizon_quaternion(jd: f64, lat_deg: f64, lon_deg: f64) -> Quatern
 /// for it).
 fn qeq2hor_fn(name: &str, args: &[Value]) -> Result<Value, EpherError> {
     let [Value::Float(jd), Value::Float(lat), Value::Float(lon)] = args else {
-        return Err(EpherError::Type(format!(
-            "{name} expects (jd, lat, lon), got {} argument(s)",
-            args.len()
-        )));
+        return Err(EpherError::Type(
+            KeyedMessage::new(
+                "err-type-expects-jd-lat-lon-got-arguments",
+                "{name} expects (jd, lat, lon), got {got} argument(s)",
+                vec![("name", name.to_string()), ("got", args.len().to_string())],
+            )));
     };
     if !(-90.0..=90.0).contains(lat) {
-        return Err(domain_error(format!(
-            "{name} needs a latitude in -90..90 degrees, got {lat}"
-        )));
+        return Err(domain_error(
+            "err-domain-needs-latitude",
+            "{name} needs a latitude in -90..90 degrees, got {lat}",
+            vec![("name", name.to_string()), ("lat", lat.to_string())],
+        ));
     }
     let q = horizon_quaternion(*jd, *lat, *lon);
     Ok(Value::Quaternion {
@@ -961,16 +1031,20 @@ fn observer_args(
     match args {
         [_, _, Value::Float(lat), Value::Float(lon)] => {
             if !(-90.0..=90.0).contains(lat) {
-                return Err(domain_error(format!(
-                    "{name} needs a latitude in -90..90 degrees, got {lat}"
-                )));
+                return Err(domain_error(
+                    "err-domain-needs-latitude",
+                    "{name} needs a latitude in -90..90 degrees, got {lat}",
+                    vec![("name", name.to_string()), ("lat", lat.to_string())],
+                ));
             }
             Ok(((*lat, *lon), body, jd))
         }
-        _ => Err(EpherError::Type(format!(
-            "{name} expects (body, jd, lat, lon), got {} argument(s)",
-            args.len()
-        ))),
+        _ => Err(EpherError::Type(
+            KeyedMessage::new(
+                "err-type-expects-body-jd-lat-lon-got-arguments",
+                "{name} expects (body, jd, lat, lon), got {got} argument(s)",
+                vec![("name", name.to_string()), ("got", args.len().to_string())],
+            ))),
     }
 }
 
@@ -985,11 +1059,14 @@ fn event_fn(name: &str, args: &[Value], key: &str) -> Result<Value, EpherError> 
         let t = pluto_event(jd, lat, lon, key)?;
         return match t.is_finite() {
             true => Ok(Value::Float(t)),
-            false => Err(domain_error(format!(
-                "{} never {}s on that local day at that latitude",
-                body.name,
-                key.strip_suffix("_jd").unwrap_or(key)
-            ))),
+            false => Err(domain_error(
+                "err-domain-never-on-that-day",
+                "{body} never {event}s on that local day at that latitude",
+                vec![
+                    ("body", body.name.to_string()),
+                    ("event", key.strip_suffix("_jd").unwrap_or(key).to_string()),
+                ],
+            )),
         };
     }
     let crate_body = crate_body(body.number).expect("Pluto was handled above");
@@ -1001,11 +1078,14 @@ fn event_fn(name: &str, args: &[Value], key: &str) -> Result<Value, EpherError> 
     };
     match t.is_finite() {
         true => Ok(Value::Float(quant(t, 8))),
-        false => Err(domain_error(format!(
-            "{} never {}s on that local day at that latitude",
-            body.name,
-            key.strip_suffix("_jd").unwrap_or(key)
-        ))),
+        false => Err(domain_error(
+            "err-domain-never-on-that-day",
+            "{body} never {event}s on that local day at that latitude",
+            vec![
+                ("body", body.name.to_string()),
+                ("event", key.strip_suffix("_jd").unwrap_or(key).to_string()),
+            ],
+        )),
     }
 }
 
@@ -1039,7 +1119,11 @@ fn mag_fn(name: &str, args: &[Value]) -> Result<Value, EpherError> {
             let entry = snapshot_body(&snapshot, body.name)?;
             match entry.get("magnitude").and_then(|m| m.as_f64()) {
                 Some(m) => Ok(Value::Float(m)),
-                None => Err(domain_error(format!("no magnitude for {}", body.name))),
+                None => Err(domain_error(
+        "err-domain-no-magnitude",
+        "no magnitude for {body}",
+        vec![("body", body.name.to_string())],
+    )),
             }
         }
     }
@@ -1085,22 +1169,30 @@ fn sat_args(name: &str, args: &[Value]) -> Result<(usize, usize, f64), EpherErro
             match (crate::float_to_int(*a), crate::float_to_int(*b)) {
                 (Some(p), Some(s)) => (p as usize, s as usize, *c),
                 _ => {
-                    return Err(EpherError::Type(format!(
-                        "{name} expects whole-number planet and satellite, got {args:?}"
-                    )))
+                    return Err(EpherError::Type(
+                        KeyedMessage::new(
+                            "err-type-expects-whole-number-planet-and-satellite-got",
+                            "{name} expects whole-number planet and satellite, got {got}",
+                            vec![("name", name.to_string()), ("got", format!("{:?}", args))],
+                        )))
                 }
             }
         }
         _ => {
-            return Err(EpherError::Type(format!(
-                "{name} expects (planet, satellite, jd): 5 Io..Callisto 1-4, 6 Mimas..Iapetus 1-8"
-            )))
+            return Err(EpherError::Type(
+                KeyedMessage::new(
+                    "err-type-expects-planet-satellite-jd",
+                    "{name} expects (planet, satellite, jd): 5 Io..Callisto 1-4, 6 Mimas..Iapetus 1-8",
+                    vec![("name", name.to_string())],
+                )))
         }
     };
     if planet != 5 && planet != 6 {
-        return Err(domain_error(format!(
-            "{name} tabulates satellites of Jupiter (5) and Saturn (6) only, got body {planet}"
-        )));
+        return Err(domain_error(
+            "err-domain-satellites-jupiter-saturn",
+            "{name} tabulates satellites of Jupiter (5) and Saturn (6) only, got body {planet}",
+            vec![("name", name.to_string()), ("planet", planet.to_string())],
+        ));
     }
     Ok((planet, sat, jd))
 }
@@ -1395,9 +1487,11 @@ fn season_jd(
     let (mut a, mut b) = (jd(year, start.1), jd(end.0, end.1));
     let (mut fa, mut fb) = (signed(a), signed(b));
     if !(fa < 0.0 && fb > 0.0) {
-        return Err(domain_error(format!(
-            "the season crossing for {year} fell outside its search window"
-        )));
+        return Err(domain_error(
+            "err-domain-season-crossing",
+            "the season crossing for {year} fell outside its search window",
+            vec![("year", year.to_string())],
+        ));
     }
     for _ in 0..60 {
         let m = 0.5 * (a + b);
@@ -1436,10 +1530,19 @@ fn december_solstice(name: &str, args: &[Value]) -> Result<Value, EpherError> {
 
 fn year_arg(name: &str, args: &[Value]) -> Result<i32, EpherError> {
     let y = one_float(name, args)?;
-    let year = crate::float_to_int(y)
-        .ok_or_else(|| EpherError::Type(format!("{name} expects a whole-number year, got {y}")))?;
+    let year = crate::float_to_int(y).ok_or_else(|| {
+        EpherError::Type(KeyedMessage::new(
+            "err-type-expects-a-whole-number-year-got",
+            "{name} expects a whole-number year, got {y}",
+            vec![("name", name.to_string()), ("y", y.to_string())],
+        ))
+    })?;
     i32::try_from(year)
-        .map_err(|_| domain_error(format!("{name} needs a year within i32, got {year}")))
+        .map_err(|_| domain_error(
+        "err-domain-year-within-i32",
+        "{name} needs a year within i32, got {year}",
+        vec![("name", name.to_string()), ("year", year.to_string())],
+    ))
 }
 
 // ===== The solar3d scene (ADR-0037 + the ADR-0015 amendment) =====
@@ -1518,9 +1621,12 @@ pub fn solar_time_span_for(jd: f64, shown: &[SolarPath]) -> (f64, f64) {
 pub fn eval_jd(source: &str, env: &crate::Env) -> Result<f64, EpherError> {
     match crate::eval(&crate::parse(source)?, env)? {
         Value::Float(jd) => Ok(jd),
-        other => Err(EpherError::Type(format!(
-            "solar3d needs a number (a Julian Date), got {other}"
-        ))),
+        other => Err(EpherError::Type(
+            KeyedMessage::new(
+                "err-type-solar3d-needs-a-julian-date-number",
+                "solar3d needs a number (a Julian Date), got {other}",
+                vec![("other", other.to_string())],
+            ))),
     }
 }
 //

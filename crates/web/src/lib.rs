@@ -402,6 +402,34 @@ fn poi_labels(points: &[InterestPoint], localizer: &Localizer) -> Vec<graph::Poi
         .collect()
 }
 
+/// The user-facing line for a core error (ADR-0098): an error with a
+/// message key goes through the shared catalogue helper with its typed
+/// arguments; anything without a key yet keeps the English Display
+/// line. The graph pane's direct sampling paths need this wrapper
+/// because they call the core samplers with the session env instead of
+/// through submit, whose errors the session renderer already
+/// localises.
+fn error_line(e: &epher_core::EpherError, localizer: &Localizer) -> String {
+    epher_i18n::error_line(
+        localizer,
+        e.message_key(),
+        &e.message_args(),
+        &e.to_string(),
+    )
+}
+
+/// Point the session's error rendering at this Localizer (ADR-0098).
+/// Called wherever the Localizer is resolved or replaced: mount, the
+/// store apply, the startup language load, the menu, and the language
+/// command, so a language switch localises later errors without a
+/// reload. The submit path clones the live session, and the renderer
+/// travels with the clone (an Arc field), so one install covers the
+/// submissions read from that snapshot.
+fn install_error_renderer(session: &mut Session, localizer: &Localizer) {
+    let localizer = localizer.clone();
+    session.set_error_renderer(Some(Box::new(move |e| error_line(e, &localizer))));
+}
+
 /// The value of a session constant as an f64, when it is one.
 fn const_value(session: &Session, name: &str) -> Option<f64> {
     match session.env().constant(name)? {
@@ -3094,6 +3122,16 @@ fn epher_app() -> Html {
         });
     }
     let localizer = use_state(|| Localizer::resolve(None, &[]));
+    {
+        let session_live = session_live.clone();
+        let localizer = localizer.clone();
+        // Errors carry the UI language from the first submission
+        // (ADR-0098); the startup loads and every language switch below
+        // reinstall the renderer with the Localizer they resolve.
+        use_effect_with((), move |_| {
+            install_error_renderer(&mut session_live.borrow_mut(), &localizer);
+        });
+    }
     let graph = use_state(Vec::<SampledCurve>::new);
     let data = use_state(|| Option::<DataPlot>::None);
     let pois = use_state(Vec::<graph::Poi>::new);
@@ -3745,6 +3783,10 @@ fn epher_app() -> Html {
             if let Some(code) = state.language {
                 localizer.set(Localizer::resolve(Some(&code), &[]));
             }
+            // A store apply rebuilds the session, so the error renderer
+            // must ride on the replacement whatever the language did
+            // (ADR-0098): the freshly built session renders Display.
+            install_error_renderer(&mut session_live.borrow_mut(), &localizer);
             if let Some(name) = state.theme {
                 theme.set(name);
             }
@@ -3855,6 +3897,9 @@ fn epher_app() -> Html {
                     }
                     if let Ok(Some(code)) = store.get_item("epher-language") {
                         localizer.set(Localizer::resolve(Some(&code), &[]));
+                        // The stored language replaced the mount default,
+                        // so the renderer must follow it (ADR-0098).
+                        install_error_renderer(&mut session_live.borrow_mut(), &localizer);
                     }
                     if let Ok(Some(v)) = store.get_item("epher-poi-list") {
                         if v == "0" {
@@ -4116,9 +4161,13 @@ fn epher_app() -> Html {
     // Set the UI language: re-resolve the localizer and persist it.
     let on_set_language = {
         let localizer = localizer.clone();
+        let session_live = session_live.clone();
         Callback::from(move |code: String| {
             if epher_i18n::SUPPORTED_LOCALES.contains(&code.as_str()) {
                 localizer.set(Localizer::resolve(Some(&code), &[]));
+                // The renderer mirrors the Localizer, so later errors
+                // speak the new language without a reload (ADR-0098).
+                install_error_renderer(&mut session_live.borrow_mut(), &localizer);
                 if let Some(store) =
                     web_sys::window().and_then(|w| w.local_storage().ok().flatten())
                 {
@@ -4867,7 +4916,7 @@ fn epher_app() -> Html {
                                     scroll_pane.emit("graph-pane");
                                 }
                             }
-                            Err(e) => result.set(format!("error: {e}")),
+                            Err(e) => result.set(error_line(&e, &localizer)),
                         }
                         continue;
                     }
@@ -4921,7 +4970,7 @@ fn epher_app() -> Html {
                                 }
                             }
                         }
-                        Err(e) => result.set(format!("error: {e}")),
+                        Err(e) => result.set(error_line(&e, &localizer)),
                     }
                     continue;
                 }
@@ -4987,7 +5036,7 @@ fn epher_app() -> Html {
                                     }
                                 }
                             }
-                            Err(e) => result.set(format!("error: {e}")),
+                            Err(e) => result.set(error_line(&e, &localizer)),
                         }
                         continue;
                     }
@@ -5030,7 +5079,7 @@ fn epher_app() -> Html {
                                 }
                             }
                         }
-                        Err(e) => result.set(format!("error: {e}")),
+                        Err(e) => result.set(error_line(&e, &localizer)),
                     }
                     continue;
                 }
@@ -5065,7 +5114,7 @@ fn epher_app() -> Html {
                     let jd = match epher_core::astro::eval_jd(source, s.env()) {
                         Ok(jd) => jd,
                         Err(e) => {
-                            result.set(format!("error: {e}"));
+                            result.set(error_line(&e, &localizer));
                             continue;
                         }
                     };
@@ -5107,7 +5156,7 @@ fn epher_app() -> Html {
                                 }
                             }
                         }
-                        Err(e) => result.set(format!("error: {e}")),
+                        Err(e) => result.set(error_line(&e, &localizer)),
                     }
                     continue;
                 }
@@ -5163,6 +5212,10 @@ fn epher_app() -> Html {
                                     epher_shell::Prepared::Language { code } => {
                                         bridge.save_language(code);
                                         localizer.set(Localizer::resolve(Some(code), &[]));
+                                        // The renderer mirrors the Localizer
+                                        // on the session this submit is about
+                                        // to publish (ADR-0098).
+                                        install_error_renderer(&mut s, &localizer);
                                         if let Some(store) = web_sys::window()
                                             .and_then(|w| w.local_storage().ok().flatten())
                                         {
@@ -9335,7 +9388,10 @@ pub fn start() {
 
 #[cfg(test)]
 mod tests {
-    use super::{answer_clip, answer_clip_html, keypad_snap, slider_span, table_cells, TABS};
+    use super::{
+        answer_clip, answer_clip_html, error_line, install_error_renderer, keypad_snap,
+        sample_data_plot, slider_span, table_cells, Session, TABS,
+    };
 
     /// The table grammar (ADR-0014 amendment): a table block is rows of
     /// single-token cells separated by two-or-more-space runs; a
@@ -9503,6 +9559,124 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// Fluent wraps interpolated values in bidi isolating characters
+    /// (U+2068/69); strip them to assert on the visible text, the same
+    /// way the i18n catalogue tests and the TUI's error tests do.
+    fn strip_isolates(s: &str) -> String {
+        s.chars()
+            .filter(|c| *c != '\u{2068}' && *c != '\u{2069}')
+            .collect()
+    }
+
+    /// ADR-0098, the acceptance case: an unknown name submitted to a
+    /// German-running web session names the identifier in German. One
+    /// Yew crate serves the PWA and the desktop shell, so this session
+    /// seam covers both.
+    #[test]
+    fn an_unknown_name_renders_localised_in_the_web_session() {
+        let mut s = Session::new();
+        let localizer = epher_i18n::Localizer::resolve(Some("de"), &[]);
+        install_error_renderer(&mut s, &localizer);
+        assert_eq!(
+            strip_isolates(&s.submit("nosuch")),
+            "error: unbekannter Name: nosuch"
+        );
+    }
+
+    /// Ticket #331: a numeric Type message localises with zero web-side
+    /// work: the raise site carries the key and the typed argument,
+    /// and the same session renderer fills the catalogue message.
+    #[test]
+    fn a_promotion_error_renders_localised_in_the_web_session() {
+        let mut s = Session::new();
+        let localizer = epher_i18n::Localizer::resolve(Some("de"), &[]);
+        install_error_renderer(&mut s, &localizer);
+        assert_eq!(
+            strip_isolates(&s.submit("1e999 + dec(0.5)")),
+            "error: kann inf nicht zu einer Dezimalzahl befördern"
+        );
+    }
+
+    /// The interim is retired (ticket #334): every variant carries a
+    /// key, so the last prose carrier localises like the rest. The
+    /// Display fallback inside `error_line` stays as the renderer
+    /// contract's seam, pinned at the mechanism level in core.
+    #[test]
+    fn a_dimension_error_localises_through_the_catalogue() {
+        let mut s = Session::new();
+        let localizer = epher_i18n::Localizer::resolve(Some("de"), &[]);
+        install_error_renderer(&mut s, &localizer);
+        assert_eq!(
+            strip_isolates(&s.submit("5 m + 3 s")),
+            "error: kann 5 m und 3 s nicht addieren"
+        );
+    }
+
+    /// The renderer is reinstalled with the Localizer, so a language
+    /// switch localises later errors in the new language without a
+    /// reload.
+    #[test]
+    fn a_language_switch_relocalises_error_rendering() {
+        let mut s = Session::new();
+        let localizer = epher_i18n::Localizer::resolve(Some("de"), &[]);
+        install_error_renderer(&mut s, &localizer);
+        assert_eq!(
+            strip_isolates(&s.submit("nosuch")),
+            "error: unbekannter Name: nosuch"
+        );
+        let localizer = epher_i18n::Localizer::resolve(Some("fr"), &[]);
+        install_error_renderer(&mut s, &localizer);
+        assert_eq!(
+            strip_isolates(&s.submit("nosuch")),
+            "error: nom inconnu : nosuch"
+        );
+    }
+
+    /// Ticket #330: the structured errors render localised through the
+    /// session renderer; the web adds no per-variant code.
+    #[test]
+    fn the_structured_errors_render_localised_in_the_session() {
+        let mut s = Session::new();
+        let localizer = epher_i18n::Localizer::resolve(Some("de"), &[]);
+        install_error_renderer(&mut s, &localizer);
+        s.submit("const tax = 0.2");
+        assert_eq!(
+            strip_isolates(&s.submit("tax = 0.25")),
+            "error: Zuweisung an die Konstante tax ist nicht möglich"
+        );
+        assert_eq!(
+            strip_isolates(&s.submit("1/0")),
+            "error: Division durch null"
+        );
+        s.submit("const x = 1");
+        assert_eq!(
+            strip_isolates(&s.submit("const x = 2")),
+            "error: Konstante bereits definiert: x"
+        );
+        s.submit("n = 1");
+        assert_eq!(
+            strip_isolates(&s.submit("const n = 2")),
+            "error: Konstante n kann nicht definiert werden: der Name ist bereits eine Variable (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder wähle einen anderen Namen)"
+        );
+    }
+
+    /// The graph pane's direct sampling paths call the core samplers
+    /// with the session env, not through submit, so their errors go
+    /// through the same [`error_line`] helper the submit path gets
+    /// from the session renderer: an unknown name in a plotted
+    /// expression shows the localised message.
+    #[test]
+    fn a_graph_sampling_unknown_name_renders_localised() {
+        let localizer = epher_i18n::Localizer::resolve(Some("de"), &[]);
+        let err =
+            sample_data_plot("scatter({nosuch}, {1, 2, 3})", &epher_core::Env::default())
+                .unwrap_err();
+        assert_eq!(
+            strip_isolates(&error_line(&err, &localizer)),
+            "error: unbekannter Name: nosuch"
+        );
     }
 
     /// The keypad and the core catalog must agree on what is a function
