@@ -5,6 +5,12 @@
 # over _site/pwa (axe + the Chromium accessibility tree + computed
 # token contrast) and the website suite over the whole _site (the two
 # AA perspectives: a blind screen-reader user and a low-vision user).
+# The deep audit (the criteria the standing suites do not cover:
+# 1.4.10 reflow per locale, 2.5.8 target size, 1.4.12 text spacing,
+# 2.4.11 focus not obscured, forced colors) and the ADR-0093 history
+# regression run here too; the VoiceOver legs stay on the Mac Mini
+# (vo-audit.yml), which is the only surface with a real VoiceOver
+# GUI session (ADR-0009's amendment).
 # Chrome comes from puppeteer's own download; the runners carry the
 # system libraries.
 #
@@ -51,6 +57,12 @@ jobs:
         env:
           A11Y_DIST: _site/pwa
 
+      - name: Deep audit (1.4.10 reflow per locale, 2.5.8, 1.4.12, 2.4.11, forced colors)
+        run: node scripts/a11y/deep-audit.mjs
+        env:
+          A11Y_DIST: _site/pwa
+          DEEP_SITE_ROOT: _site
+
       - name: Browser regression - 2D zoom and reset keep the pane
         run: node scripts/browser/graph-zoom.mjs
         env:
@@ -68,6 +80,11 @@ jobs:
 
       - name: Browser regression - the desktop webview applies the store's display preferences
         run: node scripts/browser/desktop-display-prefs.mjs
+        env:
+          A11Y_DIST: _site/pwa
+
+      - name: Browser regression - the history walk recalls and walks the list
+        run: node scripts/browser/history-walk.mjs
         env:
           A11Y_DIST: _site/pwa
 
