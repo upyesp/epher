@@ -1887,6 +1887,18 @@ fn solar3d_errors_and_save_follow_the_graph_voice() {
 
 // ===== keypad key help (ADR-0039) =====
 
+/// The message ids `en.ftl` defines. `crates/i18n/tests/localizer.rs`
+/// holds every locale to the same key set, so checking this file covers
+/// all eight.
+fn catalog_keys() -> std::collections::HashSet<&'static str> {
+    const FTL: &str = include_str!("../../i18n/locales/en.ftl");
+    FTL.lines()
+        .filter_map(|line| line.split_once('='))
+        .map(|(key, _)| key.trim())
+        .filter(|key| !key.is_empty() && !key.starts_with('#'))
+        .collect()
+}
+
 #[test]
 fn every_bank_token_has_a_hint_or_speaks_for_itself() {
     // Every non-digit key in every bank maps to a key-hint FTL message;
@@ -1899,7 +1911,13 @@ fn every_bank_token_has_a_hint_or_speaks_for_itself() {
                     assert!(hint.is_none(), "{disp} needs no hint");
                 } else {
                     assert!(hint.is_some(), "{disp} is missing a hint");
-                    assert!(hint.unwrap().starts_with("key-hint-"));
+                    let key = hint.unwrap();
+                    assert!(key.starts_with("key-hint-"), "{key}");
+                    assert!(
+                        catalog_keys().contains(key),
+                        "{disp} names {key}, which no catalog defines; the id \
+                         must match en.ftl exactly, underscores included"
+                    );
                 }
             }
         }
