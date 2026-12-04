@@ -70,6 +70,93 @@ fn error_placeholders_are_filled() {
         strip_isolates(&de.lookup_args("err-type-cannot-promote-decimal", &[("value", "inf")])),
         "kann inf nicht zu einer Dezimalzahl befördern"
     );
+    // ticket #332: the remaining Type clusters fill their placeholders;
+    // one en+de case per distinct placeholder shape
+    assert_eq!(
+        strip_isolates(&en.lookup_args(
+            "err-type-expects-2-numbers-got-arguments",
+            &[("name", "mean"), ("got", "1")]
+        )),
+        "mean expects 2 numbers, got 1 argument(s)"
+    );
+    assert_eq!(
+        strip_isolates(&de.lookup_args(
+            "err-type-expects-2-numbers-got-arguments",
+            &[("name", "mean"), ("got", "1")]
+        )),
+        "mean erwartet 2 Zahlen, erhalten 1 Argumente"
+    );
+    assert_eq!(
+        strip_isolates(&en.lookup_args(
+            "err-type-expects-numbers-got",
+            &[("name", "mean"), ("got", "Str(\"x\")")]
+        )),
+        "mean expects numbers, got Str(\"x\")"
+    );
+    assert_eq!(
+        strip_isolates(&de.lookup_args(
+            "err-type-expects-numbers-got",
+            &[("name", "mean"), ("got", "Str(\"x\")")]
+        )),
+        "mean erwartet Zahlen, erhalten Str(\"x\")"
+    );
+    assert_eq!(
+        strip_isolates(&en.lookup_args(
+            "err-type-matrix-shapes-must-match",
+            &[("ra", "1"), ("ca", "1"), ("rb", "1"), ("cb", "2")]
+        )),
+        "matrix shapes must match: 1x1 and 1x2"
+    );
+    assert_eq!(
+        strip_isolates(&de.lookup_args(
+            "err-type-matrix-shapes-must-match",
+            &[("ra", "1"), ("ca", "1"), ("rb", "1"), ("cb", "2")]
+        )),
+        "Matrixformen müssen übereinstimmen: 1×1 und 1×2"
+    );
+    assert_eq!(
+        strip_isolates(&en.lookup_args(
+            "err-type-lists-have-different-lengths",
+            &[("left", "2"), ("right", "1")]
+        )),
+        "lists have different lengths: 2 and 1"
+    );
+    assert_eq!(
+        strip_isolates(&en.lookup_args(
+            "err-type-index-is-out-of-range-for-a-list",
+            &[("i", "5"), ("len", "2")]
+        )),
+        "index 5 is out of range for a list of 2 element(s)"
+    );
+    assert_eq!(
+        strip_isolates(&de.lookup_args(
+            "err-type-index-is-out-of-range-for-a-list",
+            &[("i", "5"), ("len", "2")]
+        )),
+        "Index 5 liegt außerhalb des Bereichs für eine Liste mit 2 Elementen"
+    );
+    assert_eq!(
+        strip_isolates(&en.lookup_args(
+            "err-type-quaternion-part-must-be-a-real-number",
+            &[("part", "x"), ("other", "Str(\"a\")")]
+        )),
+        "quaternion's x part must be a real number, got Str(\"a\")"
+    );
+    assert_eq!(
+        strip_isolates(&en.lookup_args(
+            "err-type-solve-needs-an-equation-in-one-bound-variable",
+            &[("other", "y"), ("variable", "x"), ("unknowns", "x, y")]
+        )),
+        "solve needs an equation in one variable; y is not bound, so x is not the only unknown (x, y)"
+    );
+    assert_eq!(
+        strip_isolates(&en.lookup_args("err-type-break-outside-a-loop", &[])),
+        "break outside a loop"
+    );
+    assert_eq!(
+        strip_isolates(&de.lookup_args("err-type-break-outside-a-loop", &[])),
+        "break außerhalb einer Schleife"
+    );
     // ticket #330: the name-taken errors interpolate both the name and
     // the existing kind; locales localise the kind with a select
     // expression over `$kind`, whose branches must agree with the

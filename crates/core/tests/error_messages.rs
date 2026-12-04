@@ -320,3 +320,288 @@ fn the_renderer_reaches_every_submit_path() {
     assert_eq!(session.submit_entry("tax"), "error: [err-unknown-name]");
     assert_eq!(session.submit("tax"), "error: [err-unknown-name]");
 }
+
+// TEMP PROBE (delete before commit): ground truth for #332 assertions.
+// ===== The remaining Type clusters (ticket #332): arithmetic and
+// combine, matrix, string, graph, function arity, control flow, and
+// the long tail. Every Type payload carries a key plus typed
+// arguments; Display stays byte-identical. =====
+#[test]
+fn an_arity_mismatch_names_the_count() {
+    let e = eval_err("substr(\"a\", 1, 1, 1)");
+    assert_eq!(
+        e.message_key(),
+        Some("err-type-substr-expects-a-string-a-start-and-an-optional-length")
+    );
+    assert_eq!(e.message_args(), vec![("got", "4".to_string())]);
+    assert_eq!(
+        e.to_string(),
+        "type error: substr expects a string, a start, and an optional length, got 4 argument(s)"
+    );
+}
+
+#[test]
+fn a_one_argument_builtin_names_what_it_got() {
+    let e = eval_err("arg()");
+    assert_eq!(e.message_key(), Some("err-type-expects-1-argument-got-arguments"));
+    assert_eq!(
+        e.message_args(),
+        vec![("name", "arg".to_string()), ("got", "0".to_string())]
+    );
+    assert_eq!(e.to_string(), "type error: arg expects 1 argument, got 0 argument(s)");
+}
+
+#[test]
+fn a_non_numeric_list_element_is_named_as_data() {
+    let e = eval_err("mean(\"x\")");
+    assert_eq!(e.message_key(), Some("err-type-expects-numbers-got"));
+    assert_eq!(
+        e.message_args(),
+        vec![("name", "mean".to_string()), ("got", "Str(\"x\")".to_string())]
+    );
+    assert_eq!(e.to_string(), "type error: mean expects numbers, got Str(\"x\")");
+}
+
+#[test]
+fn a_non_numeric_scalar_argument_is_named() {
+    let e = eval_err("log2(j)");
+    assert_eq!(e.message_key(), Some("err-type-expects-a-number-got"));
+    assert_eq!(
+        e.message_args(),
+        vec![("name", "log2".to_string()), ("got", "j".to_string())]
+    );
+    assert_eq!(e.to_string(), "type error: log2 expects a number, got j");
+}
+
+#[test]
+fn mismatched_matrix_shapes_name_both() {
+    let e = eval_err("[[1]] + [[1, 2]]");
+    assert_eq!(e.message_key(), Some("err-type-matrix-shapes-must-match"));
+    assert_eq!(
+        e.message_args(),
+        vec![
+            ("ra", "1".to_string()),
+            ("ca", "1".to_string()),
+            ("rb", "1".to_string()),
+            ("cb", "2".to_string())
+        ]
+    );
+    assert_eq!(e.to_string(), "type error: matrix shapes must match: 1x1 and 1x2");
+}
+
+#[test]
+fn a_matrix_product_names_the_inner_dimensions() {
+    let e = eval_err("[[1, 2]] * [[1]]");
+    assert_eq!(
+        e.message_key(),
+        Some("err-type-matrix-product-needs-matching-inner-dimensions")
+    );
+    assert_eq!(
+        e.message_args(),
+        vec![("ca", "2".to_string()), ("rb", "1".to_string())]
+    );
+    assert_eq!(
+        e.to_string(),
+        "type error: matrix product needs 2 columns in A and 1 rows in B"
+    );
+}
+
+#[test]
+fn string_arithmetic_names_the_operator_it_lacks() {
+    let e = eval_err("\"abc\" * 2");
+    assert_eq!(e.message_key(), Some("err-type-strings-only-support-concatenation"));
+    assert!(e.message_args().is_empty());
+    assert_eq!(e.to_string(), "type error: strings only support + (concatenation)");
+}
+
+#[test]
+fn control_flow_outside_its_block_carries_its_own_key() {
+    // `break` is a statement, so the assertion drives the session and
+    // reads the payload through the renderer seam
+    let mut session = Session::new();
+    session.set_error_renderer(Some(Box::new(|e| match e.message_key() {
+        Some(key) => format!("error: {key}|{e}"),
+        None => format!("error: {e}"),
+    })));
+    let out = session.submit("break");
+    assert_eq!(
+        out,
+        "error: err-type-break-outside-a-loop|type error: break outside a loop"
+    );
+}
+
+#[test]
+fn a_non_boolean_condition_names_what_it_got() {
+    // `if` is a statement, so the assertion drives the session
+    let mut session = Session::new();
+    session.set_error_renderer(Some(Box::new(|e| {
+        let args = e
+            .message_args()
+            .iter()
+            .map(|(k, v)| format!("{k}={v}"))
+            .collect::<Vec<_>>()
+            .join(",");
+        format!("error: {}|{}|{e}", e.message_key().unwrap_or("NONE"), args)
+    })));
+    let out = session.submit("if 1 then 2");
+    assert_eq!(
+        out,
+        "error: err-type-if-condition-must-be-a-boolean-got|other=Float(1.0)|type error: if condition must be a boolean, got Float(1.0)"
+    );
+}
+
+#[test]
+fn an_out_of_range_index_names_the_bounds() {
+    let e = eval_err("{1, 2}[5]");
+    assert_eq!(e.message_key(), Some("err-type-index-is-out-of-range-for-a-list"));
+    assert_eq!(
+        e.message_args(),
+        vec![("i", "5".to_string()), ("len", "2".to_string())]
+    );
+    assert_eq!(
+        e.to_string(),
+        "type error: index 5 is out of range for a list of 2 element(s)"
+    );
+}
+
+#[test]
+fn the_solver_names_the_unbound_variables() {
+    // `solve` is a statement, so the assertion drives the session
+    let mut session = Session::new();
+    session.set_error_renderer(Some(Box::new(|e| {
+        let args = e
+            .message_args()
+            .iter()
+            .map(|(k, v)| format!("{k}={v}"))
+            .collect::<Vec<_>>()
+            .join(",");
+        format!("error: {}|{}|{e}", e.message_key().unwrap_or("NONE"), args)
+    })));
+    let out = session.submit("solve x + y == 9");
+    assert_eq!(
+        out,
+        "error: err-type-solve-needs-an-equation-in-one-bound-variable|other=y,variable=x,unknowns=x, y|type error: solve needs an equation in one variable; y is not bound, so x is not the only unknown (x, y)"
+    );
+}
+
+#[test]
+fn the_factorial_operator_names_its_operand() {
+    let e = eval_err("5.5!");
+    assert_eq!(e.message_key(), Some("err-type-factorial-expects-integers-got"));
+    assert_eq!(e.message_args(), vec![("x", "5.5".to_string())]);
+    assert_eq!(e.to_string(), "type error: ! expects integers, got 5.5");
+}
+
+#[test]
+fn the_matrix_exponent_names_the_shift_size() {
+    let e = eval_err("1 << 10^100");
+    assert_eq!(e.message_key(), Some("err-type-shift-amount-too-large"));
+    let (name, value) = &e.message_args()[0];
+    assert_eq!(*name, "b");
+    assert!(value.starts_with("100000000000000001590289110"), "{value}");
+}
+
+#[test]
+fn a_finance_builtin_names_its_shape_with_an_example() {
+    let e = eval_err("npv(0.1)");
+    assert_eq!(
+        e.message_key(),
+        Some("err-type-expects-rate-and-cash-flow-list-like-npv")
+    );
+    assert_eq!(e.message_args(), vec![("name", "npv".to_string())]);
+    assert_eq!(
+        e.to_string(),
+        "type error: npv expects a rate and a cash-flow list, like npv(0.1, {-100, 60, 60})"
+    );
+}
+
+#[test]
+fn a_quaternion_component_names_the_part() {
+    let e = eval_err("quaternion(1, \"x\", 2, 3)");
+    assert_eq!(
+        e.message_key(),
+        Some("err-type-quaternion-part-must-be-a-real-number")
+    );
+    assert_eq!(
+        e.message_args(),
+        vec![("part", "x".to_string()), ("other", "x".to_string())]
+    );
+    assert_eq!(
+        e.to_string(),
+        "type error: quaternion's x part must be a real number, got x"
+    );
+}
+
+/// The session-level sweep: every Type error a script can raise renders
+/// through a key (ticket #332's "payloads carry only data"). The
+/// renderer seam exposes the payload, so statements and expressions
+/// assert alike.
+#[test]
+fn every_type_error_the_session_can_raise_carries_a_key() {
+    let scripts = [
+        "substr(\"a\", 1, 1, 1)", "substr(\"abc\")", "len(3)", "str()", "split(\"a\")",
+        "join(3)", "join(\"a\")", "find(\"a\")", "replace(\"a\")", "fixed(1, 2, 3)",
+        "dec()", "dec(\"x\")", "big()", "big(\"x\")", "frac(1)", "frac(1.5, 2)",
+        "frac(\"a\", \"b\")", "modpow(2, 3)", "modpow(2.5, 3, 5)", "mean()",
+        "mean(\"x\")", "mean({\"a\"})", "anova({1})", "quartile({1, 2})",
+        "quartile({1, 2}, 1.5)", "ztest({1, 2})", "ztest(\"x\", 0, 1)",
+        "zinterval({1, 2})", "invnorm()", "qslerp(j, k)", "qslerp(j, {1}, 0.5)",
+        "qrot(j)", "qrot(j, 3)", "qrot(j, {1, 2})", "qrot({1, 2, 3}, {1, 2, 3})",
+        "m2q()", "m2q(3)", "m2q([[1, 2]])", "det(\"x\")", "quaternion(1, 2, 3)",
+        "quaternion(1, \"x\", 2, 3)", "npv(0.1)", "npv(\"a\", 2)", "irr(3)",
+        "npv(0.1, {\"x\"})", "irr({\"x\"})", "solve 1 == 2", "solve x + y == 9",
+        "solve x^2 == \"a\"", "derivative(1)", "derivative(x^2, \"a\")",
+        "integral(x)", "integral({1}, 0, 1)", "integral(x, \"a\", 1)",
+        "integral(x*y, 0, 1)", "if 1 then 2", "not 1", "1 and 2", "1 or \"x\"",
+        "while 1 do 2", "break", "continue", "return 1", "{1, 2}[5]",
+        "[[1, 2]][5]", "\"abc\"[9]", "{1, 2}[\"a\"]", "{1, \"a\"} + 1",
+        "{1, 2} + \"x\"", "[[1]] + [[1, 2]]", "[[1, 2]] * [[1]]",
+        "[[1]] ^ [[1]]", "[[1]] ^ 1.5", "[[1]] ^ 2000", "[[1, 2]] ^ 2",
+        "[[1, 2]] / [[1, 2]]", "[[1]] * \"x\"", "[[1]] - \"x\"",
+        "\"x\" * [[1]]", "2 m * \"x\"", "(2 m) ^ (2 m)", "\"abc\" * 2",
+        "5.5!", "1 << 10^100", "gcd(2.5, 4)", "2.5 & 3", "bits(2.5)",
+        "bits(1, 2)", "totient(2.5)", "for i in 3 do 1",
+        "for i in 1 to 5 step \"x\" do 1", "{a, b} = 3", "{a, b} = {1}",
+        "linreg({1}, {2, 3})", "atan2(1)", "sin()", "arg()", "arg(j)", "log2(j)",
+        "round(1.5, \"x\")", "sort({\"a\"})", "now(1)", "jd(2026)",
+        "jd(2026.5, 1, 1)", "jd(2026, 1, 1, \"a\")",
+        "december_solstice(2026.5)", "phase()", "phase(5.5, 1)", "qeq2hor(1)",
+        "satx(5.5, 1, 1)", "satx(1)", "qnorm(\"a\")", "re({1})",
+    ];
+    let mut session = Session::new();
+    session.set_error_renderer(Some(Box::new(|e| match e.message_key() {
+        Some(key) => format!(
+            "error: key={key} args={:?}",
+            e.message_args().iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>()
+        ),
+        None => format!("error: KEYLESS: {e}"),
+    })));
+    for src in scripts {
+        let out = session.submit(src);
+        assert!(
+            out.starts_with("error: key=err-type-"),
+            "{src} rendered without a message key: {out}"
+        );
+    }
+}
+
+/// The graph pipeline raises its Type errors outside the session; the
+/// same key rule holds there.
+#[test]
+fn every_type_error_the_graph_pipeline_raises_carries_a_key() {
+    let env = Env::default();
+    let sources = [
+        "scatter({1}, {1, 2})", "scatter({1}, {1}, quadreg)", "scatter({}, {})",
+        "histogram({})", "histogram(3)", "histogram({\"a\"})", "histogram({1}, \"a\")",
+        "boxplot({})", "plot x from 1 to \"a\"",
+    ];
+    for src in sources {
+        let e = epher_core::graph::sample_data_plot(src, &env)
+            .expect_err("{src} should raise");
+        assert_eq!(
+            e.message_key().map(|k| k.starts_with("err-type-")),
+            Some(true),
+            "{src} rendered without a type key: {e}"
+        );
+    }
+}

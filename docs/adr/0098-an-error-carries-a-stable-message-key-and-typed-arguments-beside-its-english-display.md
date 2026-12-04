@@ -176,3 +176,20 @@ all eight catalogues (seven marked as drafts) with
 in `submit`, `submit_quiet`, `submit_all`, and `submit_entry`; the TUI
 installs the renderer at its five Localizer sites and renders the
 direct graph, solar, and surface error paths through `error_line`.
+
+## Amendment: the Type carrier is fully keyed (2026-12-04, ticket #332)
+
+The first amendment's interim is over for the Type variant: every Type
+raise site now constructs `KeyedMessage::new` with a stable
+`err-type-<slug>` key and typed arguments, so the variant's payloads
+carry only data. The 194 remaining prose sites outside #331's numeric
+cluster converted in one sweep (arithmetic and combine, matrix, string,
+graph, astronomy, finance, calculus, control flow, and the long tail);
+identical English templates share one key, which lands the Type family
+at 161 catalogue entries per locale on top of #331's 11. Display stays
+byte-identical: the 240 eval pins pass unmodified, and the few messages
+containing literal braces (the npv/irr examples, the destructuring
+hint) render them through the same one-pass substitution that leaves
+non-slot brace runs alone. The catalogue test sweep holds all 161 keys
+in the seven draft locales; the native pass remains owed. Parse,
+Domain, and Dimension keep the keyless interim until #333 and #334.
