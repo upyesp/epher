@@ -471,6 +471,69 @@ err-function-name-taken = { $kind ->
     [constant] لا يمكن تعريف الدالة { $name }: الاسم هو بالفعل ثابت (هذه الجلسة ربطته بالفعل؛ `reset` يبدأ جلسة جديدة، أو غيّر اسم التعريف)
    *[other] لا يمكن تعريف الدالة { $name }: الاسم هو بالفعل { $kind } (هذه الجلسة ربطته بالفعل؛ `reset` يبدأ جلسة جديدة، أو غيّر اسم التعريف)
 }
+# Parse errors (ticket #333): the tokenizer, the expression parser,
+# and the graph/table/data-plot command parsers.
+
+err-parse-unexpected-trailing-input = مدخلات غير متوقعة في النهاية
+err-parse-unsupported-latex-command = أمر LaTeX غير مدعوم: \{ $cmd }
+err-parse-expected-brace-found = كان متوقعًا '{ "{" }'، وُجد: { $other }
+err-parse-expected-brace = كان متوقعًا '{ "{" }'
+err-parse-unbalanced-braces-latex = أقواس معقوفة غير متوازنة في LaTeX
+err-parse-expected-statement-separator = كان متوقعًا ';' أو سطر جديد بين العبارات
+err-parse-unterminated-block-comment = تعليق كتلي غير مكتمل: كان متوقعًا */
+err-parse-unknown-string-escape = تسلسل هروب \{ $other } غير معروف في سلسلة نصية: تسلسلات الهروب هي \n و \t و \r و \\
+err-parse-string-lone-backslash = سلسلة نصية تنتهي بشرطة مائلة معزولة
+err-parse-unterminated-string = سلسلة نصية غير مكتملة: النص الحرفي يحتاج علامة اقتباس الإغلاق
+err-parse-invalid-digit-after-prefix = الرقم { $ch } غير صالح بعد 0{ $marker }
+err-parse-expected-digits-after-prefix = كانت متوقعة أرقام بعد 0{ $marker }
+err-parse-invalid-number-prefix = رقم غير صالح: 0{ $marker }{ $digits }
+err-parse-invalid-number = رقم غير صالح: { $num }
+err-parse-unexpected-character = محرف غير متوقع: { $other }
+err-parse-expected-comma-or-paren = كان متوقعًا ',' أو ')'، وُجد: { $other }
+err-parse-unexpected-end-of-input = نهاية المدخلات غير متوقعة
+err-parse-unterminated-do-block = كتلة غير مكتملة: جسم `do` يحتاج `end` الخاص به
+err-parse-expected-separator-or-end = كان متوقعًا ';' أو 'end' في جسم do، وُجد: { $other }
+err-parse-destructuring-holds-names = نمط التفكيك يحتوي أسماء، وُجد: { $other }
+err-parse-unexpected-end-destructuring = نهاية المدخلات غير متوقعة في نمط التفكيك
+err-parse-expected-comma-or-brace-destructuring = كان متوقعًا ',' أو '{ "}" }' في نمط التفكيك، وُجد: { $other }
+err-parse-expected-token-found = كان متوقعًا { $what }، وُجد: { $other }
+err-parse-expected-keyword-found = كان متوقعًا '{ $kw }'، وُجد: { $other }
+err-parse-expected-unit-power = كانت متوقعة قوة صحيحة بعد الوحدة، وُجد: { $other }
+err-parse-expected-unit = كانت متوقعة وحدة بعد التحويل، وُجد: { $other }
+err-parse-unknown-unit = وحدة غير معروفة '{ $name }'
+err-parse-expected-unit-power-inner = كانت متوقعة قوة صحيحة داخل الوحدة، وُجد: { $other }
+err-parse-expected-paren-found = كان متوقعًا ')'، وُجد: { $other }
+err-parse-matrix-needs-rows = المصفوفة تحتاج صفوفًا: [[1, 2], [3, 4]]
+err-parse-matrix-row-empty = صف المصفوفة يحتاج عنصرًا واحدًا على الأقل
+err-parse-expected-comma-or-bracket-row = كان متوقعًا ',' أو ']' في الصف، وُجد: { $other }
+err-parse-expected-comma-or-bracket-rows = كان متوقعًا ',' أو ']' بين الصفوف، وُجد: { $other }
+err-parse-unexpected-end-list = نهاية المدخلات غير متوقعة في القائمة
+err-parse-expected-comma-or-brace-list = كان متوقعًا ',' أو '{ "}" }' في القائمة، وُجد: { $other }
+err-parse-expected-number-found = كان متوقعًا رقمًا، وُجد: { $other }
+err-parse-empty-graph-command = أمر graph فارغ
+err-parse-parametric-needs-two = الرسوم البارامترية تحتاج تعبيرين: `param <x(t)>, <y(t)>`
+err-parse-implicit-not-fillable = العلاقات الضمنية لا يمكن تعبئتها؛ احذف البادئة y < أو y >
+err-parse-graph-domain-order = يجب أن يمتد نطاق الرسم من الأدنى إلى الأعلى، ما وُجد: { $low } .. { $high }
+err-parse-expected-from-to = كان متوقعًا `from a to b` بعد التعبير
+err-parse-empty-table-command = أمر table فارغ
+err-parse-derivative-needs-expression = `derivative` يحتاج تعبيرًا بعده
+err-parse-points-whole-number = `points { $n }` يحتاج رقمًا صحيحًا
+err-parse-points-out-of-range = يجب أن يكون `points` بين 1 و { $max }
+err-parse-values-needs-list = `values` تحتاج قائمة بعدها: `table x^2 values d`
+err-parse-x-source-from-vs-values = اختر مصدرًا واحدًا لـ x: `from a to b` أو `values <list>`، وليس كليهما
+err-parse-x-source-points-vs-values = اختر مصدرًا واحدًا لـ x: `points n` أو `values <list>`، وليس كليهما
+err-parse-table-domain-order = يجب أن يمتد نطاق الجدول من الأدنى إلى الأعلى، ما وُجد: { $low } .. { $high }
+err-parse-data-plot-no-domain = مخططات البيانات تكيّف نافذتها على البيانات: `from a to b` لا ينطبق
+err-parse-unknown-scatter-model = نموذج scatter هو أحد linreg، quadreg، expreg، powreg، logreg
+err-parse-scatter-needs-two-lists = scatter يحتاج قائمتين: `scatter <xs>, <ys>`
+err-parse-histogram-usage = يأخذ histogram البيانات وعدد فئات اختياري: `histogram <data>[, <bins>]`
+err-parse-boxplot-usage = يأخذ boxplot قائمة واحدة: `boxplot <data>`
+err-parse-data-plots-usage = مخططات البيانات: `scatter <xs>, <ys>`، `histogram <data>[, <bins>]`، `boxplot <data>`
+err-parse-empty-graph3d-command = أمر graph3d فارغ
+err-parse-surface-domain-order = نطاق السطح يحتاج حدين مع الأصغر أولًا: `from a to b`
+err-parse-graph3d-param-spelling = المنحنيات البارامترية ثلاثية الأبعاد تكتب `graph3d param <x(t)>, <y(t)>, <z(t)>`
+err-parse-space-curve-needs-three = منحنيات الفضاء تحتاج ثلاثة تعبيرات: `param <x(t)>, <y(t)>, <z(t)>'
+
 err-type-cannot-negate = لا يمكن جعل { $value } سالبًا
 err-type-cannot-promote-rational = لا يمكن ترقية { $value } إلى عدد نسبي
 err-type-cannot-promote-decimal = لا يمكن ترقية { $value } إلى عدد عشري

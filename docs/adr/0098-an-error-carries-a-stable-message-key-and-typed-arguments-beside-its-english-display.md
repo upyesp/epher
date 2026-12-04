@@ -140,6 +140,39 @@ The rejected alternative stands corrected, not reversed: Display stays
 derivable and byte-identical, and only the four prose carriers move at
 all, each ticket by ticket, with #334 retiring the interim contract.
 
+## Amendment: Parse carries keyed messages (2026-12-04, ticket #333)
+
+The second prose carrier moves to the same form #331 chose for `Type`:
+`Parse(KeyedMessage)`. The tokenizer and expression parser (49 raise
+sites) and the graph, table, and data-plot command parsers (24 raise
+sites) now hold keys and typed arguments; the ticket's estimate of "49
+sites, about a dozen messages" covered only lib.rs and undercounted the
+distinct messages: the real set is 73 sites and 59 distinct messages,
+and the acceptance criterion is every distinct parse message, so both
+files converted.
+
+- **Keys.** `err-parse-<message-slug>`, mirroring the English Display
+  template byte for byte (the placeholder arguments carry the Debug
+  reprs the prose used to bake, such as `Some(Number(2.5))`, so the
+  240 eval pins and the prefix tests stay green unmodified).
+- **Literal braces in the catalogue.** FTL text has no brace escapes,
+  so rows like `expected '{'` spell the brace as the string-literal
+  placeable `{ "{" }` (and `{ "}" }`); core's own templates stay
+  plain `{`/`}` because `KeyedMessage`'s Display only substitutes
+  known argument names.
+- **Defensive sites stay keyed with no trigger.** The destructuring
+  pattern errors never surface through `parse_script` (the pattern
+  grammar is tried first and rewound on any deviation), and the
+  huge-number `invalid number` sites have no short trigger; they are
+  converted and covered by the locale sweep, not by a raise-site test.
+- **Catalogue.** The 59 keys land in all eight catalogues under the
+  shared "Evaluation errors" section, inserted before the `err-type`
+  rows so parallel tickets (#332) appending Type keys do not collide;
+  the seven non-English blocks are machine drafts covered by the
+  section's existing marker.
+
+Remaining prose carriers: `Domain` and `Dimension` (5 sites).
+
 ## Alternatives considered
 
 - **Translate the Display string at render.** Look up the English

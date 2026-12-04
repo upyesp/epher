@@ -471,6 +471,69 @@ err-function-name-taken = { $kind ->
     [constant] फ़ंक्शन { $name } परिभाषित नहीं किया जा सकता: यह नाम पहले से एक स्थिरांक है (इस सत्र ने इसे पहले से बांधा है; `reset` एक नया सत्र शुरू करता है, या परिभाषा का नाम बदलें)
    *[other] फ़ंक्शन { $name } परिभाषित नहीं किया जा सकता: यह नाम पहले से { $kind } (इस सत्र ने इसे पहले से बांधा है; `reset` एक नया सत्र शुरू करता है, या परिभाषा का नाम बदलें)
 }
+# Parse errors (ticket #333): the tokenizer, the expression parser,
+# and the graph/table/data-plot command parsers.
+
+err-parse-unexpected-trailing-input = अंत में अप्रत्याशित इनपुट
+err-parse-unsupported-latex-command = असमर्थित LaTeX कमांड: \{ $cmd }
+err-parse-expected-brace-found = '{ "{" }' अपेक्षित था, मिला: { $other }
+err-parse-expected-brace = '{ "{" }' अपेक्षित था
+err-parse-unbalanced-braces-latex = LaTeX में असंतुलित ब्रेस
+err-parse-expected-statement-separator = कथनों के बीच ';' या एक नई पंक्ति अपेक्षित थी
+err-parse-unterminated-block-comment = अपूर्ण ब्लॉक टिप्पणी: */ अपेक्षित था
+err-parse-unknown-string-escape = स्ट्रिंग में अज्ञात एस्केप \{ $other }: एस्केप हैं \n, \t, \r और \\
+err-parse-string-lone-backslash = एक स्ट्रिंग अकेले बैकस्लैश पर समाप्त होती है
+err-parse-unterminated-string = अपूर्ण स्ट्रिंग: एक लिटरल को अपना समापन उद्धरण चाहिए
+err-parse-invalid-digit-after-prefix = 0{ $marker } के बाद अमान्य अंक { $ch }
+err-parse-expected-digits-after-prefix = 0{ $marker } के बाद अंक अपेक्षित थे
+err-parse-invalid-number-prefix = अमान्य संख्या: 0{ $marker }{ $digits }
+err-parse-invalid-number = अमान्य संख्या: { $num }
+err-parse-unexpected-character = अप्रत्याशित वर्ण: { $other }
+err-parse-expected-comma-or-paren = ',' या ')' अपेक्षित था, मिला: { $other }
+err-parse-unexpected-end-of-input = इनपुट का अप्रत्याशित अंत
+err-parse-unterminated-do-block = अपूर्ण ब्लॉक: एक `do` बॉडी को अपना `end` चाहिए
+err-parse-expected-separator-or-end = do बॉडी में ';' या 'end' अपेक्षित था, मिला: { $other }
+err-parse-destructuring-holds-names = एक डिस्ट्रक्चरिंग पैटर्न नाम रखता है, मिला: { $other }
+err-parse-unexpected-end-destructuring = डिस्ट्रक्चरिंग पैटर्न में इनपुट का अप्रत्याशित अंत
+err-parse-expected-comma-or-brace-destructuring = डिस्ट्रक्चरिंग पैटर्न में ',' या '{ "}" }' अपेक्षित था, मिला: { $other }
+err-parse-expected-token-found = { $what } अपेक्षित था, मिला: { $other }
+err-parse-expected-keyword-found = '{ $kw }' अपेक्षित था, मिला: { $other }
+err-parse-expected-unit-power = इकाई के बाद पूर्णांक घात अपेक्षित थी, मिली: { $other }
+err-parse-expected-unit = रूपांतरण के बाद इकाई अपेक्षित थी, मिली: { $other }
+err-parse-unknown-unit = अज्ञात इकाई '{ $name }'
+err-parse-expected-unit-power-inner = इकाई में पूर्णांक घात अपेक्षित थी, मिली: { $other }
+err-parse-expected-paren-found = ')' अपेक्षित था, मिला: { $other }
+err-parse-matrix-needs-rows = एक मैट्रिक्स को पंक्तियाँ चाहिए: [[1, 2], [3, 4]]
+err-parse-matrix-row-empty = एक मैट्रिक्स पंक्ति को कम से कम एक तत्व चाहिए
+err-parse-expected-comma-or-bracket-row = पंक्ति में ',' या ']' अपेक्षित था, मिला: { $other }
+err-parse-expected-comma-or-bracket-rows = पंक्तियों के बीच ',' या ']' अपेक्षित था, मिला: { $other }
+err-parse-unexpected-end-list = सूची में इनपुट का अप्रत्याशित अंत
+err-parse-expected-comma-or-brace-list = सूची में ',' या '{ "}" }' अपेक्षित था, मिला: { $other }
+err-parse-expected-number-found = एक संख्या अपेक्षित थी, मिली: { $other }
+err-parse-empty-graph-command = खाली graph कमांड
+err-parse-parametric-needs-two = पैरामीट्रिक ग्राफ़ को दो व्यंजक चाहिए: `param <x(t)>, <y(t)>`
+err-parse-implicit-not-fillable = अंतर्निहित संबंध भरे नहीं जा सकते; y < या y > उपसर्ग हटाओ
+err-parse-graph-domain-order = ग्राफ़ डोमेन निचले से ऊँचे तक चलना चाहिए, मिला: { $low } .. { $high }
+err-parse-expected-from-to = व्यंजक के बाद `from a to b` अपेक्षित था
+err-parse-empty-table-command = खाली table कमांड
+err-parse-derivative-needs-expression = `derivative` को बाद में एक व्यंजक चाहिए
+err-parse-points-whole-number = `points { $n }` को एक पूर्णांक चाहिए
+err-parse-points-out-of-range = `points` 1 और { $max } के बीच होना चाहिए
+err-parse-values-needs-list = `values` को बाद में एक सूची चाहिए: `table x^2 values d`
+err-parse-x-source-from-vs-values = एक x स्रोत चुनो: `from a to b` या `values <list>`, दोनों नहीं
+err-parse-x-source-points-vs-values = एक x स्रोत चुनो: `points n` या `values <list>`, दोनों नहीं
+err-parse-table-domain-order = तालिका डोमेन निचले से ऊँचे तक चलना चाहिए, मिला: { $low } .. { $high }
+err-parse-data-plot-no-domain = डेटा प्लॉट अपनी विंडो को डेटा पर फिट करते हैं: `from a to b` लागू नहीं होता
+err-parse-unknown-scatter-model = scatter मॉडल linreg, quadreg, expreg, powreg, logreg में से एक है
+err-parse-scatter-needs-two-lists = scatter को दो सूचियाँ चाहिए: `scatter <xs>, <ys>`
+err-parse-histogram-usage = histogram डेटा और वैकल्पिक बिन संख्या लेता है: `histogram <data>[, <bins>]`
+err-parse-boxplot-usage = boxplot एक सूची लेता है: `boxplot <data>`
+err-parse-data-plots-usage = डेटा प्लॉट: `scatter <xs>, <ys>`, `histogram <data>[, <bins>]`, `boxplot <data>`
+err-parse-empty-graph3d-command = खाली graph3d कमांड
+err-parse-surface-domain-order = सतह डोमेन को दो सीमाओं की आवश्यकता है, पहली छोटी: `from a to b`
+err-parse-graph3d-param-spelling = 3D पैरामीट्रिक वक्र `graph3d param <x(t)>, <y(t)>, <z(t)>` लिखे जाते हैं
+err-parse-space-curve-needs-three = स्पेस वक्रों को तीन व्यंजक चाहिए: `param <x(t)>, <y(t)>, <z(t)>'
+
 err-type-cannot-negate = { $value } को ऋणात्मक नहीं किया जा सकता
 err-type-cannot-promote-rational = { $value } को परिमेय संख्या में नहीं बदला जा सकता
 err-type-cannot-promote-decimal = { $value } को दशमलव संख्या में नहीं बदला जा सकता

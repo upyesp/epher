@@ -7388,15 +7388,17 @@ mod draw_tests {
     }
 
     /// The English-fallback rule (ADR-0098): a variant without a key
-    /// yet keeps the English Display line, renderer or not.
+    /// yet keeps the English Display line, renderer or not. Dimension
+    /// is still a prose carrier (ticket #333 keyed Parse, so the old
+    /// `1 +` fixture now localises and no longer serves here).
     #[test]
     fn a_keyless_error_keeps_the_english_display_line() {
         let mut app = App::default();
         let localizer = Localizer::resolve(Some("de"), &[]);
         install_error_renderer(&mut app, &localizer);
-        app.set_input("1 +");
+        app.set_input("5 m + 3 s");
         app.submit();
-        assert!(app.result().starts_with("error: parse error: "));
+        assert!(app.result().starts_with("error: dimension error: "));
     }
 
     /// The renderer is reinstalled with the Localizer, so a language
