@@ -147,3 +147,19 @@ followed, but the footer hint strip's `tui-hint-base-a` string kept
 saying "F10 menu" in all eight locales; the one place a user reads
 the chord still advertised the dead key. The strings now say F9.
 (Reported from use on Windows, macOS, and Linux.)
+
+## Amendment (2026-12-04): the web app gains a System theme (issue #317)
+
+The web app's theme menu offered only the three explicit token sets.
+It now offers System first (`theme-system`), which follows
+`prefers-color-scheme` instead of asking the user to pick a side: the
+choice persists as `epher-theme: system`, the document wears the light
+tokens when the OS reports a light appearance and the dark tokens
+otherwise, and a live media-query listener re-resolves when the OS
+switches mid-session. System is a choice, not a fourth token set, so
+`index.html` gains no colours; a System choice exports the palette it
+displays (the export resolves through the same rule, ADR-0099's
+checked palette). The shell's catalogue still names only light, dark
+and night, so System is the web layer's own word: typed `theme system`
+works in the web app and stays `unsupported-theme` in the TUI and the
+REPL, where no System rendering exists.

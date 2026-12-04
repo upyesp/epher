@@ -81,6 +81,8 @@ menu-theme = Tema
 theme-light = Claro
 theme-dark = Escuro
 theme-night = Noturno
+# Machine-translated drafts; a native pass is owed.
+theme-system = Sistema
 menu-language = Idioma
 theme-set = Tema: { $name }
 menu-loaded = Ficheiro carregado no campo de entrada

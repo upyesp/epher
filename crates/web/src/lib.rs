@@ -2039,6 +2039,51 @@ fn export_palette(theme: &str) -> graph::SvgPalette {
     }
 }
 
+/// The theme choices the web app offers (ADR-0017 amendment, issue
+/// #317): three token sets plus System, which follows
+/// prefers-color-scheme. The shell's catalogue names only the three
+/// explicit sets, so System is the web layer's own word.
+pub const THEME_CHOICES: [&str; 4] = ["system", "light", "dark", "night"];
+
+/// Whether `name` is one of the choices the theme menu offers.
+pub fn is_theme_choice(name: &str) -> bool {
+    THEME_CHOICES.contains(&name)
+}
+
+/// The stylesheet token set that renders for a menu choice: System
+/// resolves to light or dark by the media query answer, and anything
+/// unknown falls to dark, the app default (ADR-0017). The export takes
+/// this too, so a System choice exports the palette it displays.
+pub fn effective_theme(choice: &str, prefers_light: bool) -> &'static str {
+    match choice {
+        "light" => "light",
+        "night" => "night",
+        "system" if prefers_light => "light",
+        _ => "dark",
+    }
+}
+
+/// Whether the OS reports a light appearance (`prefers-color-scheme`);
+/// false without a media-query answer, which keeps dark, the app
+/// default.
+fn system_prefers_light() -> bool {
+    web_sys::window()
+        .and_then(|w| w.match_media("(prefers-color-scheme: light)").ok())
+        .flatten()
+        .map(|m| m.matches())
+        .unwrap_or(false)
+}
+
+/// Write the token set the document renders with (ADR-0017): one
+/// attribute swap, every custom property follows.
+fn set_document_theme(resolved: &str) {
+    if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
+        if let Some(el) = doc.document_element() {
+            let _ = el.set_attribute("data-theme", resolved);
+        }
+    }
+}
+
 /// The solar scene with the legend's unchecked bodies removed, the
 /// exact filter the live pane renders through (ADR-0038 amendment);
 /// exports go through it too so a hidden body stays hidden.
@@ -3521,7 +3566,16 @@ fn epher_app() -> Html {
     // The UI theme (ADR-0017): dark is the default; light and night are
     // set from the Settings menu or the `theme` command. The open menu
     // bar item (File/Edit/Settings) drives the dropdown (ADR-0017).
-    let theme = use_state(|| "dark".to_string());
+    let theme = use_state(|| {
+        // The stored choice applies at mount, the way the boot language
+        // does (issue #322): the startup effect no longer re-reads it.
+        // Unknown values fall to dark, the app default (ADR-0017).
+        web_sys::window()
+            .and_then(|w| w.local_storage().ok().flatten())
+            .and_then(|s| s.get_item("epher-theme").ok().flatten())
+            .filter(|t| is_theme_choice(t))
+            .unwrap_or_else(|| "dark".to_string())
+    });
     // Result rendering (ADR-0043): exact fractions (default on), the
     // notation, and thousands separators, from the Settings menu.
     let display_prefs = use_state(DisplayPrefs::default);
@@ -3923,7 +3977,7 @@ fn epher_app() -> Html {
                 let win = web_sys::window();
                 if let Some(store) = win.as_ref().and_then(|w| w.local_storage().ok().flatten()) {
                     if let Ok(Some(t)) = store.get_item("epher-theme") {
-                        if matches!(t.as_str(), "light" | "dark" | "night") {
+                        if is_theme_choice(&t) {
                             theme.set(t);
                         }
                     }
@@ -4063,15 +4117,35 @@ fn epher_app() -> Html {
     }
 
     // Apply the theme token set (ADR-0017): the attribute swaps every
-    // CSS custom property in one move, curves included.
+    // CSS custom property in one move, curves included. System is a
+    // choice, not a token set: it resolves to light or dark by the
+    // media query and re-resolves live when the OS switches sides
+    // (issue #317).
     {
         let theme = theme.clone();
-        use_effect_with((*theme).clone(), move |t| {
-            let doc = web_sys::window().and_then(|w| w.document());
-            if let Some(el) = doc.as_ref().and_then(|d| d.document_element()) {
-                let _ = el.set_attribute("data-theme", t.as_str());
-            }
-            || {}
+        use_effect_with((*theme).clone(), move |choice| {
+            let cleanup: Box<dyn FnOnce()> = if *choice != "system" {
+                set_document_theme(choice);
+                Box::new(|| {})
+            } else {
+                set_document_theme(effective_theme(choice, system_prefers_light()));
+                let listener = Closure::wrap(Box::new(move || {
+                    set_document_theme(effective_theme("system", system_prefers_light()));
+                }) as Box<dyn Fn()>);
+                let mq = web_sys::window()
+                    .and_then(|w| w.match_media("(prefers-color-scheme: light)").ok())
+                    .flatten();
+                if let Some(mq) = &mq {
+                    mq.set_onchange(Some(listener.as_ref().unchecked_ref()));
+                }
+                Box::new(move || {
+                    if let Some(mq) = &mq {
+                        mq.set_onchange(None);
+                    }
+                    drop(listener);
+                })
+            };
+            cleanup
         });
     }
 
@@ -4149,7 +4223,7 @@ fn epher_app() -> Html {
     let on_set_theme = {
         let theme = theme.clone();
         Callback::from(move |name: String| {
-            if matches!(name.as_str(), "light" | "dark" | "night") {
+            if is_theme_choice(&name) {
                 if let Some(store) =
                     web_sys::window().and_then(|w| w.local_storage().ok().flatten())
                 {
@@ -5222,6 +5296,25 @@ fn epher_app() -> Html {
                         recall.set(None);
                         continue;
                     }
+                    // `theme system` (issue #317): the shell's catalogue
+                    // speaks light, dark and night only, so System never
+                    // reaches prepare; the web layer owns it with the
+                    // same apply-and-persist split the other themes use.
+                    if matches!(&cmd, epher_shell::Command::Theme { name } if name == "system") {
+                        bridge.save_theme("system");
+                        theme.set("system".to_string());
+                        if matches!(bridge, Bridge::Tauri) {
+                            if let Some(store) = web_sys::window()
+                                .and_then(|w| w.local_storage().ok().flatten())
+                            {
+                                let _ = store.set_item("epher-theme", "system");
+                            }
+                        }
+                        result.set(localizer.lookup_args("theme-set", &[("name", "system")]));
+                        input.set(String::new());
+                        recall.set(None);
+                        continue;
+                    }
                     match bridge {
                         Bridge::Tauri => match prepare(&cmd, &s, &localizer) {
                             Ok(prepared) => {
@@ -5957,7 +6050,7 @@ fn epher_app() -> Html {
             // The export wears the app theme's palette and carries the
             // pane's legend entries (ADR-0057): the picture answers to the
             // same colors, widths, zoom, and captions the pane shows.
-            let palette = export_palette(&theme);
+            let palette = export_palette(effective_theme(&theme, system_prefers_light()));
             let view3d = effective_view(&view, *view_h, *view_v, *view_z, *spin_phase);
             let svg = if let Some(data) = (*data).as_ref() {
                 // The data plot's zoom window clips the export, exactly
@@ -6106,7 +6199,7 @@ fn epher_app() -> Html {
             // The export wears the app theme's palette and carries the
             // pane's legend entries (ADR-0057): the picture answers to the
             // same colors, widths, zoom, and captions the pane shows.
-            let palette = export_palette(&theme);
+            let palette = export_palette(effective_theme(&theme, system_prefers_light()));
             let view3d = effective_view(&view, *view_h, *view_v, *view_z, *spin_phase);
             let svg = if let Some(data) = (*data).as_ref() {
                 // The data plot's zoom window clips the export, exactly
@@ -7577,8 +7670,9 @@ fn epher_app() -> Html {
                                 html! {
                                     <div class="menu-drop wide" role="menu" aria-label={localizer.lookup("menu-settings")}>
                                         <p class="menu-group" aria-hidden="true">{ localizer.lookup("menu-theme") }</p>
-                                        { for ["light", "dark", "night"].map(|name| {
+                                        { for crate::THEME_CHOICES.map(|name| {
                                             let label = match name {
+                                                "system" => localizer.lookup("theme-system"),
                                                 "light" => localizer.lookup("theme-light"),
                                                 "night" => localizer.lookup("theme-night"),
                                                 _ => localizer.lookup("theme-dark"),
@@ -7799,8 +7893,9 @@ fn epher_app() -> Html {
                                 </button>
                                 <div class="menu-sep" role="separator"></div>
                                 <p class="menu-group" aria-hidden="true">{ localizer.lookup("menu-theme") }</p>
-                                { for ["light", "dark", "night"].map(|name| {
+                                { for crate::THEME_CHOICES.map(|name| {
                                     let label = match name {
+                                        "system" => localizer.lookup("theme-system"),
                                         "light" => localizer.lookup("theme-light"),
                                         "night" => localizer.lookup("theme-night"),
                                         _ => localizer.lookup("theme-dark"),

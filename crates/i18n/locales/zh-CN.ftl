@@ -80,6 +80,8 @@ menu-theme = 主题
 theme-light = 浅色
 theme-dark = 深色
 theme-night = 夜间
+# Machine-translated drafts; a native pass is owed.
+theme-system = 跟随系统
 menu-language = 语言
 theme-set = 主题：{ $name }
 menu-loaded = 文件已加载到输入框

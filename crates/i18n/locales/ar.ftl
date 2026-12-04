@@ -80,6 +80,8 @@ menu-theme = السمة
 theme-light = فاتح
 theme-dark = داكن
 theme-night = ليلي
+# Machine-translated drafts; a native pass is owed.
+theme-system = النظام
 menu-language = اللغة
 theme-set = السمة: { $name }
 menu-loaded = تم تحميل الملف إلى الإدخال

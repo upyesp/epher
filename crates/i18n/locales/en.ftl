@@ -80,6 +80,7 @@ menu-theme = Theme
 theme-light = Light
 theme-dark = Dark
 theme-night = Night
+theme-system = System
 menu-language = Language
 theme-set = Theme: { $name }
 menu-loaded = File loaded into the input
