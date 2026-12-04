@@ -596,6 +596,16 @@ impl EpherError {
     pub fn message_key(&self) -> Option<&'static str> {
         match self {
             EpherError::UnknownName(_) => Some("err-unknown-name"),
+            EpherError::AssignToConstant(_) => Some("err-assign-to-constant"),
+            EpherError::AssignToFunction(_) => Some("err-assign-to-function"),
+            EpherError::ImaginaryReserved => Some("err-imaginary-reserved"),
+            EpherError::QuaternionUnitReserved(_) => Some("err-quaternion-unit-reserved"),
+            EpherError::ConstantAlreadyDefined(_) => Some("err-constant-already-defined"),
+            EpherError::ConstantNameTaken(_, _) => Some("err-constant-name-taken"),
+            EpherError::FunctionAlreadyDefined(_) => Some("err-function-already-defined"),
+            EpherError::FunctionNameTaken(_, _) => Some("err-function-name-taken"),
+            EpherError::ZeroDivision => Some("err-zero-division"),
+            EpherError::StepLimit => Some("err-step-limit"),
             _ => None,
         }
     }
@@ -606,6 +616,18 @@ impl EpherError {
     pub fn message_args(&self) -> Vec<(&'static str, String)> {
         match self {
             EpherError::UnknownName(name) => vec![("name", name.clone())],
+            EpherError::AssignToConstant(name)
+            | EpherError::AssignToFunction(name)
+            | EpherError::QuaternionUnitReserved(name)
+            | EpherError::ConstantAlreadyDefined(name)
+            | EpherError::FunctionAlreadyDefined(name) => vec![("name", name.clone())],
+            // The kind travels as the raw English kind word: locales
+            // localise it in the catalogue with a select expression
+            // over `$kind`, keeping core free of locale knowledge.
+            EpherError::ConstantNameTaken(name, kind)
+            | EpherError::FunctionNameTaken(name, kind) => {
+                vec![("name", name.clone()), ("kind", kind.to_string())]
+            }
             _ => Vec::new(),
         }
     }

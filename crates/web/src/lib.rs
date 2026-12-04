@@ -9617,6 +9617,34 @@ mod tests {
         );
     }
 
+    /// Ticket #330: the structured errors render localised through the
+    /// session renderer; the web adds no per-variant code.
+    #[test]
+    fn the_structured_errors_render_localised_in_the_session() {
+        let mut s = Session::new();
+        let localizer = epher_i18n::Localizer::resolve(Some("de"), &[]);
+        install_error_renderer(&mut s, &localizer);
+        s.submit("const tax = 0.2");
+        assert_eq!(
+            strip_isolates(&s.submit("tax = 0.25")),
+            "error: Zuweisung an die Konstante tax ist nicht möglich"
+        );
+        assert_eq!(
+            strip_isolates(&s.submit("1/0")),
+            "error: Division durch null"
+        );
+        s.submit("const x = 1");
+        assert_eq!(
+            strip_isolates(&s.submit("const x = 2")),
+            "error: Konstante bereits definiert: x"
+        );
+        s.submit("n = 1");
+        assert_eq!(
+            strip_isolates(&s.submit("const n = 2")),
+            "error: Konstante n kann nicht definiert werden: der Name ist bereits eine Variable (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder wähle einen anderen Namen)"
+        );
+    }
+
     /// The graph pane's direct sampling paths call the core samplers
     /// with the session env, not through submit, so their errors go
     /// through the same [`error_line`] helper the submit path gets
