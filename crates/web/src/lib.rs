@@ -403,21 +403,19 @@ fn poi_labels(points: &[InterestPoint], localizer: &Localizer) -> Vec<graph::Poi
 }
 
 /// The user-facing line for a core error (ADR-0098): an error with a
-/// message key goes through the Localizer with its typed arguments;
-/// anything without a key yet keeps the English Display line. The
-/// graph pane's direct sampling paths need this helper because they
-/// call the core samplers with the session env instead of through
-/// submit, whose errors the session renderer already localises.
+/// message key goes through the shared catalogue helper with its typed
+/// arguments; anything without a key yet keeps the English Display
+/// line. The graph pane's direct sampling paths need this wrapper
+/// because they call the core samplers with the session env instead of
+/// through submit, whose errors the session renderer already
+/// localises.
 fn error_line(e: &epher_core::EpherError, localizer: &Localizer) -> String {
-    match e.message_key() {
-        Some(key) => {
-            let args = e.message_args();
-            let pairs: Vec<(&str, &str)> =
-                args.iter().map(|(k, v)| (*k, v.as_str())).collect();
-            format!("error: {}", localizer.lookup_args(key, &pairs))
-        }
-        None => format!("error: {e}"),
-    }
+    epher_i18n::error_line(
+        localizer,
+        e.message_key(),
+        &e.message_args(),
+        &e.to_string(),
+    )
 }
 
 /// Point the session's error rendering at this Localizer (ADR-0098).
@@ -9588,7 +9586,7 @@ mod tests {
     }
 
     /// Ticket #331: a numeric Type message localises with zero web-side
-    /// work — the raise site carries the key and the typed argument,
+    /// work: the raise site carries the key and the typed argument,
     /// and the same session renderer fills the catalogue message.
     #[test]
     fn a_promotion_error_renders_localised_in_the_web_session() {

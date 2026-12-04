@@ -27,30 +27,80 @@ fn strip_isolates(s: &str) -> String {
 
 /// Every `err-*` message the English catalog defines must exist in every
 /// locale (ADR-0098): a localised error is the point of the mechanism, so
-/// a missing translation must fail a test, not fall back silently.
+/// a missing translation must fail a test, not fall back silently. Each
+/// locale's `err-*` key set must EQUAL en's: a missing key and a stray
+/// extra key both fail the comparison, with no total count to bump.
 #[test]
 fn error_keys_exist_in_every_locale() {
-    let en = include_str!("../locales/en.ftl");
-    let keys: Vec<&str> = en
-        .lines()
-        .filter_map(|l| l.split(' ').next())
-        .filter(|k| k.starts_with("err-"))
-        .collect();
+    let en_keys = err_keys(include_str!("../locales/en.ftl"));
     assert!(
-        keys.contains(&"err-unknown-name"),
+        en_keys.contains(&"err-unknown-name"),
         "the error catalog went missing"
     );
-    // The complete key set, asserted explicitly (ticket #334): 242 keys
-    // through #333/#332 plus the 109 Domain/Dimension/Io rows from
-    // #334. Bump this number when a key is added, so the catalogue
-    // tests keep holding every error key across the eight locales.
-    assert_eq!(keys.len(), 351, "the error key set changed");
     for locale in epher_i18n::SUPPORTED_LOCALES {
+        let source = match *locale {
+            "en" => include_str!("../locales/en.ftl"),
+            "zh-CN" => include_str!("../locales/zh-CN.ftl"),
+            "hi" => include_str!("../locales/hi.ftl"),
+            "es" => include_str!("../locales/es.ftl"),
+            "fr" => include_str!("../locales/fr.ftl"),
+            "ar" => include_str!("../locales/ar.ftl"),
+            "de" => include_str!("../locales/de.ftl"),
+            "pt" => include_str!("../locales/pt.ftl"),
+            other => unreachable!("unsupported locale {other}"),
+        };
+        let keys = err_keys(source);
+        let missing: Vec<&str> = en_keys.difference(&keys).copied().collect();
+        let extra: Vec<&str> = keys.difference(&en_keys).copied().collect();
+        assert!(
+            missing.is_empty() && extra.is_empty(),
+            "{locale}'s err-* key set diverges from en: missing {missing:?}, extra {extra:?}"
+        );
         let l = Localizer::resolve(Some(locale), &[]);
-        for key in &keys {
+        for key in &en_keys {
             assert_ne!(l.lookup(key), *key, "{locale} is missing the error {key}");
         }
     }
+}
+
+/// The `err-*` keys one catalog file defines: the first token of every
+/// top-level line, the way the catalogue tests have always read them.
+fn err_keys(source: &str) -> std::collections::BTreeSet<&str> {
+    source
+        .lines()
+        .filter_map(|l| l.split(' ').next())
+        .filter(|k| k.starts_with("err-"))
+        .collect()
+}
+
+/// The render helper's unknown-key edge (ADR-0098): `lookup_args`
+/// answers a key no catalogue carries with the key itself, so the
+/// helper falls back to the English text instead of rendering
+/// `error: err-...`. A real translation never equals its key, which is
+/// what makes the sentinel safe.
+#[test]
+fn an_unknown_key_renders_the_english_line() {
+    let l = Localizer::resolve(Some("en"), &[]);
+    assert_eq!(l.lookup("err-no-such-key"), "err-no-such-key");
+    assert_eq!(
+        epher_i18n::error_line(&l, Some("err-no-such-key"), &[], "unknown name: tax"),
+        "error: unknown name: tax"
+    );
+    // a key every locale carries fills the catalogue message
+    assert_eq!(
+        strip_isolates(&epher_i18n::error_line(
+            &l,
+            Some("err-unknown-name"),
+            &[("name", "tax".to_string())],
+            "unused fallback"
+        )),
+        "error: unknown name: tax"
+    );
+    // a keyless error keeps the English Display line
+    assert_eq!(
+        epher_i18n::error_line(&l, None, &[], "division by zero"),
+        "error: division by zero"
+    );
 }
 
 #[test]

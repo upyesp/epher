@@ -660,6 +660,30 @@ impl std::fmt::Display for KeyedMessage {
 }
 
 impl EpherError {
+    /// Wrap an I/O failure in the keyed Io variant (ADR-0098): the
+    /// underlying OS text travels as the message's `{ $error }`
+    /// argument, so the catalogue owns the wrapping words and Display
+    /// stays byte-identical. The CLI and the desktop launcher raise
+    /// the only Io values today; both construct through here.
+    pub fn keyed_io(error: String) -> EpherError {
+        EpherError::Io(KeyedMessage::new(
+            "err-io",
+            "{error}",
+            vec![("error", error)],
+        ))
+    }
+
+    /// The `unexpected end of input` parse error (ADR-0098): the one
+    /// grammar dead-end the parser raises at several sites, so the
+    /// catalogue literal gets a named constructor.
+    pub fn parse_eof() -> EpherError {
+        EpherError::Parse(KeyedMessage::new(
+            "err-parse-unexpected-end-of-input",
+            "unexpected end of input",
+            vec![],
+        ))
+    }
+
     /// The stable catalogue key this error localises under (ADR-0098).
     /// The English Display stays the one true text beside it: logs,
     /// piping, and the CLI read Display. Since ticket #334 retired the
@@ -1887,7 +1911,7 @@ impl Parser {
                                 vec![("other", format!("{other:?}"))],
                             )));
                         }
-                        None => return Err(EpherError::Parse(KeyedMessage::new("err-parse-unexpected-end-of-input", "unexpected end of input", vec![]))),
+                        None => return Err(EpherError::parse_eof()),
                     }
                 }
             } else {
@@ -2060,7 +2084,7 @@ impl Parser {
                     ("other", format!("{other:?}")),
                 ],
             ))),
-            None => Err(EpherError::Parse(KeyedMessage::new("err-parse-unexpected-end-of-input", "unexpected end of input", vec![]))),
+            None => Err(EpherError::parse_eof()),
         }
     }
 
@@ -2075,7 +2099,7 @@ impl Parser {
                     ("other", format!("{other:?}")),
                 ],
             ))),
-            None => Err(EpherError::Parse(KeyedMessage::new("err-parse-unexpected-end-of-input", "unexpected end of input", vec![]))),
+            None => Err(EpherError::parse_eof()),
         }
     }
 
@@ -2143,7 +2167,7 @@ impl Parser {
                     ("other", format!("{other:?}")),
                 ],
             ))),
-            None => Err(EpherError::Parse(KeyedMessage::new("err-parse-unexpected-end-of-input", "unexpected end of input", vec![]))),
+            None => Err(EpherError::parse_eof()),
         }
     }
 
@@ -2549,13 +2573,7 @@ impl Parser {
                                         vec![("other", format!("{other:?}"))],
                                     )));
                                 }
-                                None => {
-                                    return Err(EpherError::Parse(KeyedMessage::new(
-                                        "err-parse-unexpected-end-of-input",
-                                        "unexpected end of input",
-                                        vec![],
-                                    )));
-                                }
+                                None => return Err(EpherError::parse_eof()),
                             }
                         }
                     }
@@ -2594,7 +2612,7 @@ impl Parser {
                         "expected ')', found {other}",
                         vec![("other", format!("{other:?}"))],
                     ))),
-                    None => Err(EpherError::Parse(KeyedMessage::new("err-parse-unexpected-end-of-input", "unexpected end of input", vec![]))),
+                    None => Err(EpherError::parse_eof()),
                 }
             }
             // A matrix literal (ADR-0049): an expression-start `[`
@@ -2633,13 +2651,7 @@ impl Parser {
                                     vec![("other", format!("{other:?}"))],
                                 )))
                             }
-                            None => {
-                                return Err(EpherError::Parse(KeyedMessage::new(
-                                    "err-parse-unexpected-end-of-input",
-                                    "unexpected end of input",
-                                    vec![],
-                                )))
-                            }
+                            None => return Err(EpherError::parse_eof()),
                         }
                     }
                     rows.push(row);
@@ -2653,7 +2665,7 @@ impl Parser {
                                 vec![("other", format!("{other:?}"))],
                             )))
                         }
-                        None => return Err(EpherError::Parse(KeyedMessage::new("err-parse-unexpected-end-of-input", "unexpected end of input", vec![]))),
+                        None => return Err(EpherError::parse_eof()),
                     }
                 }
                 Ok(Expression::Matrix(rows))
@@ -2701,7 +2713,7 @@ impl Parser {
                 "expected a number, found {other}",
                 vec![("other", format!("{other:?}"))],
             ))),
-            None => Err(EpherError::Parse(KeyedMessage::new("err-parse-unexpected-end-of-input", "unexpected end of input", vec![]))),
+            None => Err(EpherError::parse_eof()),
         }
     }
 }

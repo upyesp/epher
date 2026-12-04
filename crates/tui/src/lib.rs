@@ -5,6 +5,8 @@
 //! [`run`] is the ratatui event loop, a thin shell over both, exposed as a
 //! library function so the unified `epher` binary can host it (`epher tui`).
 
+use std::sync::{Arc, RwLock};
+
 use epher_core::astro::SolarScene;
 use epher_core::graph::{
     analyze, curve_frame, free_names, parse_graph_source, project_space_curve, project_surface,
@@ -120,6 +122,20 @@ pub struct Play {
     pub step: f64,
 }
 
+/// The error renderer's Localizer cell (ADR-0098): the closure
+/// installed on the session and [`App::set_error_localizer`] share one
+/// `Arc`, so a language switch reaches the already-installed renderer.
+/// `Default` resolves the default locale, so the derived
+/// `App::default()` needs no store or device knowledge.
+#[derive(Clone)]
+struct ErrorLocale(Arc<RwLock<Localizer>>);
+
+impl Default for ErrorLocale {
+    fn default() -> Self {
+        Self(Arc::new(RwLock::new(Localizer::resolve(None, &[]))))
+    }
+}
+
 /// The TUI's application state, the testable seam. Rendering is thin.
 #[derive(Default)]
 pub struct App {
@@ -131,6 +147,11 @@ pub struct App {
     cursor: usize,
     result: String,
     session: Session,
+    /// The error renderer's Localizer behind the shared cell
+    /// (ADR-0098): read on every rendered error, written by
+    /// [`App::set_error_localizer`], so resolution sites never
+    /// reinstall the renderer.
+    error_locale: ErrorLocale,
     graph: Vec<SampledCurve>,
     pois: Vec<InterestPoint>,
     surface: Vec<Surface>,
@@ -930,6 +951,28 @@ impl App {
         let mut session = session;
         session.set_display(self.display);
         self.session = session;
+        // The replaced session carries no renderer: point the new one
+        // at the same shared Localizer cell (ADR-0098).
+        self.install_error_renderer();
+    }
+
+    /// Point the session's error renderer at the shared Localizer cell
+    /// (ADR-0098). Installed when the App is built and whenever the
+    /// session is replaced; the closure reads the cell on every render,
+    /// so language changes need no reinstall.
+    fn install_error_renderer(&mut self) {
+        let cell = Arc::clone(&self.error_locale.0);
+        self.session.set_error_renderer(Some(Box::new(move |e| {
+            let localizer = cell.read().unwrap();
+            error_line(e, &localizer)
+        })));
+    }
+
+    /// The one place the error renderer's Localizer changes (ADR-0098):
+    /// every Localizer-resolution site writes the shared cell, so a
+    /// missed site cannot silently revert errors to English.
+    pub fn set_error_localizer(&mut self, localizer: Localizer) {
+        *self.error_locale.0.write().unwrap() = localizer;
     }
 
     /// The session, for the seams that install session-level settings
@@ -977,7 +1020,7 @@ impl App {
     }
 
     pub fn with_session(session: Session) -> Self {
-        Self {
+        let mut app = Self {
             input: String::new(),
             cursor: 0,
             result: String::new(),
@@ -1031,7 +1074,13 @@ impl App {
             guide_query: String::new(),
             guide_hit_rows: Vec::new(),
             areas: Areas::default(),
-        }
+            error_locale: ErrorLocale::default(),
+        };
+        // Error lines localise through the session's renderer
+        // (ADR-0098), installed once at construction; later language
+        // changes only update the shared cell.
+        app.install_error_renderer();
+        app
     }
 
     // --- keypad mode (ADR-0016) ---
@@ -3615,28 +3664,16 @@ fn poi_label(kind: InterestKind, localizer: &Localizer) -> String {
 }
 
 /// The user-facing line for a core error (ADR-0098): an error with a
-/// message key goes through the Localizer with its typed arguments;
-/// anything without a key yet keeps the English Display line, which is
-/// also what logs and piped output read.
+/// message key goes through the shared catalogue helper with its typed
+/// arguments; anything without a key yet keeps the English Display
+/// line, which is also what logs and piped output read.
 fn error_line(e: &epher_core::EpherError, localizer: &Localizer) -> String {
-    match e.message_key() {
-        Some(key) => {
-            let args = e.message_args();
-            let pairs: Vec<(&str, &str)> =
-                args.iter().map(|(k, v)| (*k, v.as_str())).collect();
-            format!("error: {}", localizer.lookup_args(key, &pairs))
-        }
-        None => format!("error: {e}"),
-    }
-}
-
-/// Point the session's error rendering at this Localizer (ADR-0098).
-/// Called wherever the Localizer is resolved or replaced: startup, the
-/// language command, the menu, the keypad, and store reloads.
-fn install_error_renderer(app: &mut App, localizer: &Localizer) {
-    let localizer = localizer.clone();
-    app.session_mut()
-        .set_error_renderer(Some(Box::new(move |e| error_line(e, &localizer))));
+    epher_i18n::error_line(
+        localizer,
+        e.message_key(),
+        &e.message_args(),
+        &e.to_string(),
+    )
 }
 
 /// Run the interactive terminal UI (ratatui event loop). Blocks until the
@@ -3688,6 +3725,9 @@ pub fn reload_preferences(store: &DocStore<FsStore>, app: &mut App, localizer: &
     if let Some(pref) = load_language(store).unwrap_or(None) {
         if localizer.locale() != pref {
             *localizer = Localizer::resolve(Some(&pref), &[]);
+            // The renderer reads the shared cell (ADR-0098): the new
+            // language reaches it without a reinstall.
+            app.set_error_localizer(localizer.clone());
         }
     }
     if let Some(name) = load_theme(store).unwrap_or(None) {
@@ -3699,9 +3739,6 @@ pub fn reload_preferences(store: &DocStore<FsStore>, app: &mut App, localizer: &
         app.set_pois(pois);
     }
     app.set_display_prefs(load_display_prefs(store));
-    // The language (or a replaced session) may have changed: the error
-    // renderer follows the Localizer (ADR-0098).
-    install_error_renderer(app, localizer);
 }
 
 fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
@@ -3739,9 +3776,10 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
     // every result line; the defaults are exact fractions on, Auto
     // notation, no separators.
     app.set_display_prefs(load_display_prefs(&store));
-    // Error lines localise through the session's renderer (ADR-0098),
-    // installed here and at every language change below.
-    install_error_renderer(&mut app, &localizer);
+    // Error lines localise through the session's renderer (ADR-0098):
+    // installed once with the App, re-pointed through the shared cell
+    // at every language change below.
+    app.set_error_localizer(localizer.clone());
     // One step per 120 ms while playing, the same rate as the web
     // sliders' play button (ADR-0015). The poll below wakes at 50 ms so
     // key presses stay responsive; the step itself is paced here.
@@ -4390,7 +4428,7 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
                         let line = app.input().trim().to_string();
                         if let Some(code) = app.submit_line(&line, &store, &localizer) {
                             localizer = Localizer::resolve(Some(&code), &[]);
-                            install_error_renderer(&mut app, &localizer);
+                            app.set_error_localizer(localizer.clone());
                         }
                         // Every submit empties the line, including graph
                         // commands, whose path doesn't clear it itself, so a
@@ -4481,7 +4519,7 @@ fn perform_menu_action(
         }
         MenuAction::SetLanguage(code) => {
             *localizer = Localizer::resolve(Some(code), &[]);
-            install_error_renderer(app, localizer);
+            app.set_error_localizer(localizer.clone());
             let _ = save_language(store, code);
         }
         MenuAction::TogglePois => {
@@ -4775,7 +4813,7 @@ fn handle_mouse(
                             let line = app.input().trim().to_string();
                             if let Some(code) = app.submit_line(&line, store, localizer) {
                                 *localizer = Localizer::resolve(Some(&code), &[]);
-                                install_error_renderer(app, localizer);
+                                app.set_error_localizer(localizer.clone());
                             }
                             app.clear_input();
                         } else {
@@ -7362,7 +7400,8 @@ mod draw_tests {
     fn an_unknown_name_renders_localised_in_a_german_tui() {
         let mut app = App::default();
         let localizer = Localizer::resolve(Some("de"), &[]);
-        install_error_renderer(&mut app, &localizer);
+        app.set_error_localizer(localizer.clone());
+        app.install_error_renderer();
         app.set_input("nosuch");
         app.submit();
         assert_eq!(
@@ -7372,13 +7411,14 @@ mod draw_tests {
     }
 
     /// Ticket #331: a numeric Type message localises through the same
-    /// path with no frontend work — the raise site carries the key and
+    /// path with no frontend work: the raise site carries the key and
     /// the typed argument, the renderer fills the catalogue message.
     #[test]
     fn a_promotion_error_renders_localised_in_a_german_tui() {
         let mut app = App::default();
         let localizer = Localizer::resolve(Some("de"), &[]);
-        install_error_renderer(&mut app, &localizer);
+        app.set_error_localizer(localizer.clone());
+        app.install_error_renderer();
         app.set_input("1e999 + dec(0.5)");
         app.submit();
         assert_eq!(
@@ -7395,7 +7435,8 @@ mod draw_tests {
     fn a_dimension_error_localises_through_the_catalogue() {
         let mut app = App::default();
         let localizer = Localizer::resolve(Some("de"), &[]);
-        install_error_renderer(&mut app, &localizer);
+        app.set_error_localizer(localizer.clone());
+        app.install_error_renderer();
         app.set_input("5 m + 3 s");
         app.submit();
         assert_eq!(
@@ -7404,13 +7445,15 @@ mod draw_tests {
         );
     }
 
-    /// The renderer is reinstalled with the Localizer, so a language
-    /// switch localises in the new language.
+    /// The renderer reads the shared Localizer cell (ADR-0098), so a
+    /// language switch localises later errors in the new language
+    /// with no reinstall.
     #[test]
     fn a_language_switch_relocalises_error_rendering() {
         let mut app = App::default();
         let mut localizer = Localizer::resolve(Some("de"), &[]);
-        install_error_renderer(&mut app, &localizer);
+        app.set_error_localizer(localizer.clone());
+        app.install_error_renderer();
         app.set_input("nosuch");
         app.submit();
         assert_eq!(
@@ -7418,7 +7461,7 @@ mod draw_tests {
             "error: unbekannter Name: nosuch"
         );
         localizer = Localizer::resolve(Some("fr"), &[]);
-        install_error_renderer(&mut app, &localizer);
+        app.set_error_localizer(localizer.clone());
         app.set_input("nosuch");
         app.submit();
         assert_eq!(strip_isolates(app.result()), "error: nom inconnu : nosuch");
@@ -7431,7 +7474,8 @@ mod draw_tests {
     fn a_graph_sampling_unknown_name_renders_localised() {
         let mut app = App::default();
         let localizer = Localizer::resolve(Some("de"), &[]);
-        install_error_renderer(&mut app, &localizer);
+        app.set_error_localizer(localizer.clone());
+        app.install_error_renderer();
         app.submit_graph("scatter({nosuch}, {1, 2, 3})", &localizer)
             .unwrap_err();
         assert_eq!(
@@ -7449,7 +7493,8 @@ mod draw_tests {
     fn the_structured_errors_render_localised() {
         let mut app = App::default();
         let localizer = Localizer::resolve(Some("de"), &[]);
-        install_error_renderer(&mut app, &localizer);
+        app.set_error_localizer(localizer.clone());
+        app.install_error_renderer();
         let mut submit = |app: &mut App, line: &str| {
             app.set_input(line);
             app.submit();

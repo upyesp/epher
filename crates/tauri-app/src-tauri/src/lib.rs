@@ -631,13 +631,7 @@ where
             std::process::exit(1);
         }
         dispatch::Action::Repl => epher_cli::run_repl(),
-        dispatch::Action::Tui => epher_tui::run().map_err(|e| {
-            epher_core::EpherError::Io(epher_core::KeyedMessage::new(
-                "err-io",
-                "{error}",
-                vec![("error", e.to_string())],
-            ))
-        }),
+        dispatch::Action::Tui => epher_tui::run().map_err(epher_core::EpherError::keyed_io),
         dispatch::Action::Gui(file) => {
             launch_gui(file);
             return;
