@@ -473,3 +473,14 @@ err-function-name-taken = { $kind ->
     [constant] cannot define function { $name }: the name is already a constant (this session already bound it; `reset` starts a fresh session, or rename the definition)
    *[other] cannot define function { $name }: the name is already a { $kind } (this session already bound it; `reset` starts a fresh session, or rename the definition)
 }
+err-type-cannot-negate = cannot negate { $value }
+err-type-cannot-promote-rational = cannot promote { $value } to a rational
+err-type-cannot-promote-decimal = cannot promote { $value } to a decimal
+err-type-cannot-promote-big = cannot promote { $value } to big
+err-type-cannot-convert-decimal = cannot convert { $value } to a decimal
+err-type-cannot-convert-big = cannot convert { $value } to big
+err-type-cannot-convert-unit = cannot convert { $value } to { $unit }
+err-type-quaternion-no-order = quaternions have no order; compare them with == or !=
+err-type-cannot-compare-quaternion = cannot compare a quaternion with { $value }: quaternions only compare with quaternions
+err-type-cannot-compare-two = cannot compare { $left } and { $right }
+err-type-cannot-compare = cannot compare { $value }

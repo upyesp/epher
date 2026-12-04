@@ -472,3 +472,14 @@ err-function-name-taken = { $kind ->
     [constant] no se puede definir la función { $name }: el nombre ya es una constante (esta sesión ya lo vinculó; `reset` inicia una sesión nueva, o renombra la definición)
    *[other] no se puede definir la función { $name }: el nombre ya es { $kind } (esta sesión ya lo vinculó; `reset` inicia una sesión nueva, o renombra la definición)
 }
+err-type-cannot-negate = no se puede negar { $value }
+err-type-cannot-promote-rational = no se puede promover { $value } a un racional
+err-type-cannot-promote-decimal = no se puede promover { $value } a un decimal
+err-type-cannot-promote-big = no se puede promover { $value } a big
+err-type-cannot-convert-decimal = no se puede convertir { $value } a un decimal
+err-type-cannot-convert-big = no se puede convertir { $value } a big
+err-type-cannot-convert-unit = no se puede convertir { $value } a { $unit }
+err-type-quaternion-no-order = los cuaterniones no tienen orden; compáralos con == o !=
+err-type-cannot-compare-quaternion = no se puede comparar un cuaternión con { $value }: los cuaterniones solo se comparan con cuaterniones
+err-type-cannot-compare-two = no se puede comparar { $left } y { $right }
+err-type-cannot-compare = no se puede comparar { $value }

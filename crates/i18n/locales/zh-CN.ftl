@@ -470,3 +470,14 @@ err-function-name-taken = { $kind ->
     [constant] 无法定义函数 { $name }：该名称已经是 一个常量 （本会话已绑定该名称；`reset` 可开始新会话，或为定义改名）
    *[other] 无法定义函数 { $name }：该名称已经是 { $kind } （本会话已绑定该名称；`reset` 可开始新会话，或为定义改名）
 }
+err-type-cannot-negate = 无法对 { $value } 取负
+err-type-cannot-promote-rational = 无法将 { $value } 提升为有理数
+err-type-cannot-promote-decimal = 无法将 { $value } 提升为十进制数
+err-type-cannot-promote-big = 无法将 { $value } 提升为 big
+err-type-cannot-convert-decimal = 无法将 { $value } 转换为十进制数
+err-type-cannot-convert-big = 无法将 { $value } 转换为 big
+err-type-cannot-convert-unit = 无法将 { $value } 转换为 { $unit }
+err-type-quaternion-no-order = 四元数没有顺序；请用 == 或 != 进行比较
+err-type-cannot-compare-quaternion = 无法将四元数与 { $value } 比较：四元数只能与四元数比较
+err-type-cannot-compare-two = 无法比较 { $left } 和 { $right }
+err-type-cannot-compare = 无法比较 { $value }

@@ -471,3 +471,14 @@ err-function-name-taken = { $kind ->
     [constant] फ़ंक्शन { $name } परिभाषित नहीं किया जा सकता: यह नाम पहले से एक स्थिरांक है (इस सत्र ने इसे पहले से बांधा है; `reset` एक नया सत्र शुरू करता है, या परिभाषा का नाम बदलें)
    *[other] फ़ंक्शन { $name } परिभाषित नहीं किया जा सकता: यह नाम पहले से { $kind } (इस सत्र ने इसे पहले से बांधा है; `reset` एक नया सत्र शुरू करता है, या परिभाषा का नाम बदलें)
 }
+err-type-cannot-negate = { $value } को ऋणात्मक नहीं किया जा सकता
+err-type-cannot-promote-rational = { $value } को परिमेय संख्या में नहीं बदला जा सकता
+err-type-cannot-promote-decimal = { $value } को दशमलव संख्या में नहीं बदला जा सकता
+err-type-cannot-promote-big = { $value } को big में नहीं बदला जा सकता
+err-type-cannot-convert-decimal = { $value } को दशमलव में बदला नहीं जा सकता
+err-type-cannot-convert-big = { $value } को big में बदला नहीं जा सकता
+err-type-cannot-convert-unit = { $value } को { $unit } में बदला नहीं जा सकता
+err-type-quaternion-no-order = क्वाटर्नियन का कोई क्रम नहीं है; उनकी तुलना == या != से करें
+err-type-cannot-compare-quaternion = क्वाटर्नियन की { $value } से तुलना नहीं की जा सकती: क्वाटर्नियन केवल क्वाटर्नियन से तुलना करते हैं
+err-type-cannot-compare-two = { $left } और { $right } की तुलना नहीं की जा सकती
+err-type-cannot-compare = { $value } की तुलना नहीं की जा सकती

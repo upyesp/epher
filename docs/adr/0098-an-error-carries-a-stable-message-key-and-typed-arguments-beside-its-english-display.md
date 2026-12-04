@@ -98,6 +98,48 @@ renders through that key.** Four parts:
   catalogue test and the placeholder test grow with it. The interim
   state (some variants `None`) is deliberate and time-boxed by #334.
 
+## Amendment: the prose carriers hold keyed messages (2026-12-04, ticket #331)
+
+The decision above rejected changing payloads, and the tracer bullet
+kept `Type(String)` intact. Converting the first prose batch (the
+numeric Type cluster, #331) showed the interim as data loss: a raised
+`Type` error knew only its finished English sentence, so its key and
+arguments had to be reconstructed or re-baked by every later reader.
+The prose carriers now hold data instead of prose, decided here so the
+choice lives beside the original rather than in a shadow record:
+
+- **The payload.** `Type` carries a `KeyedMessage`: the stable key, the
+  English template, and the typed arguments (`Vec<(&'static str,
+  String)>`). The variant name is unchanged; `message_key()` and
+  `message_args()` now read the payload directly. The other prose
+  carriers (`Parse`, `Domain`, `Dimension`) move to the same shape in
+  their own tickets (#333, #332); until then a `KeyedMessage` without a
+  key reports `None`, exactly like the old interim.
+- **The English template stays in core.** The template travels with the
+  raise site as a string literal with `{name}` slots, and `Display`
+  substitutes the arguments in one pass (values are never re-scanned,
+  so Debug reprs with braces survive byte-identically). English Display
+  remains the one true text for logs, the CLI, and the pinned tests;
+  the 240 eval tests pass unmodified, which is the byte-identity proof.
+- **Key naming.** A multi-message variant appends a slug per message
+  (`err-type-cannot-promote-decimal`); single-message variants keep the
+  bare `err-<variant>` form of the original decision.
+- **The compile sweep.** Evolving the payload moves every raise site at
+  once (the reason the original decision gave for rejecting this).
+  Unconverted sites keep their prose through `From<String>`/`From<&'static
+  str>`, so the sweep is a mechanical `.into()` (212 sites in #331) that
+  each later batch replaces with real keys. External matchers (cli,
+  shell, tauri) needed only construction fixes; none read the payload.
+- **Catalogue rows.** Each new key lands in all eight catalogues under
+  the shared "Evaluation errors" section, the seven non-English rows
+  marked as machine drafts by the existing section marker; the sweep
+  test `error_keys_exist_in_every_locale` holds every locale to the key
+  set automatically.
+
+The rejected alternative stands corrected, not reversed: Display stays
+derivable and byte-identical, and only the four prose carriers move at
+all, each ticket by ticket, with #334 retiring the interim contract.
+
 ## Alternatives considered
 
 - **Translate the Display string at render.** Look up the English

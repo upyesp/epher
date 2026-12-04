@@ -156,7 +156,7 @@ fn split_domain(source: &str) -> DomainSplit<'_> {
     let fb = evaluate(b.trim())?;
     let (Value::Float(a), Value::Float(b)) = (fa, fb) else {
         return Err(EpherError::Type(
-            "graph domain bounds must be numbers".to_string(),
+            "graph domain bounds must be numbers".into(),
         ));
     };
     Ok((body.trim(), Some((a, b))))
@@ -560,14 +560,17 @@ pub fn table_rows_at(
 ) -> Result<Vec<TableRow>, EpherError> {
     if xs.is_empty() {
         return Err(EpherError::Type(
-            "the values list needs at least one x".to_string(),
+            "the values list needs at least one x".into(),
         ));
     }
     if xs.len() > 1000 {
-        return Err(EpherError::Type(format!(
-            "the values list is capped at 1000 x values, got {}",
-            xs.len()
-        )));
+        return Err(EpherError::Type(
+            format!(
+                "the values list is capped at 1000 x values, got {}",
+                xs.len()
+            )
+            .into(),
+        ));
     }
     Ok(xs
         .iter()
@@ -957,16 +960,18 @@ pub struct DataPlot {
 fn eval_list(expr: &Expression, env: &Env) -> Result<Vec<f64>, EpherError> {
     let v = crate::eval(expr, env)?;
     let Value::List(items) = &v else {
-        return Err(EpherError::Type(format!("data plots need a list, got {v}")));
+        return Err(EpherError::Type(
+            format!("data plots need a list, got {v}").into(),
+        ));
     };
     let mut out = Vec::with_capacity(items.len());
     for item in items {
         match item {
             Value::Float(x) => out.push(*x),
             other => {
-                return Err(EpherError::Type(format!(
-                    "data plots need numbers, got {other:?}"
-                )))
+                return Err(EpherError::Type(
+                    format!("data plots need numbers, got {other:?}").into(),
+                ))
             }
         }
     }
@@ -1042,16 +1047,17 @@ pub fn sample_data_plot(source: &str, env: &Env) -> Result<DataPlot, EpherError>
         let xs = eval_list(&parse(xs)?, env)?;
         let ys = eval_list(&parse(ys)?, env)?;
         if xs.len() != ys.len() {
-            return Err(EpherError::Type(format!(
-                "scatter lists have different lengths: {} and {}",
-                xs.len(),
-                ys.len()
-            )));
+            return Err(EpherError::Type(
+                format!(
+                    "scatter lists have different lengths: {} and {}",
+                    xs.len(),
+                    ys.len()
+                )
+                .into(),
+            ));
         }
         if xs.is_empty() {
-            return Err(EpherError::Type(
-                "scatter needs at least one point".to_string(),
-            ));
+            return Err(EpherError::Type("scatter needs at least one point".into()));
         }
         let points: Vec<(f64, f64)> = xs.into_iter().zip(ys).collect();
         // The minimum points per model mirror the `*reg` builtins: two
@@ -1067,18 +1073,21 @@ pub fn sample_data_plot(source: &str, env: &Env) -> Result<DataPlot, EpherError>
             let (px, py): (Vec<f64>, Vec<f64>) = points.iter().copied().unzip();
             crate::fit_regression(model.kind(), &px, &py).map(|f| Some(Fit { model, fit: f }))?
         } else if model != ScatterFit::Linreg {
-            return Err(EpherError::Type(format!(
-                "{} needs at least {} points, got {}",
-                match model {
-                    ScatterFit::Linreg => "linreg",
-                    ScatterFit::Quadreg => "quadreg",
-                    ScatterFit::Expreg => "expreg",
-                    ScatterFit::Powreg => "powreg",
-                    ScatterFit::Logreg => "logreg",
-                },
-                min_points,
-                points.len()
-            )));
+            return Err(EpherError::Type(
+                format!(
+                    "{} needs at least {} points, got {}",
+                    match model {
+                        ScatterFit::Linreg => "linreg",
+                        ScatterFit::Quadreg => "quadreg",
+                        ScatterFit::Expreg => "expreg",
+                        ScatterFit::Powreg => "powreg",
+                        ScatterFit::Logreg => "logreg",
+                    },
+                    min_points,
+                    points.len()
+                )
+                .into(),
+            ));
         } else {
             None
         };
@@ -1098,7 +1107,7 @@ pub fn sample_data_plot(source: &str, env: &Env) -> Result<DataPlot, EpherError>
             .collect();
         let data = eval_list(&parse(parts[0])?, env)?;
         if data.is_empty() {
-            return Err(EpherError::Type("histogram needs data".to_string()));
+            return Err(EpherError::Type("histogram needs data".into()));
         }
         let bins = match parts.len() {
             1 => (data.len() as f64).log2().ceil() as usize + 1,
@@ -1106,12 +1115,12 @@ pub fn sample_data_plot(source: &str, env: &Env) -> Result<DataPlot, EpherError>
                 let n = crate::eval(&parse(parts[1])?, env)?;
                 let Value::Float(n) = n else {
                     return Err(EpherError::Type(
-                        "the bin count must be a whole number".to_string(),
+                        "the bin count must be a whole number".into(),
                     ));
                 };
                 if !(1.0..=50.0).contains(&n) || n.fract() != 0.0 {
                     return Err(EpherError::Type(
-                        "the bin count must be a whole number between 1 and 50".to_string(),
+                        "the bin count must be a whole number between 1 and 50".into(),
                     ));
                 }
                 n as usize
@@ -1167,7 +1176,7 @@ pub fn sample_data_plot(source: &str, env: &Env) -> Result<DataPlot, EpherError>
         }
         let data = eval_list(&parse(rest)?, env)?;
         if data.is_empty() {
-            return Err(EpherError::Type("boxplot needs data".to_string()));
+            return Err(EpherError::Type("boxplot needs data".into()));
         }
         let mut sorted = data.clone();
         sorted.sort_by(|a, b| a.partial_cmp(b).expect("floats are comparable"));
@@ -1816,7 +1825,7 @@ pub fn sample_space_curve(
     }
     if out.len() < 2 {
         return Err(EpherError::Type(
-            "the space curve needs at least two defined points".to_string(),
+            "the space curve needs at least two defined points".into(),
         ));
     }
     Ok(SpaceCurve {

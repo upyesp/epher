@@ -471,3 +471,14 @@ err-function-name-taken = { $kind ->
     [constant] لا يمكن تعريف الدالة { $name }: الاسم هو بالفعل ثابت (هذه الجلسة ربطته بالفعل؛ `reset` يبدأ جلسة جديدة، أو غيّر اسم التعريف)
    *[other] لا يمكن تعريف الدالة { $name }: الاسم هو بالفعل { $kind } (هذه الجلسة ربطته بالفعل؛ `reset` يبدأ جلسة جديدة، أو غيّر اسم التعريف)
 }
+err-type-cannot-negate = لا يمكن جعل { $value } سالبًا
+err-type-cannot-promote-rational = لا يمكن ترقية { $value } إلى عدد نسبي
+err-type-cannot-promote-decimal = لا يمكن ترقية { $value } إلى عدد عشري
+err-type-cannot-promote-big = لا يمكن ترقية { $value } إلى big
+err-type-cannot-convert-decimal = لا يمكن تحويل { $value } إلى عدد عشري
+err-type-cannot-convert-big = لا يمكن تحويل { $value } إلى big
+err-type-cannot-convert-unit = لا يمكن تحويل { $value } إلى { $unit }
+err-type-quaternion-no-order = الكواتيرنيونات بلا ترتيب؛ قارنها باستخدام == أو !=
+err-type-cannot-compare-quaternion = لا يمكن مقارنة كواتيرنيون مع { $value }: الكواتيرنيونات تُقارن بالكواتيرنيونات فقط
+err-type-cannot-compare-two = لا يمكن مقارنة { $left } و { $right }
+err-type-cannot-compare = لا يمكن مقارنة { $value }

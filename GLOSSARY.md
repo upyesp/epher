@@ -257,6 +257,16 @@ are built from. Distinct from Trace (reading coordinates off a plotted
 curve).
 _Avoid_: trace (ambiguous with the plotting sense), execution log
 
+**Message key**:
+The stable catalogue key an evaluation error carries beside its English
+Display, with the typed arguments the catalogue message fills (ADR-0098).
+Spelled `err-` plus the variant in kebab case; a variant with several
+messages (the prose carriers) appends a message slug, as in
+`err-type-cannot-promote-decimal`. The payload is a `KeyedMessage`: the key, the English
+template with `{name}` slots, and the arguments; a message still awaiting
+its key renders Display untouched.
+_Avoid_: translating Display text at render, matching on the English prose
+
 
 ## Style
 

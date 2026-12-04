@@ -7371,6 +7371,22 @@ mod draw_tests {
         );
     }
 
+    /// Ticket #331: a numeric Type message localises through the same
+    /// path with no frontend work — the raise site carries the key and
+    /// the typed argument, the renderer fills the catalogue message.
+    #[test]
+    fn a_promotion_error_renders_localised_in_a_german_tui() {
+        let mut app = App::default();
+        let localizer = Localizer::resolve(Some("de"), &[]);
+        install_error_renderer(&mut app, &localizer);
+        app.set_input("1e999 + dec(0.5)");
+        app.submit();
+        assert_eq!(
+            strip_isolates(app.result()),
+            "error: kann inf nicht zu einer Dezimalzahl befördern"
+        );
+    }
+
     /// The English-fallback rule (ADR-0098): a variant without a key
     /// yet keeps the English Display line, renderer or not.
     #[test]

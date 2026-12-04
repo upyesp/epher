@@ -472,3 +472,14 @@ err-function-name-taken = { $kind ->
     [constant] Funktion { $name } kann nicht definiert werden: der Name ist bereits eine Konstante (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder benenne die Definition um)
    *[other] Funktion { $name } kann nicht definiert werden: der Name ist bereits { $kind } (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder benenne die Definition um)
 }
+err-type-cannot-negate = kann { $value } nicht negieren
+err-type-cannot-promote-rational = kann { $value } nicht zu einer rationalen Zahl befördern
+err-type-cannot-promote-decimal = kann { $value } nicht zu einer Dezimalzahl befördern
+err-type-cannot-promote-big = kann { $value } nicht zu big befördern
+err-type-cannot-convert-decimal = kann { $value } nicht in eine Dezimalzahl umwandeln
+err-type-cannot-convert-big = kann { $value } nicht in big umwandeln
+err-type-cannot-convert-unit = kann { $value } nicht in { $unit } umwandeln
+err-type-quaternion-no-order = Quaternionen haben keine Ordnung; vergleiche sie mit == oder !=
+err-type-cannot-compare-quaternion = kann ein Quaternion nicht mit { $value } vergleichen: Quaternionen vergleichen nur mit Quaternionen
+err-type-cannot-compare-two = kann { $left } und { $right } nicht vergleichen
+err-type-cannot-compare = kann { $value } nicht vergleichen

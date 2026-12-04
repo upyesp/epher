@@ -9587,6 +9587,20 @@ mod tests {
         );
     }
 
+    /// Ticket #331: a numeric Type message localises with zero web-side
+    /// work — the raise site carries the key and the typed argument,
+    /// and the same session renderer fills the catalogue message.
+    #[test]
+    fn a_promotion_error_renders_localised_in_the_web_session() {
+        let mut s = Session::new();
+        let localizer = epher_i18n::Localizer::resolve(Some("de"), &[]);
+        install_error_renderer(&mut s, &localizer);
+        assert_eq!(
+            strip_isolates(&s.submit("1e999 + dec(0.5)")),
+            "error: kann inf nicht zu einer Dezimalzahl befördern"
+        );
+    }
+
     /// The English-fallback rule (ADR-0098): a variant without a key
     /// yet keeps the English Display line, renderer or not.
     #[test]

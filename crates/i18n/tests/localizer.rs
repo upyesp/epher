@@ -61,6 +61,15 @@ fn error_placeholders_are_filled() {
         strip_isolates(&de.lookup_args("err-unknown-name", &[("name", "tax")])),
         "unbekannter Name: tax"
     );
+    // ticket #331: the numeric Type cluster fills its typed argument
+    assert_eq!(
+        strip_isolates(&en.lookup_args("err-type-cannot-promote-decimal", &[("value", "inf")])),
+        "cannot promote inf to a decimal"
+    );
+    assert_eq!(
+        strip_isolates(&de.lookup_args("err-type-cannot-promote-decimal", &[("value", "inf")])),
+        "kann inf nicht zu einer Dezimalzahl befördern"
+    );
     // ticket #330: the name-taken errors interpolate both the name and
     // the existing kind; locales localise the kind with a select
     // expression over `$kind`, whose branches must agree with the
