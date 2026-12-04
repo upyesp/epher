@@ -451,3 +451,25 @@ tune-reset = Reset { $name }
 # Evaluation errors (ADR-0098): stable keys the frontends render through
 # the Localizer; the English text mirrors the core Display message.
 err-unknown-name = unknown name: { $name }
+err-zero-division = division by zero
+err-step-limit = step limit exceeded
+err-assign-to-constant = cannot assign to constant { $name }
+err-assign-to-function = cannot assign to function { $name }
+err-imaginary-reserved = cannot assign to i: that name is the imaginary unit
+err-quaternion-unit-reserved = cannot assign to { $name }: that name is the quaternion unit
+err-constant-already-defined = constant already defined: { $name }
+err-function-already-defined = function already defined: { $name }
+# The kind travels as the raw English kind word; the select localises it
+# in the locale's own grammar.
+err-constant-name-taken = { $kind ->
+    [variable] cannot define constant { $name }: the name is already a variable (this session already bound it; `reset` starts a fresh session, or rename the binding)
+    [function] cannot define constant { $name }: the name is already a function (this session already bound it; `reset` starts a fresh session, or rename the binding)
+    [constant] cannot define constant { $name }: the name is already a constant (this session already bound it; `reset` starts a fresh session, or rename the binding)
+   *[other] cannot define constant { $name }: the name is already a { $kind } (this session already bound it; `reset` starts a fresh session, or rename the binding)
+}
+err-function-name-taken = { $kind ->
+    [variable] cannot define function { $name }: the name is already a variable (this session already bound it; `reset` starts a fresh session, or rename the definition)
+    [function] cannot define function { $name }: the name is already a function (this session already bound it; `reset` starts a fresh session, or rename the definition)
+    [constant] cannot define function { $name }: the name is already a constant (this session already bound it; `reset` starts a fresh session, or rename the definition)
+   *[other] cannot define function { $name }: the name is already a { $kind } (this session already bound it; `reset` starts a fresh session, or rename the definition)
+}

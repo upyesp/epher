@@ -452,3 +452,23 @@ tune-reset = { $name } zurücksetzen
 # Evaluation errors (ADR-0098)
 # Machine-translated drafts; a native pass is owed.
 err-unknown-name = unbekannter Name: { $name }
+err-zero-division = Division durch null
+err-step-limit = Schrittgrenze überschritten
+err-assign-to-constant = Zuweisung an die Konstante { $name } ist nicht möglich
+err-assign-to-function = Zuweisung an die Funktion { $name } ist nicht möglich
+err-imaginary-reserved = Zuweisung an i ist nicht möglich: dieser Name ist die imaginäre Einheit
+err-quaternion-unit-reserved = Zuweisung an { $name } ist nicht möglich: dieser Name ist die Quaternioneneinheit
+err-constant-already-defined = Konstante bereits definiert: { $name }
+err-function-already-defined = Funktion bereits definiert: { $name }
+err-constant-name-taken = { $kind ->
+    [variable] Konstante { $name } kann nicht definiert werden: der Name ist bereits eine Variable (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder wähle einen anderen Namen)
+    [function] Konstante { $name } kann nicht definiert werden: der Name ist bereits eine Funktion (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder wähle einen anderen Namen)
+    [constant] Konstante { $name } kann nicht definiert werden: der Name ist bereits eine Konstante (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder wähle einen anderen Namen)
+   *[other] Konstante { $name } kann nicht definiert werden: der Name ist bereits { $kind } (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder wähle einen anderen Namen)
+}
+err-function-name-taken = { $kind ->
+    [variable] Funktion { $name } kann nicht definiert werden: der Name ist bereits eine Variable (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder benenne die Definition um)
+    [function] Funktion { $name } kann nicht definiert werden: der Name ist bereits eine Funktion (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder benenne die Definition um)
+    [constant] Funktion { $name } kann nicht definiert werden: der Name ist bereits eine Konstante (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder benenne die Definition um)
+   *[other] Funktion { $name } kann nicht definiert werden: der Name ist bereits { $kind } (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder benenne die Definition um)
+}

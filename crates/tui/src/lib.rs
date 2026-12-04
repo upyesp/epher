@@ -7418,6 +7418,82 @@ mod draw_tests {
             "error: unbekannter Name: nosuch"
         );
     }
+
+    /// Ticket #330: every structured error the session raises - the
+    /// assignment guards, the reserved unit names, the definition
+    /// guards with both their arguments, and the budget errors -
+    /// renders localised through the installed renderer, with zero
+    /// per-variant TUI code.
+    #[test]
+    fn the_structured_errors_render_localised() {
+        let mut app = App::default();
+        let localizer = Localizer::resolve(Some("de"), &[]);
+        install_error_renderer(&mut app, &localizer);
+        let mut submit = |app: &mut App, line: &str| {
+            app.set_input(line);
+            app.submit();
+            strip_isolates(app.result())
+        };
+        // the assignment guards (against this session's own bindings;
+        // builtin pi/sin resolve elsewhere and stay shadowable)
+        submit(&mut app, "const tax = 0.2");
+        assert_eq!(
+            submit(&mut app, "tax = 0.25"),
+            "error: Zuweisung an die Konstante tax ist nicht möglich"
+        );
+        submit(&mut app, "def sine(t) = t");
+        assert_eq!(
+            submit(&mut app, "sine = 5"),
+            "error: Zuweisung an die Funktion sine ist nicht möglich"
+        );
+        // the reserved unit names
+        assert_eq!(
+            submit(&mut app, "i = 3"),
+            "error: Zuweisung an i ist nicht möglich: dieser Name ist die imaginäre Einheit"
+        );
+        assert_eq!(
+            submit(&mut app, "j = 3"),
+            "error: Zuweisung an j ist nicht möglich: dieser Name ist die Quaternioneneinheit"
+        );
+        // already defined, the same session bound it
+        submit(&mut app, "const x = 1");
+        assert_eq!(
+            submit(&mut app, "const x = 2"),
+            "error: Konstante bereits definiert: x"
+        );
+        submit(&mut app, "def g(t) = t");
+        assert_eq!(
+            submit(&mut app, "def g(t) = t + 1"),
+            "error: Funktion bereits definiert: g"
+        );
+        // name taken: both the name and the existing kind appear
+        submit(&mut app, "n = 1");
+        assert_eq!(
+            submit(&mut app, "const n = 2"),
+            "error: Konstante n kann nicht definiert werden: der Name ist bereits eine Variable (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder wähle einen anderen Namen)"
+        );
+        submit(&mut app, "def f(t) = t");
+        assert_eq!(
+            submit(&mut app, "const f = 2"),
+            "error: Konstante f kann nicht definiert werden: der Name ist bereits eine Funktion (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder wähle einen anderen Namen)"
+        );
+        submit(&mut app, "m = 1");
+        assert_eq!(
+            submit(&mut app, "def m(u) = u"),
+            "error: Funktion m kann nicht definiert werden: der Name ist bereits eine Variable (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder benenne die Definition um)"
+        );
+        submit(&mut app, "const c = 1");
+        assert_eq!(
+            submit(&mut app, "def c(u) = u"),
+            "error: Funktion c kann nicht definiert werden: der Name ist bereits eine Konstante (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder benenne die Definition um)"
+        );
+        // the budget errors
+        assert_eq!(submit(&mut app, "1/0"), "error: Division durch null");
+        assert_eq!(
+            submit(&mut app, "while 1 == 1 do 1"),
+            "error: Schrittgrenze überschritten"
+        );
+    }
 }
 
 /// The keypad's docked state (ADR-0060): the grab-bar toggle, the

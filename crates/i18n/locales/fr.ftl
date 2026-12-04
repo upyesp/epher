@@ -452,3 +452,23 @@ tune-reset = Réinitialiser { $name }
 # Evaluation errors (ADR-0098)
 # Machine-translated drafts; a native pass is owed.
 err-unknown-name = nom inconnu : { $name }
+err-zero-division = division par zéro
+err-step-limit = limite d'étapes dépassée
+err-assign-to-constant = impossible d'assigner à la constante { $name }
+err-assign-to-function = impossible d'assigner à la fonction { $name }
+err-imaginary-reserved = impossible d'assigner à i : ce nom est l'unité imaginaire
+err-quaternion-unit-reserved = impossible d'assigner à { $name } : ce nom est l'unité des quaternions
+err-constant-already-defined = constante déjà définie : { $name }
+err-function-already-defined = fonction déjà définie : { $name }
+err-constant-name-taken = { $kind ->
+    [variable] impossible de définir la constante { $name } : le nom est déjà une variable (cette session l'a déjà lié ; `reset` démarre une session neuve, ou renomme la liaison)
+    [function] impossible de définir la constante { $name } : le nom est déjà une fonction (cette session l'a déjà lié ; `reset` démarre une session neuve, ou renomme la liaison)
+    [constant] impossible de définir la constante { $name } : le nom est déjà une constante (cette session l'a déjà lié ; `reset` démarre une session neuve, ou renomme la liaison)
+   *[other] impossible de définir la constante { $name } : le nom est déjà { $kind } (cette session l'a déjà lié ; `reset` démarre une session neuve, ou renomme la liaison)
+}
+err-function-name-taken = { $kind ->
+    [variable] impossible de définir la fonction { $name } : le nom est déjà une variable (cette session l'a déjà lié ; `reset` démarre une session neuve, ou renomme la définition)
+    [function] impossible de définir la fonction { $name } : le nom est déjà une fonction (cette session l'a déjà lié ; `reset` démarre une session neuve, ou renomme la définition)
+    [constant] impossible de définir la fonction { $name } : le nom est déjà une constante (cette session l'a déjà lié ; `reset` démarre une session neuve, ou renomme la définition)
+   *[other] impossible de définir la fonction { $name } : le nom est déjà { $kind } (cette session l'a déjà lié ; `reset` démarre une session neuve, ou renomme la définition)
+}
