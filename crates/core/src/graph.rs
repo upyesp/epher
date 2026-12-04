@@ -172,8 +172,11 @@ fn split_domain(source: &str) -> DomainSplit<'_> {
     let fb = evaluate(b.trim())?;
     let (Value::Float(a), Value::Float(b)) = (fa, fb) else {
         return Err(EpherError::Type(
-            "graph domain bounds must be numbers".into(),
-        ));
+            KeyedMessage::new(
+                "err-type-graph-domain-bounds-must-be-numbers",
+                "graph domain bounds must be numbers",
+                vec![],
+            )));
     };
     Ok((body.trim(), Some((a, b))))
 }
@@ -601,17 +604,19 @@ pub fn table_rows_at(
 ) -> Result<Vec<TableRow>, EpherError> {
     if xs.is_empty() {
         return Err(EpherError::Type(
-            "the values list needs at least one x".into(),
-        ));
+            KeyedMessage::new(
+                "err-type-the-values-list-needs-at-least-one-x",
+                "the values list needs at least one x",
+                vec![],
+            )));
     }
     if xs.len() > 1000 {
         return Err(EpherError::Type(
-            format!(
-                "the values list is capped at 1000 x values, got {}",
-                xs.len()
-            )
-            .into(),
-        ));
+            KeyedMessage::new(
+                "err-type-the-values-list-is-capped-at-1000-x-values",
+                "the values list is capped at 1000 x values, got {got}",
+                vec![("got", xs.len().to_string())],
+            )));
     }
     Ok(xs
         .iter()
@@ -1002,8 +1007,11 @@ fn eval_list(expr: &Expression, env: &Env) -> Result<Vec<f64>, EpherError> {
     let v = crate::eval(expr, env)?;
     let Value::List(items) = &v else {
         return Err(EpherError::Type(
-            format!("data plots need a list, got {v}").into(),
-        ));
+            KeyedMessage::new(
+                "err-type-data-plots-need-a-list-got",
+                "data plots need a list, got {v}",
+                vec![("v", v.to_string())],
+            )));
     };
     let mut out = Vec::with_capacity(items.len());
     for item in items {
@@ -1011,8 +1019,11 @@ fn eval_list(expr: &Expression, env: &Env) -> Result<Vec<f64>, EpherError> {
             Value::Float(x) => out.push(*x),
             other => {
                 return Err(EpherError::Type(
-                    format!("data plots need numbers, got {other:?}").into(),
-                ))
+                    KeyedMessage::new(
+                        "err-type-data-plots-need-numbers-got",
+                        "data plots need numbers, got {other}",
+                        vec![("other", format!("{:?}", other))],
+                    )))
             }
         }
     }
@@ -1094,16 +1105,18 @@ pub fn sample_data_plot(source: &str, env: &Env) -> Result<DataPlot, EpherError>
         let ys = eval_list(&parse(ys)?, env)?;
         if xs.len() != ys.len() {
             return Err(EpherError::Type(
-                format!(
-                    "scatter lists have different lengths: {} and {}",
-                    xs.len(),
-                    ys.len()
-                )
-                .into(),
-            ));
+                KeyedMessage::new(
+                    "err-type-scatter-lists-have-different-lengths",
+                    "scatter lists have different lengths: {left} and {right}",
+                    vec![("left", xs.len().to_string()), ("right", ys.len().to_string())],
+                )));
         }
         if xs.is_empty() {
-            return Err(EpherError::Type("scatter needs at least one point".into()));
+            return Err(EpherError::Type(KeyedMessage::new(
+                "err-type-scatter-needs-at-least-one-point",
+                "scatter needs at least one point",
+                vec![],
+            )));
         }
         let points: Vec<(f64, f64)> = xs.into_iter().zip(ys).collect();
         // The minimum points per model mirror the `*reg` builtins: two
@@ -1120,20 +1133,15 @@ pub fn sample_data_plot(source: &str, env: &Env) -> Result<DataPlot, EpherError>
             crate::fit_regression(model.kind(), &px, &py).map(|f| Some(Fit { model, fit: f }))?
         } else if model != ScatterFit::Linreg {
             return Err(EpherError::Type(
-                format!(
-                    "{} needs at least {} points, got {}",
-                    match model {
-                        ScatterFit::Linreg => "linreg",
-                        ScatterFit::Quadreg => "quadreg",
-                        ScatterFit::Expreg => "expreg",
-                        ScatterFit::Powreg => "powreg",
-                        ScatterFit::Logreg => "logreg",
-                    },
-                    min_points,
-                    points.len()
-                )
-                .into(),
-            ));
+                KeyedMessage::new(
+                    "err-type-regression-needs-at-least-min-points",
+                    "{model} needs at least {min} points, got {got}",
+                    vec![
+                        ("model", match model { ScatterFit::Linreg => "linreg", ScatterFit::Quadreg => "quadreg", ScatterFit::Expreg => "expreg", ScatterFit::Powreg => "powreg", ScatterFit::Logreg => "logreg", }.to_string()),
+                        ("min", min_points.to_string()),
+                        ("got", points.len().to_string()),
+                    ],
+                )));
         } else {
             None
         };
@@ -1153,7 +1161,11 @@ pub fn sample_data_plot(source: &str, env: &Env) -> Result<DataPlot, EpherError>
             .collect();
         let data = eval_list(&parse(parts[0])?, env)?;
         if data.is_empty() {
-            return Err(EpherError::Type("histogram needs data".into()));
+            return Err(EpherError::Type(KeyedMessage::new(
+                "err-type-histogram-needs-data",
+                "histogram needs data",
+                vec![],
+            )));
         }
         let bins = match parts.len() {
             1 => (data.len() as f64).log2().ceil() as usize + 1,
@@ -1161,13 +1173,19 @@ pub fn sample_data_plot(source: &str, env: &Env) -> Result<DataPlot, EpherError>
                 let n = crate::eval(&parse(parts[1])?, env)?;
                 let Value::Float(n) = n else {
                     return Err(EpherError::Type(
-                        "the bin count must be a whole number".into(),
-                    ));
+                        KeyedMessage::new(
+                            "err-type-the-bin-count-must-be-a-whole-number",
+                            "the bin count must be a whole number",
+                            vec![],
+                        )));
                 };
                 if !(1.0..=50.0).contains(&n) || n.fract() != 0.0 {
                     return Err(EpherError::Type(
-                        "the bin count must be a whole number between 1 and 50".into(),
-                    ));
+                        KeyedMessage::new(
+                            "err-type-the-bin-count-must-be-a-whole-number-between",
+                            "the bin count must be a whole number between 1 and 50",
+                            vec![],
+                        )));
                 }
                 n as usize
             }
@@ -1227,7 +1245,11 @@ pub fn sample_data_plot(source: &str, env: &Env) -> Result<DataPlot, EpherError>
         }
         let data = eval_list(&parse(rest)?, env)?;
         if data.is_empty() {
-            return Err(EpherError::Type("boxplot needs data".into()));
+            return Err(EpherError::Type(KeyedMessage::new(
+                "err-type-boxplot-needs-data",
+                "boxplot needs data",
+                vec![],
+            )));
         }
         let mut sorted = data.clone();
         sorted.sort_by(|a, b| a.partial_cmp(b).expect("floats are comparable"));
@@ -1891,8 +1913,11 @@ pub fn sample_space_curve(
     }
     if out.len() < 2 {
         return Err(EpherError::Type(
-            "the space curve needs at least two defined points".into(),
-        ));
+            KeyedMessage::new(
+                "err-type-the-space-curve-needs-two-defined-points",
+                "the space curve needs at least two defined points",
+                vec![],
+            )));
     }
     Ok(SpaceCurve {
         source: source.to_string(),

@@ -11,9 +11,15 @@ fn eval_str(src: &str) -> Value {
 
 /// Evaluate and expect an error, returning its message.
 fn eval_err(src: &str) -> String {
+    eval_err_value(src).to_string()
+}
+
+/// Evaluate and expect an error, returning the error itself (ticket
+/// #332 tests read its message key and typed arguments).
+fn eval_err_value(src: &str) -> epher_core::EpherError {
     match eval(&parse(src).expect("parse"), &Env::default()) {
         Ok(v) => panic!("expected an error from {src}, got {v:?}"),
-        Err(e) => e.to_string(),
+        Err(e) => e,
     }
 }
 
@@ -399,15 +405,32 @@ fn the_refusals_name_both_sides() {
     let err = eval_err("quaternion(i, 1, 2, 3)");
     assert!(err.contains("w part must be a real number"), "got {err:?}");
     assert!(err.contains("got i"), "got {err:?}");
+    let e = eval_err_value("quaternion(i, 1, 2, 3)");
+    assert_eq!(
+        e.message_key(),
+        Some("err-type-quaternion-part-must-be-a-real-number")
+    );
+    assert_eq!(
+        e.message_args(),
+        vec![("part", "w".to_string()), ("other", "i".to_string())]
+    );
     let err = eval_err("quaternion(1, 1 m, 2, 3)");
     assert!(err.contains("x part"), "got {err:?}");
     // A refused mix spells both sides, never a Debug dump.
     let err = eval_err("2 m * j");
     assert!(err.contains("cannot combine"), "got {err:?}");
     assert!(!err.contains("Quaternion {"), "Debug leaked: {err:?}");
+    let e = eval_err_value("2 m * j");
+    assert_eq!(e.message_key(), Some("err-type-cannot-combine-quaternion-with"));
     // arg has no quaternion reading: the same type error as log2.
     let err = eval_err("arg(j)");
     assert_eq!(err, "type error: arg expects a number, got j");
+    let e = eval_err_value("arg(j)");
+    assert_eq!(e.message_key(), Some("err-type-expects-a-number-got"));
+    assert_eq!(
+        e.message_args(),
+        vec![("name", "arg".to_string()), ("got", "j".to_string())]
+    );
     assert_eq!(eval_err("log2(j)"), "type error: log2 expects a number, got j");
 }
 
