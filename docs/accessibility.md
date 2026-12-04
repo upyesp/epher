@@ -117,7 +117,11 @@ to a colon join, matching ADR-0081.
 loop. It opens `scripts/a11y/terminal-runner.command` in Terminal.app,
 waits for the run, prints the summary, and exits 0 only when every leg
 passed (`--detach` returns at once; `--wait-unlock <minutes>` waits for an
-unlocked screen instead of refusing).
+unlocked screen instead of refusing). The same entry point is what the
+self-hosted Mac Mini runner job (`vo-audit.yml`, manual dispatch only,
+`scripts/a11y/verdict.sh` decides from the log) runs in CI: the runner
+has no grants of its own and needs none - it only starts Terminal and
+reads the log.
 
 Why a Terminal window: VoiceOver automation needs Apple Events (System
 Events, VoiceOver) and Accessibility grants, and TCC decides on the

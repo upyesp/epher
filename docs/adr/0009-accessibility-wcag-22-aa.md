@@ -75,3 +75,27 @@ The web harnesses (`scripts/a11y/audit.mjs`, `site-audit.mjs`,
 native-surface leg (desktop GUI, TUI, REPL, CLI under VoiceOver)
 starts as a scripted manual walkthrough recorded in
 `docs/accessibility.md` until a harness for it lands.
+
+## Amendment (2026-12-04): the harnesses get homes - headless in CI, VoiceOver on the Mini (issue #323)
+
+Three harnesses were ADR-referenced but ran in no workflow. Decided
+per script:
+
+- `deep-audit.mjs` (1.4.10 per-locale reflow, 2.5.8, 1.4.12, 2.4.11,
+  forced colors) and `history-walk.mjs` (the ADR-0093 regression) run
+  in `a11y.yml` beside the standing suites, headless on the same
+  `ubuntu-latest` runner and the same `_site` artifact; a failure
+  blocks the deploy like the rest of the AA gate.
+- `voiceover-audit.mjs`, `native-desktop-vo.mjs` and
+  `native-terminals.mjs` need a logged-in macOS GUI with Terminal as
+  the TCC responsible process - a hosted runner has no such session.
+  They run via `vo-audit.yml` on the Mac Mini's self-hosted runner,
+  which starts the same `scripts/a11y/run-a11y.sh` unattended entry
+  point a human uses (Terminal hosts the run; the TCC reasoning is in
+  docs/accessibility.md). The job fires only on `workflow_dispatch`:
+  the suite takes the Mini's screen over for its whole run, so it is
+  never scheduled and never triggered by a push. `verdict.sh` decides
+  pass or fail from the run log, because `automation-run.sh` always
+  exits 0. A public-repo caution recorded with the decision: the
+  runner machine executes only this dispatch-only workflow, so fork
+  pull requests never reach it.
