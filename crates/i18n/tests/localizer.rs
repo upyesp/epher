@@ -40,6 +40,11 @@ fn error_keys_exist_in_every_locale() {
         keys.contains(&"err-unknown-name"),
         "the error catalog went missing"
     );
+    // The complete key set, asserted explicitly (ticket #334): 242 keys
+    // through #333/#332 plus the 109 Domain/Dimension/Io rows from
+    // #334. Bump this number when a key is added, so the catalogue
+    // tests keep holding every error key across the eight locales.
+    assert_eq!(keys.len(), 351, "the error key set changed");
     for locale in epher_i18n::SUPPORTED_LOCALES {
         let l = Localizer::resolve(Some(locale), &[]);
         for key in &keys {
@@ -228,6 +233,102 @@ fn error_placeholders_are_filled() {
             &[("name", "c"), ("kind", "constant")]
         )),
         "impossible de définir la constante c : le nom est déjà une constante (cette session l'a déjà lié ; `reset` démarre une session neuve, ou renomme la liaison)"
+    );
+}
+
+// Ticket #334: the last prose carriers (Domain, Dimension, Io) fill
+// their typed arguments like the rest of the catalogue.
+#[test]
+fn the_last_prose_carriers_fill_their_placeholders() {
+    let en = Localizer::resolve(Some("en"), &[]);
+    let de = Localizer::resolve(Some("de"), &[]);
+    assert_eq!(
+        strip_isolates(&en.lookup_args(
+            "err-domain-needs-sigma",
+            &[("name", "normcdf"), ("sigma", "-1")]
+        )),
+        "normcdf needs sigma > 0, got -1"
+    );
+    assert_eq!(
+        strip_isolates(&de.lookup_args(
+            "err-domain-needs-sigma",
+            &[("name", "normcdf"), ("sigma", "-1")]
+        )),
+        "normcdf braucht sigma > 0, erhielt -1"
+    );
+    assert_eq!(
+        strip_isolates(&en.lookup_args("err-domain-of-an-empty-list", &[("name", "mean")])),
+        "mean of an empty list"
+    );
+    assert_eq!(
+        strip_isolates(&de.lookup_args("err-domain-of-an-empty-list", &[("name", "mean")])),
+        "mean einer leeren Liste"
+    );
+    assert_eq!(
+        strip_isolates(&en.lookup_args(
+            "err-domain-no-solution-found",
+            &[("name", "tvm_i"), ("lo", "-1.0000"), ("hi", "1.0000")]
+        )),
+        "tvm_i: no solution found between -1.0000 and 1.0000"
+    );
+    assert_eq!(
+        strip_isolates(&de.lookup_args(
+            "err-domain-no-solution-found",
+            &[("name", "tvm_i"), ("lo", "-1.0000"), ("hi", "1.0000")]
+        )),
+        "tvm_i: keine Lösung zwischen -1.0000 und 1.0000 gefunden"
+    );
+    assert_eq!(
+        strip_isolates(&en.lookup_args("err-domain-month-out-of-range", &[("m", "13")])),
+        "month 13 is outside 1..12"
+    );
+    assert_eq!(
+        strip_isolates(&de.lookup_args("err-domain-month-out-of-range", &[("m", "13")])),
+        "Monat 13 liegt außerhalb von 1..12"
+    );
+    assert_eq!(
+        strip_isolates(&en.lookup_args("err-domain-matrix-is-singular", &[])),
+        "the matrix is singular"
+    );
+    assert_eq!(
+        strip_isolates(&de.lookup_args("err-domain-matrix-is-singular", &[])),
+        "die Matrix ist singulär"
+    );
+    assert_eq!(
+        strip_isolates(&en.lookup_args(
+            "err-dimension-cannot-add-or-subtract",
+            &[("op", "add"), ("a", "5 m"), ("b", "3 s")]
+        )),
+        "cannot add 5 m and 3 s"
+    );
+    assert_eq!(
+        strip_isolates(&de.lookup_args(
+            "err-dimension-cannot-add-or-subtract",
+            &[("op", "add"), ("a", "5 m"), ("b", "3 s")]
+        )),
+        "kann 5 m und 3 s nicht addieren"
+    );
+    assert_eq!(
+        strip_isolates(&en.lookup_args(
+            "err-dimension-cannot-convert",
+            &[("v", "5 m"), ("unit", "s")]
+        )),
+        "cannot convert 5 m to s: the dimensions do not match"
+    );
+    assert_eq!(
+        strip_isolates(&de.lookup_args(
+            "err-dimension-cannot-convert",
+            &[("v", "5 m"), ("unit", "s")]
+        )),
+        "kann 5 m nicht in s umrechnen: die Dimensionen passen nicht zusammen"
+    );
+    assert_eq!(
+        strip_isolates(&en.lookup_args("err-io", &[("error", "disk full")])),
+        "disk full"
+    );
+    assert_eq!(
+        strip_isolates(&de.lookup_args("err-io", &[("error", "disk full")])),
+        "disk full"
     );
 }
 

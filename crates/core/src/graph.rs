@@ -1498,8 +1498,10 @@ pub fn sample_surface(source: &str, grid: usize, env: &Env) -> Result<Surface, E
         // generic no-finite-values message.
         return match first_err {
             Some(e) => Err(e),
-            None => Err(EpherError::Domain(format!(
-                "no finite values for the surface: {source}"
+            None => Err(EpherError::Domain(KeyedMessage::new(
+                "err-domain-no-finite-surface-values",
+                "no finite values for the surface: {source}",
+                vec![("source", source.to_string())],
             ))),
         };
     }

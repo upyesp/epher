@@ -708,3 +708,126 @@ err-type-the-values-list-holds-numbers-got = تحتفظ قائمة القيم ب
 err-type-the-values-list-is-capped-at-1000-x-values = قائمة القيم محدودة بـ 1000 قيمة x، لكن حصل على { $got }
 err-type-the-values-list-needs-at-least-one-x = تحتاج قائمة القيم إلى x واحد على الأقل
 err-type-while-condition-must-be-a-boolean-got = يجب أن تكون شرط while قيمة منطقية، لكن حصل على { $other }
+
+# Domain errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
+err-domain-bits-expects = bits يتوقع 8 أو 16 أو 32 أو 64، لكن حصل على { $n }
+err-domain-random-needs-a-lt-b = random(a, b) يحتاج إلى a < b، لكن حصل على { $a } و { $b }
+err-domain-needs-sigma = يحتاج { $name } إلى sigma > 0، لكن حصل على { $sigma }
+err-domain-randint-needs-a-le-b = randint(a, b) يحتاج إلى a <= b، لكن حصل على { $a } و { $b }
+err-domain-linear-fit-needs-2-points = الملاءمة الخطية تحتاج إلى نقطتين على الأقل
+err-domain-linear-fit-needs-distinct-x = الملاءمة الخطية تحتاج إلى قيمتي x مختلفتين على الأقل
+err-domain-quadratic-fit-needs-3-points = الملاءمة التربيعية تحتاج إلى ثلاث نقاط على الأقل
+err-domain-quadratic-fit-needs-distinct-x = الملاءمة التربيعية تحتاج إلى ثلاث قيم x مختلفة على الأقل
+err-domain-exponential-fit-needs-2-points = الملاءمة الأسية تحتاج إلى نقطتين على الأقل
+err-domain-exponential-fit-needs-positive-y = الملاءمة الأسية تحتاج إلى y > 0 (النموذج هو y = a*e^(b*x))
+err-domain-exponential-fit-overflows = الملاءمة الأسية تفيض
+err-domain-power-fit-needs-2-points = ملاءمة القوة تحتاج إلى نقطتين على الأقل
+err-domain-power-fit-needs-positive-x-y = ملاءمة القوة تحتاج إلى x > 0 و y > 0 (النموذج هو y = a*x^b)
+err-domain-power-fit-overflows = ملاءمة القوة تفيض
+err-domain-logarithmic-fit-needs-2-points = الملاءمة اللوغاريتمية تحتاج إلى نقطتين على الأقل
+err-domain-logarithmic-fit-needs-positive-x = الملاءمة اللوغاريتمية تحتاج إلى x > 0 (النموذج هو y = a + b*ln(x))
+err-domain-expects-probability = يتوقع { $name } احتمالًا في 0..1، لكن حصل على { $v }
+err-domain-substr-start = بداية substr هي عدد صحيح من 1، لكن حصل على { $start }
+err-domain-substr-length = طول substr هو عدد صحيح من 0، لكن حصل على { $len }
+err-domain-of-an-empty-list = { $name } لقائمة فارغة
+err-domain-factorial-negative = مضروب العدد السالب { $n }
+err-domain-factorial-overflows = مضروب { $n } يفيض
+err-domain-payment-timing = توقيت الدفعة هو 0 (النهاية) أو 1 (البداية)، لكن حصل على { $begin }
+err-domain-no-solution-found = { $name }: لم يُعثر على حل بين { $lo } و { $hi }
+err-domain-needs-cash-flow = يحتاج { $name } إلى تدفق نقدي واحد على الأقل
+err-domain-needs-square-matrix = يتوقع { $name } مصفوفة مربعة، لكن حصل على { $rows }x{ $cols }
+err-domain-matrix-is-singular = المصفوفة مفردة
+err-domain-needs-nonzero-axis = يحتاج { $name } إلى محور غير صفري
+err-domain-qaxis-no-axis = qaxis لرباعية حقيقية: لا تسمي أي محور
+err-domain-qangle-of-zero = qangle للرباعية الصفرية غير معرّف
+err-domain-qrot-by-zero = qrot بالرباعية الصفرية غير معرّف
+err-domain-q2m-of-zero = q2m للرباعية الصفرية غير معرّف
+err-domain-qslerp-nonzero = يحتاج qslerp إلى رباعيتين غير صفريتين
+err-domain-qunit-of-zero = qunit للرباعية الصفرية غير معرّف
+err-domain-asin-range = asin لـ { $x } خارج -1..1
+err-domain-acos-range = acos لـ { $x } خارج -1..1
+err-domain-acosh-below-1 = acosh لـ { $x } أقل من 1
+err-domain-atanh-range = atanh لـ { $x } خارج -1..1
+err-domain-ln-of-zero-quaternion = ln للرباعية الصفرية
+err-domain-ln-non-positive = ln للعدد غير الموجب { $x }
+err-domain-log-of-zero-quaternion = log للرباعية الصفرية
+err-domain-log-non-positive = log للعدد غير الموجب { $x }
+err-domain-log2-non-positive = log2 للعدد غير الموجب { $x }
+err-domain-logb-non-positive = logb للعدد غير الموجب { $x }
+err-domain-logb-base = أساس logb‏ { $base } يجب أن يكون موجبًا وليس 1
+err-domain-root-order = رتبة الجذر { $n } يجب أن تكون عددًا صحيحًا غير صفري
+err-domain-even-root-negative = جذر زوجي للعدد السالب { $x }
+err-domain-sqrt-negative = sqrt للعدد السالب { $x }
+err-domain-needs-r-in-0-n = يحتاج { $name } إلى 0 <= r <= n، لكن حصل على n = { $n }, r = { $r }
+err-domain-npr-overflows = npr لـ { $n } و { $r } يفيض
+err-domain-no-prime-below = لا يوجد عدد أولي أقل من { $n }
+err-domain-modpow-exponent = أس modpow‏ { $e } يجب أن يكون >= 0
+err-domain-totient-positive = totient لـ { $n } يجب أن يكون عددًا صحيحًا موجبًا
+err-domain-ndivisors-positive = ndivisors لـ { $n } يجب أن يكون عددًا صحيحًا موجبًا
+err-domain-factors-positive = factors لـ { $n } يجب أن يكون عددًا صحيحًا موجبًا
+err-domain-split-nonempty-separator = يحتاج split إلى فاصل غير فارغ
+err-domain-find-nonempty-text = يحتاج find إلى نص غير فارغ للبحث عنه
+err-domain-replace-nonempty-text = يحتاج replace إلى نص غير فارغ للاستبدال
+err-domain-fixed-digits-range = يتوقع fixed عددًا صحيحًا من الأرقام من 0 إلى 15، لكن حصل على { $digits }
+err-domain-mode-empty-list = mode لقائمة فارغة
+err-domain-range-empty-list = range لقائمة فارغة
+err-domain-needs-list-and-k = يحتاج { $name } إلى قائمة غير فارغة و k في 1..3
+err-domain-needs-df = يحتاج { $name } إلى df > 0، لكن حصل على { $df }
+err-domain-of-a-negative-x = { $name } لـ x سالبة
+err-domain-needs-n-non-negative = يحتاج { $name } إلى n >= 0، لكن حصل على { $n }
+err-domain-needs-lambda = يحتاج { $name } إلى lambda >= 0، لكن حصل على { $lambda }
+err-domain-amort-periods = يحتاج amort إلى عدد صحيح من الفترات، لكن حصل على { $n }
+err-domain-amort-period-range = فترة amort‏ k يجب أن تكون بين 0 و { $n }، لكن حصل على { $k }
+err-domain-ztest-needs-points = يحتاج ztest إلى نقطتي بيانات على الأقل
+err-domain-ztest-needs-sigma = يحتاج ztest إلى sigma > 0، لكن حصل على { $sigma }
+err-domain-ttest-needs-points = يحتاج ttest إلى نقطتي بيانات على الأقل
+err-domain-ttestpaired-needs-pairs = يحتاج ttestpaired إلى زوجين على الأقل
+err-domain-anova-groups = يحتاج anova إلى مجموعات غير فارغة
+err-domain-anova-more-points = يحتاج anova إلى نقاط بيانات أكثر من المجموعات
+err-domain-zinterval-data = يحتاج zinterval إلى بيانات
+err-domain-tinterval-needs-points = يحتاج tinterval إلى نقطتي بيانات على الأقل
+err-domain-expected-counts-positive = التكرارات المتوقعة يجب أن تكون موجبة، لكن حصل على { $e }
+err-domain-step-nonzero = الخطوة يجب أن تكون عددًا غير صفري، لكن حصل على { $step }
+err-domain-for-iteration-limit = تشغّل for‏ { $max } تكرارًا على الأكثر، لكن حصل على { $count }
+err-domain-zero-quaternion-power = لا يمكن رفع الرباعية الصفرية إلى قوة
+err-domain-negative-base-power = قوة أساس سالب بأس غير صحيح؛ استخدم root(n, x) للجذور الحقيقية
+err-domain-month-out-of-range = الشهر { $m } خارج 1..12
+err-domain-day-out-of-range = اليوم { $d } خارج 1..{ $month_len } للشهر { $m } من { $y }
+err-domain-expects-julian-date = يتوقع { $name } تاريخًا جوليانيًا بقيمة 0 أو أكثر (العهدة، -4712 يناير 1.5)، لكن حصل على { $jd }
+err-domain-airmass-altitude = يحتاج airmass إلى ارتفاع في 0 < alt <= 90 درجة، لكن حصل على { $alt }
+err-domain-dawes-aperture = يحتاج dawes إلى فتحة موجبة بالملليمترات، لكن حصل على { $d }
+err-domain-needs-eccentricity = يحتاج { $name } إلى تفارق مركزي في 0..1، لكن حصل على { $e }
+err-domain-did-not-converge = { $name } لم يتقارب من أجل M = { $m }, e = { $e }
+err-domain-jy2mag-flux = يحتاج jy2mag إلى كثافة تدفق موجبة بالجانسكي، لكن حصل على { $jy }
+err-domain-unknown-body-number = جسم غير معروف { $number }: عطارد 1..نبتون 8، بلوتو 9، الشمس 10، القمر 11
+err-domain-earth-is-observer = الأرض هي المراقِب، وليست هدفًا: اختر جسمًا 1، 2، 4..11
+err-domain-snapshot-unreadable = لقطة النظام غير قابلة للقراءة: { $e }
+err-domain-snapshot-missing-key = تفتقد لقطة التقاويم الفلكية إلى { $key }
+err-domain-snapshot-no-entry = لا تحتوي لقطة التقاويم الفلكية على مدخل لـ { $body }
+err-domain-needs-latitude = يحتاج { $name } إلى خط عرض في -90..90 درجة، لكن حصل على { $lat }
+err-domain-never-on-that-day =
+{ $event ->
+    [rise] لا يشرق { $body } يومًا في ذلك اليوم المحلي عند ذلك الخط العرضي
+    [set] لا يغيب { $body } يومًا في ذلك اليوم المحلي عند ذلك الخط العرضي
+    *[other] { $body } لا يفعل { $event } يومًا في ذلك اليوم المحلي عند ذلك الخط العرضي
+}
+err-domain-no-magnitude = لا قدر ظاهري لـ { $body }
+err-domain-satellites-jupiter-saturn = يجدول { $name } أقمار المشتري (5) وزحل (6) فقط، لكن حصل على الجسم { $planet }
+err-domain-season-crossing = تغيّر الفصل لـ { $year } وقع خارج نافذة البحث
+err-domain-year-within-i32 = يحتاج { $name } إلى سنة داخل i32، لكن حصل على { $year }
+err-domain-jupiter-satellites = أقمار المشتري هي 1 آيو، 2 أوروبا، 3 غانيميد، 4 كاليستو
+err-domain-saturn-satellites = أقمار زحل هي 1 ميماس، 2 إنسيلادوس، 3 تيثيس، 4 ديون، 5 ريا، 6 تيتان، 7 هايبريون، 8 إيابيتوس
+err-domain-no-finite-surface-values = لا قيم منتهية للسطح: { $source }
+# Dimension errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
+err-dimension-cannot-convert = لا يمكن تحويل { $v } إلى { $unit }: الأبعاد لا تتطابق
+err-dimension-cannot-compare = لا يمكن مقارنة { $a } و { $b }
+err-dimension-cannot-sqrt = لا يمكن أخذ الجذر التربيعي لـ { $v }: الأبعاد لا تنقسم بالتساوي
+err-dimension-cannot-add-or-subtract =
+{ $op ->
+    [add] لا يمكن جمع { $a } و { $b }
+    [subtract] لا يمكن طرح { $a } و { $b }
+    *[other] لا يمكن { $op } { $a } و { $b }
+}
+err-dimension-overflow = الأبعاد تفيض
+# I/O errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
+err-io = { $error }

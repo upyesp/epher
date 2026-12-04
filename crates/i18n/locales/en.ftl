@@ -710,3 +710,116 @@ err-type-the-values-list-holds-numbers-got = the values list holds numbers, got 
 err-type-the-values-list-is-capped-at-1000-x-values = the values list is capped at 1000 x values, got { $got }
 err-type-the-values-list-needs-at-least-one-x = the values list needs at least one x
 err-type-while-condition-must-be-a-boolean-got = while condition must be a boolean, got { $other }
+
+# Domain errors (ADR-0098, ticket #334): the last prose carriers, keyed beside their byte-identical Display.
+err-domain-bits-expects = bits expects 8, 16, 32, or 64, got { $n }
+err-domain-random-needs-a-lt-b = random(a, b) needs a < b, got { $a } and { $b }
+err-domain-needs-sigma = { $name } needs sigma > 0, got { $sigma }
+err-domain-randint-needs-a-le-b = randint(a, b) needs a <= b, got { $a } and { $b }
+err-domain-linear-fit-needs-2-points = linear fit needs at least 2 points
+err-domain-linear-fit-needs-distinct-x = linear fit needs at least 2 distinct x values
+err-domain-quadratic-fit-needs-3-points = quadratic fit needs at least 3 points
+err-domain-quadratic-fit-needs-distinct-x = quadratic fit needs at least 3 distinct x values
+err-domain-exponential-fit-needs-2-points = exponential fit needs at least 2 points
+err-domain-exponential-fit-needs-positive-y = exponential fit needs y > 0 (the model is y = a*e^(b*x))
+err-domain-exponential-fit-overflows = the exponential fit overflows
+err-domain-power-fit-needs-2-points = power fit needs at least 2 points
+err-domain-power-fit-needs-positive-x-y = power fit needs x > 0 and y > 0 (the model is y = a*x^b)
+err-domain-power-fit-overflows = the power fit overflows
+err-domain-logarithmic-fit-needs-2-points = logarithmic fit needs at least 2 points
+err-domain-logarithmic-fit-needs-positive-x = logarithmic fit needs x > 0 (the model is y = a + b*ln(x))
+err-domain-expects-probability = { $name } expects a probability in 0..1, got { $v }
+err-domain-substr-start = substr's start is a whole number from 1, got { $start }
+err-domain-substr-length = substr's length is a whole number from 0, got { $len }
+err-domain-of-an-empty-list = { $name } of an empty list
+err-domain-factorial-negative = factorial of negative number { $n }
+err-domain-factorial-overflows = factorial of { $n } overflows
+err-domain-payment-timing = the payment timing is 0 (end) or 1 (beginning), got { $begin }
+err-domain-no-solution-found = { $name }: no solution found between { $lo } and { $hi }
+err-domain-needs-cash-flow = { $name } needs at least one cash flow
+err-domain-needs-square-matrix = { $name } needs a square matrix, got { $rows }x{ $cols }
+err-domain-matrix-is-singular = the matrix is singular
+err-domain-needs-nonzero-axis = { $name } needs a nonzero axis
+err-domain-qaxis-no-axis = qaxis of a real quaternion: it names no axis
+err-domain-qangle-of-zero = qangle of the zero quaternion is undefined
+err-domain-qrot-by-zero = qrot by the zero quaternion is undefined
+err-domain-q2m-of-zero = q2m of the zero quaternion is undefined
+err-domain-qslerp-nonzero = qslerp needs two nonzero quaternions
+err-domain-qunit-of-zero = qunit of the zero quaternion is undefined
+err-domain-asin-range = asin of { $x } outside -1..1
+err-domain-acos-range = acos of { $x } outside -1..1
+err-domain-acosh-below-1 = acosh of { $x } below 1
+err-domain-atanh-range = atanh of { $x } outside -1..1
+err-domain-ln-of-zero-quaternion = ln of the zero quaternion
+err-domain-ln-non-positive = ln of non-positive number { $x }
+err-domain-log-of-zero-quaternion = log of the zero quaternion
+err-domain-log-non-positive = log of non-positive number { $x }
+err-domain-log2-non-positive = log2 of non-positive number { $x }
+err-domain-logb-non-positive = logb of non-positive number { $x }
+err-domain-logb-base = logb base { $base } must be positive and not 1
+err-domain-root-order = root order { $n } must be a non-zero integer
+err-domain-even-root-negative = even root of negative number { $x }
+err-domain-sqrt-negative = sqrt of negative number { $x }
+err-domain-needs-r-in-0-n = { $name } needs 0 <= r <= n, got n = { $n }, r = { $r }
+err-domain-npr-overflows = npr of { $n } and { $r } overflows
+err-domain-no-prime-below = no prime below { $n }
+err-domain-modpow-exponent = modpow exponent { $e } must be >= 0
+err-domain-totient-positive = totient of { $n } must be a positive integer
+err-domain-ndivisors-positive = ndivisors of { $n } must be a positive integer
+err-domain-factors-positive = factors of { $n } must be a positive integer
+err-domain-split-nonempty-separator = split needs a non-empty separator
+err-domain-find-nonempty-text = find needs a non-empty text to search for
+err-domain-replace-nonempty-text = replace needs a non-empty text to replace
+err-domain-fixed-digits-range = fixed expects a whole number of digits from 0 to 15, got { $digits }
+err-domain-mode-empty-list = mode of an empty list
+err-domain-range-empty-list = range of an empty list
+err-domain-needs-list-and-k = { $name } needs a non-empty list and k in 1..3
+err-domain-needs-df = { $name } needs df > 0, got { $df }
+err-domain-of-a-negative-x = { $name } of a negative x
+err-domain-needs-n-non-negative = { $name } needs n >= 0, got { $n }
+err-domain-needs-lambda = { $name } needs lambda >= 0, got { $lambda }
+err-domain-amort-periods = amort needs a whole number of periods, got { $n }
+err-domain-amort-period-range = amort's period k must be between 0 and { $n }, got { $k }
+err-domain-ztest-needs-points = ztest needs at least 2 data points
+err-domain-ztest-needs-sigma = ztest needs sigma > 0, got { $sigma }
+err-domain-ttest-needs-points = ttest needs at least 2 data points
+err-domain-ttestpaired-needs-pairs = ttestpaired needs at least 2 pairs
+err-domain-anova-groups = anova needs non-empty groups
+err-domain-anova-more-points = anova needs more data points than groups
+err-domain-zinterval-data = zinterval needs data
+err-domain-tinterval-needs-points = tinterval needs at least 2 data points
+err-domain-expected-counts-positive = expected counts must be positive, got { $e }
+err-domain-step-nonzero = the step must be a nonzero number, got { $step }
+err-domain-for-iteration-limit = for runs at most { $max } iterations, got { $count }
+err-domain-zero-quaternion-power = cannot raise the zero quaternion to a power
+err-domain-negative-base-power = power of a negative base with a non-integer exponent; use root(n, x) for real roots
+err-domain-month-out-of-range = month { $m } is outside 1..12
+err-domain-day-out-of-range = day { $d } is outside 1..{ $month_len } for month { $m } of { $y }
+err-domain-expects-julian-date = { $name } expects a Julian Date of 0 or more (the epoch, -4712 Jan 1.5), got { $jd }
+err-domain-airmass-altitude = airmass needs an altitude in 0 < alt <= 90 degrees, got { $alt }
+err-domain-dawes-aperture = dawes needs a positive aperture in millimetres, got { $d }
+err-domain-needs-eccentricity = { $name } needs an eccentricity in 0..1, got { $e }
+err-domain-did-not-converge = { $name } did not converge for M = { $m }, e = { $e }
+err-domain-jy2mag-flux = jy2mag needs a positive flux density in Jy, got { $jy }
+err-domain-unknown-body-number = unknown body { $number }: Mercury 1..Neptune 8, Pluto 9, Sun 10, Moon 11
+err-domain-earth-is-observer = Earth is the observer, not a target: pick a body 1, 2, 4..11
+err-domain-snapshot-unreadable = system snapshot unreadable: { $e }
+err-domain-snapshot-missing-key = ephemeris snapshot missing { $key }
+err-domain-snapshot-no-entry = ephemeris snapshot has no entry for { $body }
+err-domain-needs-latitude = { $name } needs a latitude in -90..90 degrees, got { $lat }
+err-domain-never-on-that-day = { $body } never { $event }s on that local day at that latitude
+err-domain-no-magnitude = no magnitude for { $body }
+err-domain-satellites-jupiter-saturn = { $name } tabulates satellites of Jupiter (5) and Saturn (6) only, got body { $planet }
+err-domain-season-crossing = the season crossing for { $year } fell outside its search window
+err-domain-year-within-i32 = { $name } needs a year within i32, got { $year }
+err-domain-jupiter-satellites = Jupiter's satellites are 1 Io, 2 Europa, 3 Ganymede, 4 Callisto
+err-domain-saturn-satellites = Saturn's satellites are 1 Mimas, 2 Enceladus, 3 Tethys, 4 Dione, 5 Rhea, 6 Titan, 7 Hyperion, 8 Iapetus
+err-domain-no-finite-surface-values = no finite values for the surface: { $source }
+# Dimension errors (ADR-0098, ticket #334)
+err-dimension-cannot-convert = cannot convert { $v } to { $unit }: the dimensions do not match
+err-dimension-cannot-compare = cannot compare { $a } and { $b }
+err-dimension-cannot-sqrt = cannot take the square root of { $v }: the dimensions do not divide evenly
+err-dimension-cannot-add-or-subtract = cannot { $op } { $a } and { $b }
+err-dimension-overflow = the dimensions overflow
+# I/O errors (ADR-0098, ticket #334)
+err-io = { $error }

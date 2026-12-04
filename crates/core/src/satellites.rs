@@ -161,7 +161,9 @@ fn project_e5(
 pub fn galilean(sat: usize, jd_utc: f64) -> Result<SatView, EpherError> {
     if !(1..=4).contains(&sat) {
         return Err(domain_error(
+            "err-domain-jupiter-satellites",
             "Jupiter's satellites are 1 Io, 2 Europa, 3 Ganymede, 4 Callisto",
+            vec![],
         ));
     }
     let jde = jd_tt_of(jd_utc);
@@ -866,8 +868,10 @@ fn project46(v: [f64; 3], q: &Q, lambda0: f64, beta0: f64) -> [f64; 3] {
 pub fn saturn_moon(sat: usize, jd_utc: f64) -> Result<SatView, EpherError> {
     if !(1..=8).contains(&sat) {
         return Err(domain_error(
+            "err-domain-saturn-satellites",
             "Saturn's satellites are 1 Mimas, 2 Enceladus, 3 Tethys, 4 Dione, \
              5 Rhea, 6 Titan, 7 Hyperion, 8 Iapetus",
+            vec![],
         ));
     }
     let jde = jd_tt_of(jd_utc);

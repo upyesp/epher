@@ -556,9 +556,9 @@ pub enum EpherError {
     #[error("unknown name: {0}")]
     UnknownName(String),
     #[error("domain error: {0}")]
-    Domain(String),
+    Domain(KeyedMessage),
     #[error("dimension error: {0}")]
-    Dimension(String),
+    Dimension(KeyedMessage),
     #[error("division by zero")]
     ZeroDivision,
     #[error("step limit exceeded")]
@@ -584,16 +584,15 @@ pub enum EpherError {
     )]
     FunctionNameTaken(String, &'static str),
     #[error("io error: {0}")]
-    Io(String),
+    Io(KeyedMessage),
 }
 
-/// A localisable error message (ADR-0098, amended by ticket #331 for
-/// the prose carriers): the stable catalogue key and typed arguments a
-/// Fluent message fills, beside the English template that [`Display`
-/// ] renders byte-identically for logs, the CLI, and the tests that
-/// pin it. `{name}` slots in the template fill from the arguments by
-/// name; text outside a known slot stays literal, so interim prose
-/// survives untouched until its ticket keys it.
+/// A localisable error message (ADR-0098): the stable catalogue key
+/// and typed arguments a Fluent message fills, beside the English
+/// template that [`Display`] renders byte-identically for logs, the
+/// CLI, and the tests that pin it. `{name}` slots in the template
+/// fill from the arguments by name; text outside a known slot stays
+/// literal.
 #[derive(Debug, Clone, PartialEq)]
 pub struct KeyedMessage {
     key: Option<&'static str>,
@@ -614,8 +613,10 @@ impl KeyedMessage {
         }
     }
 
-    /// The stable catalogue key; `None` while the message is still
-    /// interim prose (the conversion moves ticket by ticket).
+    /// The stable catalogue key; always present since the prose
+    /// constructors retired (ticket #334). The `Option` remains only
+    /// so [`EpherError::message_key`] can hand the renderer seam its
+    /// fallback shape.
     pub fn key(&self) -> Option<&'static str> {
         self.key
     }
@@ -623,24 +624,6 @@ impl KeyedMessage {
     /// The typed arguments, named exactly as the catalogue placeholders.
     pub fn args(&self) -> &[(&'static str, String)] {
         &self.args
-    }
-}
-
-// Unconverted raise sites land here as keyless prose until their
-// ticket keys them; Display renders the prose untouched.
-impl From<String> for KeyedMessage {
-    fn from(prose: String) -> Self {
-        Self {
-            key: None,
-            english: prose,
-            args: Vec::new(),
-        }
-    }
-}
-
-impl From<&'static str> for KeyedMessage {
-    fn from(prose: &'static str) -> Self {
-        Self::from(prose.to_string())
     }
 }
 
@@ -679,14 +662,18 @@ impl std::fmt::Display for KeyedMessage {
 impl EpherError {
     /// The stable catalogue key this error localises under (ADR-0098).
     /// The English Display stays the one true text beside it: logs,
-    /// piping, and the CLI read Display, and any variant without a key
-    /// yet (the prose carriers, converted ticket by ticket) reports
-    /// `None`, which tells a renderer to fall back to Display.
+    /// piping, and the CLI read Display. Since ticket #334 retired the
+    /// prose constructors, every variant answers with a key, so a
+    /// renderer never falls back to Display in practice; the `None`
+    /// arm stays as the seam's contract, not a reachable path.
     pub fn message_key(&self) -> Option<&'static str> {
         match self {
             EpherError::UnknownName(_) => Some("err-unknown-name"),
             EpherError::Type(m) => m.key(),
             EpherError::Parse(m) => m.key(),
+            EpherError::Domain(m) => m.key(),
+            EpherError::Dimension(m) => m.key(),
+            EpherError::Io(m) => m.key(),
             EpherError::AssignToConstant(_) => Some("err-assign-to-constant"),
             EpherError::AssignToFunction(_) => Some("err-assign-to-function"),
             EpherError::ImaginaryReserved => Some("err-imaginary-reserved"),
@@ -697,13 +684,11 @@ impl EpherError {
             EpherError::FunctionNameTaken(_, _) => Some("err-function-name-taken"),
             EpherError::ZeroDivision => Some("err-zero-division"),
             EpherError::StepLimit => Some("err-step-limit"),
-            _ => None,
         }
     }
 
     /// The typed arguments the key's message fills, named exactly as
-    /// the catalogue placeholders (`{ $name }`). Empty for variants
-    /// without a key yet.
+    /// the catalogue placeholders (`{ $name }`).
     pub fn message_args(&self) -> Vec<(&'static str, String)> {
         match self {
             EpherError::UnknownName(name) => vec![("name", name.clone())],
@@ -721,7 +706,12 @@ impl EpherError {
             | EpherError::FunctionNameTaken(name, kind) => {
                 vec![("name", name.clone()), ("kind", kind.to_string())]
             }
-            _ => Vec::new(),
+            EpherError::Domain(m) | EpherError::Dimension(m) | EpherError::Io(m) => {
+                m.args().to_vec()
+            }
+            EpherError::ZeroDivision
+            | EpherError::StepLimit
+            | EpherError::ImaginaryReserved => Vec::new(),
         }
     }
 }
@@ -2825,10 +2815,14 @@ pub fn eval(expr: &Expression, env: &Env) -> Result<Value, EpherError> {
                 unit: _,
             } => {
                 if d != *dims {
-                    return Err(dimension_error(&format!(
-                        "cannot convert {} to {unit}: the dimensions do not match",
-                        quantity_display(value, d, None)
-                    )));
+                    return Err(dimension_error(
+                        "err-dimension-cannot-convert",
+                        "cannot convert {v} to {unit}: the dimensions do not match",
+                        vec![
+                            ("v", quantity_display(value, d, None)),
+                            ("unit", unit.to_string()),
+                        ],
+                    ));
                 }
                 // The SI value is unchanged; the display unit only
                 // rescales what is shown.
@@ -3045,11 +3039,14 @@ pub fn eval(expr: &Expression, env: &Env) -> Result<Value, EpherError> {
                     let (a, da, ua) = as_quantity(l)?;
                     let (b, db, ub) = as_quantity(r)?;
                     if da != db {
-                        return Err(dimension_error(&format!(
-                            "cannot compare {} and {}",
-                            quantity_display(a, da, ua),
-                            quantity_display(b, db, ub)
-                        )));
+                        return Err(dimension_error(
+                            "err-dimension-cannot-compare",
+                            "cannot compare {a} and {b}",
+                            vec![
+                                ("a", quantity_display(a, da, ua)),
+                                ("b", quantity_display(b, db, ub)),
+                            ],
+                        ));
                     }
                     let result = match op {
                         CmpOp::Gt => a > b,
@@ -3260,9 +3257,11 @@ pub fn eval(expr: &Expression, env: &Env) -> Result<Value, EpherError> {
                         1 => {
                             let n = integer_arg(name, &values)?;
                             if !matches!(n, 8 | 16 | 32 | 64) {
-                                return Err(domain_error(format!(
-                                    "bits expects 8, 16, 32, or 64, got {n}"
-                                )));
+                                return Err(domain_error(
+                                    "err-domain-bits-expects",
+                                    "bits expects 8, 16, 32, or 64, got {n}",
+                                    vec![("n", n.to_string())],
+                                ));
                             }
                             env.word_bits.set(n as u32);
                             Ok(Value::Float(n as f64))
@@ -3444,9 +3443,11 @@ fn eval_random(name: &str, args: Vec<Value>, env: &Env) -> Result<Value, EpherEr
                 2 => {
                     let (a, b) = two_floats(name, &args)?;
                     if a.partial_cmp(&b) != Some(std::cmp::Ordering::Less) {
-                        return Err(domain_error(format!(
-                            "random(a, b) needs a < b, got {a} and {b}"
-                        )));
+                        return Err(domain_error(
+                            "err-domain-random-needs-a-lt-b",
+                            "random(a, b) needs a < b, got {a} and {b}",
+                            vec![("a", a.to_string()), ("b", b.to_string())],
+                        ));
                     }
                     Ok(Value::Float(a + (b - a) * u))
                 }
@@ -3464,7 +3465,11 @@ fn eval_random(name: &str, args: Vec<Value>, env: &Env) -> Result<Value, EpherEr
             // exactly like `random` (Desmos randomNormal, TI randNorm).
             let (mu, sigma) = two_floats(name, &args)?;
             if sigma <= 0.0 {
-                return Err(domain_error(format!("{name} needs sigma > 0, got {sigma}")));
+                return Err(domain_error(
+        "err-domain-needs-sigma",
+        "{name} needs sigma > 0, got {sigma}",
+        vec![("name", name.to_string()), ("sigma", sigma.to_string())],
+    ));
             }
             let uniform = || {
                 let u = ((next(env) >> 11) as f64) * (1.0 / 9_007_199_254_740_992.0);
@@ -3483,9 +3488,11 @@ fn eval_random(name: &str, args: Vec<Value>, env: &Env) -> Result<Value, EpherEr
         _ => {
             let (a, b) = integer_pair(name, &args)?;
             if a > b {
-                return Err(domain_error(format!(
-                    "randint(a, b) needs a <= b, got {a} and {b}"
-                )));
+                return Err(domain_error(
+                    "err-domain-randint-needs-a-le-b",
+                    "randint(a, b) needs a <= b, got {a} and {b}",
+                    vec![("a", a.to_string()), ("b", b.to_string())],
+                ));
             }
             let m = (b - a) as u64 + 1;
             let high = loop {
@@ -4328,7 +4335,7 @@ pub(crate) fn quartile_sorted(xs: &[f64], k: u32) -> f64 {
 pub(crate) fn linear_fit(xs: &[f64], ys: &[f64]) -> Result<(f64, f64, f64), EpherError> {
     let n = xs.len();
     if n < 2 {
-        return Err(domain_error("linear fit needs at least 2 points"));
+        return Err(domain_error("err-domain-linear-fit-needs-2-points", "linear fit needs at least 2 points", vec![]));
     }
     let mx = xs.iter().sum::<f64>() / n as f64;
     let my = ys.iter().sum::<f64>() / n as f64;
@@ -4344,7 +4351,9 @@ pub(crate) fn linear_fit(xs: &[f64], ys: &[f64]) -> Result<(f64, f64, f64), Ephe
     }
     if sxx == 0.0 {
         return Err(domain_error(
+            "err-domain-linear-fit-needs-distinct-x",
             "linear fit needs at least 2 distinct x values",
+            vec![],
         ));
     }
     let a = sxy / sxx;
@@ -4477,7 +4486,7 @@ pub fn fit_regression(kind: FitKind, xs: &[f64], ys: &[f64]) -> Result<Fit, Ephe
         }
         FitKind::Quadratic => {
             if xs.len() < 3 {
-                return Err(domain_error("quadratic fit needs at least 3 points"));
+                return Err(domain_error("err-domain-quadratic-fit-needs-3-points", "quadratic fit needs at least 3 points", vec![]));
             }
             // The normal equations of the Vandermonde design [x² x 1]:
             // solve the 3×3 Gram system for [a, b, c].
@@ -4497,7 +4506,9 @@ pub fn fit_regression(kind: FitKind, xs: &[f64], ys: &[f64]) -> Result<Fit, Ephe
             let Some([a, b, c]) = solve3([[s4, s3, s2], [s3, s2, s1], [s2, s1, s0]], [t2, t1, t0])
             else {
                 return Err(domain_error(
+                    "err-domain-quadratic-fit-needs-distinct-x",
                     "quadratic fit needs at least 3 distinct x values",
+                    vec![],
                 ));
             };
             let fitted: Vec<f64> = xs.iter().map(|&x| (a * x + b) * x + c).collect();
@@ -4506,17 +4517,23 @@ pub fn fit_regression(kind: FitKind, xs: &[f64], ys: &[f64]) -> Result<Fit, Ephe
         }
         FitKind::Exponential => {
             if xs.len() < 2 {
-                return Err(domain_error("exponential fit needs at least 2 points"));
+                return Err(domain_error(
+        "err-domain-exponential-fit-needs-2-points",
+        "exponential fit needs at least 2 points",
+        vec![],
+    ));
             }
             if ys.iter().any(|&y| y <= 0.0) {
                 return Err(domain_error(
+                    "err-domain-exponential-fit-needs-positive-y",
                     "exponential fit needs y > 0 (the model is y = a*e^(b*x))",
+                    vec![],
                 ));
             }
             let ly: Vec<f64> = ys.iter().map(|y| y.ln()).collect();
             let (b, ln_a, r) = linear_fit(xs, &ly)?;
             if ln_a > 700.0 {
-                return Err(domain_error("the exponential fit overflows"));
+                return Err(domain_error("err-domain-exponential-fit-overflows", "the exponential fit overflows", vec![]));
             }
             Ok(Fit {
                 kind,
@@ -4528,18 +4545,20 @@ pub fn fit_regression(kind: FitKind, xs: &[f64], ys: &[f64]) -> Result<Fit, Ephe
         }
         FitKind::Power => {
             if xs.len() < 2 {
-                return Err(domain_error("power fit needs at least 2 points"));
+                return Err(domain_error("err-domain-power-fit-needs-2-points", "power fit needs at least 2 points", vec![]));
             }
             if xs.iter().any(|&x| x <= 0.0) || ys.iter().any(|&y| y <= 0.0) {
                 return Err(domain_error(
+                    "err-domain-power-fit-needs-positive-x-y",
                     "power fit needs x > 0 and y > 0 (the model is y = a*x^b)",
+                    vec![],
                 ));
             }
             let lx: Vec<f64> = xs.iter().map(|x| x.ln()).collect();
             let ly: Vec<f64> = ys.iter().map(|y| y.ln()).collect();
             let (b, ln_a, r) = linear_fit(&lx, &ly)?;
             if ln_a > 700.0 {
-                return Err(domain_error("the power fit overflows"));
+                return Err(domain_error("err-domain-power-fit-overflows", "the power fit overflows", vec![]));
             }
             Ok(Fit {
                 kind,
@@ -4551,11 +4570,17 @@ pub fn fit_regression(kind: FitKind, xs: &[f64], ys: &[f64]) -> Result<Fit, Ephe
         }
         FitKind::Logarithmic => {
             if xs.len() < 2 {
-                return Err(domain_error("logarithmic fit needs at least 2 points"));
+                return Err(domain_error(
+        "err-domain-logarithmic-fit-needs-2-points",
+        "logarithmic fit needs at least 2 points",
+        vec![],
+    ));
             }
             if xs.iter().any(|&x| x <= 0.0) {
                 return Err(domain_error(
+                    "err-domain-logarithmic-fit-needs-positive-x",
                     "logarithmic fit needs x > 0 (the model is y = a + b*ln(x))",
+                    vec![],
                 ));
             }
             let lx: Vec<f64> = xs.iter().map(|x| x.ln()).collect();
@@ -5003,9 +5028,11 @@ fn count_arg(name: &str, v: f64) -> Result<i64, EpherError> {
 /// The probability argument of a CDF inverse or a test level.
 fn prob_arg(name: &str, v: f64) -> Result<f64, EpherError> {
     if !(0.0..=1.0).contains(&v) {
-        return Err(domain_error(format!(
-            "{name} expects a probability in 0..1, got {v}"
-        )));
+        return Err(domain_error(
+            "err-domain-expects-probability",
+            "{name} expects a probability in 0..1, got {v}",
+            vec![("name", name.to_string()), ("v", v.to_string())],
+        ));
     }
     Ok(v)
 }
@@ -6553,16 +6580,20 @@ fn one_string(name: &str, args: &[Value]) -> Result<String, EpherError> {
 /// to the end. Chars, not bytes, so accented letters count as one.
 fn substr_chars(s: &str, start: f64, len: f64) -> Result<String, EpherError> {
     if start < 1.0 || start.fract() != 0.0 {
-        return Err(domain_error(format!(
-            "substr's start is a whole number from 1, got {start}"
-        )));
+        return Err(domain_error(
+            "err-domain-substr-start",
+            "substr's start is a whole number from 1, got {start}",
+            vec![("start", start.to_string())],
+        ));
     }
     // An infinite length means "the rest of the string" (the one-argument
     // form); only a finite length is validated.
     if !len.is_infinite() && (len < 0.0 || len.fract() != 0.0) {
-        return Err(domain_error(format!(
-            "substr's length is a whole number from 0, got {len}"
-        )));
+        return Err(domain_error(
+            "err-domain-substr-length",
+            "substr's length is a whole number from 0, got {len}",
+            vec![("len", len.to_string())],
+        ));
     }
     let chars: Vec<char> = s.chars().collect();
     let begin = (start as usize - 1).min(chars.len());
@@ -6819,7 +6850,11 @@ fn any_floats(name: &str, args: &[Value]) -> Result<Vec<f64>, EpherError> {
     if args.len() == 1 {
         if let Value::List(items) = &args[0] {
             if items.is_empty() {
-                return Err(domain_error(format!("{name} of an empty list")));
+                return Err(domain_error(
+        "err-domain-of-an-empty-list",
+        "{name} of an empty list",
+        vec![("name", name.to_string())],
+    ));
             }
             let mut out = Vec::with_capacity(items.len());
             for item in items {
@@ -6855,9 +6890,13 @@ fn any_floats(name: &str, args: &[Value]) -> Result<Vec<f64>, EpherError> {
     Ok(out)
 }
 
-/// Reject an out-of-domain argument.
-fn domain_error(message: impl std::fmt::Display) -> EpherError {
-    EpherError::Domain(message.to_string())
+/// Reject an out-of-domain argument with a keyed message (ADR-0098).
+fn domain_error(
+    key: &'static str,
+    english: &str,
+    args: Vec<(&'static str, String)>,
+) -> EpherError {
+    EpherError::Domain(KeyedMessage::new(key, english, args))
 }
 
 // --- exact fractions and display formats (ADR-0043) -------------------
@@ -7301,13 +7340,21 @@ fn integer_pair(name: &str, args: &[Value]) -> Result<(i64, i64), EpherError> {
 /// n! as a float, erroring for negatives and beyond 170! (the f64 limit).
 fn factorial_value(n: i64) -> Result<f64, EpherError> {
     if n < 0 {
-        return Err(domain_error(format!("factorial of negative number {n}")));
+        return Err(domain_error(
+        "err-domain-factorial-negative",
+        "factorial of negative number {n}",
+        vec![("n", n.to_string())],
+    ));
     }
     let mut acc = 1.0;
     for i in 2..=n {
         acc *= i as f64;
         if !acc.is_finite() {
-            return Err(domain_error(format!("factorial of {n} overflows")));
+            return Err(domain_error(
+        "err-domain-factorial-overflows",
+        "factorial of {n} overflows",
+        vec![("n", n.to_string())],
+    ));
         }
     }
     Ok(acc)
@@ -7887,9 +7934,11 @@ fn eval_tvm(name: &str, args: &[Value]) -> Result<Value, EpherError> {
         [_, _, _, _, e] => {
             let begin = one_float(name, &[e.clone()])?;
             if begin != 0.0 && begin != 1.0 {
-                return Err(domain_error(format!(
-                    "the payment timing is 0 (end) or 1 (beginning), got {begin}"
-                )));
+                return Err(domain_error(
+                    "err-domain-payment-timing",
+                    "the payment timing is 0 (end) or 1 (beginning), got {begin}",
+                    vec![("begin", begin.to_string())],
+                ));
             }
             (begin, &args[..4])
         }
@@ -7964,9 +8013,15 @@ fn bisect_rate(name: &str, f: impl Fn(f64) -> f64, lo: f64, hi: f64) -> Result<f
     let mut flo = f(lo);
     let fhi0 = f(hi);
     if flo.is_nan() || fhi0.is_nan() || flo * fhi0 > 0.0 {
-        return Err(domain_error(format!(
-            "{name}: no solution found between {lo:.4} and {hi:.4}"
-        )));
+        return Err(domain_error(
+            "err-domain-no-solution-found",
+            "{name}: no solution found between {lo} and {hi}",
+            vec![
+                ("name", name.to_string()),
+                ("lo", format!("{lo:.4}")),
+                ("hi", format!("{hi:.4}")),
+            ],
+        ));
     }
     for _ in 0..200 {
         let mid = (lo + hi) / 2.0;
@@ -8007,7 +8062,11 @@ fn finance_rate_and_flows(name: &str, args: &[Value]) -> Result<(f64, Vec<f64>),
                 }
             }
             if flows.is_empty() {
-                return Err(domain_error(format!("{name} needs at least one cash flow")));
+                return Err(domain_error(
+        "err-domain-needs-cash-flow",
+        "{name} needs at least one cash flow",
+        vec![("name", name.to_string())],
+    ));
             }
             Ok((rate, flows))
         }
@@ -8045,7 +8104,11 @@ fn finance_flows(name: &str, args: &[Value]) -> Result<Vec<f64>, EpherError> {
         }
     }
     if flows.is_empty() {
-        return Err(domain_error(format!("{name} needs at least one cash flow")));
+        return Err(domain_error(
+        "err-domain-needs-cash-flow",
+        "{name} needs at least one cash flow",
+        vec![("name", name.to_string())],
+    ));
     }
     Ok(flows)
 }
@@ -8072,9 +8135,15 @@ fn square_matrix(name: &str, m: &Value) -> Result<(usize, Vec<f64>), EpherError>
         )));
     };
     if rows != cols {
-        return Err(domain_error(format!(
-            "{name} needs a square matrix, got {rows}x{cols}"
-        )));
+        return Err(domain_error(
+            "err-domain-needs-square-matrix",
+            "{name} needs a square matrix, got {rows}x{cols}",
+            vec![
+                ("name", name.to_string()),
+                ("rows", rows.to_string()),
+                ("cols", cols.to_string()),
+            ],
+        ));
     }
     Ok((*rows, data.clone()))
 }
@@ -8174,7 +8243,7 @@ fn gauss_jordan(
     if singular_errors && row < n.min(m) {
         // a free column with no pivot means the augmented system or the
         // matrix is singular
-        return Err(domain_error("the matrix is singular"));
+        return Err(domain_error("err-domain-matrix-is-singular", "the matrix is singular", vec![]));
     }
     Ok(a)
 }
@@ -8222,14 +8291,22 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                 let v = vector_of(name, axis)?;
                 let angle = one_float(name, std::slice::from_ref(angle))?;
                 let q = Quaternion::axis_angle(v, angle)
-                    .ok_or_else(|| domain_error(format!("{name} needs a nonzero axis")))?;
+                    .ok_or_else(|| domain_error(
+        "err-domain-needs-nonzero-axis",
+        "{name} needs a nonzero axis",
+        vec![("name", name.to_string())],
+    ))?;
                 Ok(quaternion_value(q))
             }
             _ => {
                 let q = one_quaternion(name, &args)?;
                 let axis = q
                     .axis()
-                    .ok_or_else(|| domain_error("qaxis of a real quaternion: it names no axis"))?;
+                    .ok_or_else(|| domain_error(
+        "err-domain-qaxis-no-axis",
+        "qaxis of a real quaternion: it names no axis",
+        vec![],
+    ))?;
                 Ok(Value::List(axis.iter().map(|c| Value::Float(*c)).collect()))
             }
         },
@@ -8237,7 +8314,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             let q = one_quaternion(name, &args)?;
             let angle = q
                 .angle()
-                .ok_or_else(|| domain_error("qangle of the zero quaternion is undefined"))?;
+                .ok_or_else(|| domain_error(
+        "err-domain-qangle-of-zero",
+        "qangle of the zero quaternion is undefined",
+        vec![],
+    ))?;
             Ok(Value::Float(angle))
         }
         "qrot" => {
@@ -8259,7 +8340,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             let v = vector_of(name, v)?;
             let turned = q
                 .rotate(v)
-                .ok_or_else(|| domain_error("qrot by the zero quaternion is undefined"))?;
+                .ok_or_else(|| domain_error(
+        "err-domain-qrot-by-zero",
+        "qrot by the zero quaternion is undefined",
+        vec![],
+    ))?;
             Ok(Value::List(
                 turned.iter().map(|c| Value::Float(*c)).collect(),
             ))
@@ -8268,7 +8353,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             let q = one_quaternion(name, &args)?;
             let m = q
                 .to_matrix()
-                .ok_or_else(|| domain_error("q2m of the zero quaternion is undefined"))?;
+                .ok_or_else(|| domain_error(
+        "err-domain-q2m-of-zero",
+        "q2m of the zero quaternion is undefined",
+        vec![],
+    ))?;
             Ok(Value::Matrix {
                 rows: 3,
                 cols: 3,
@@ -8332,7 +8421,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             let t = one_float(name, std::slice::from_ref(t))?;
             let q = a
                 .slerp(b, t)
-                .ok_or_else(|| domain_error("qslerp needs two nonzero quaternions"))?;
+                .ok_or_else(|| domain_error(
+        "err-domain-qslerp-nonzero",
+        "qslerp needs two nonzero quaternions",
+        vec![],
+    ))?;
             Ok(quaternion_value(q))
         }
         "qconj" => Ok(quaternion_value(one_quaternion(name, &args)?.conj())),
@@ -8341,7 +8434,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             let q = one_quaternion(name, &args)?;
             let unit = q
                 .unit()
-                .ok_or_else(|| domain_error("qunit of the zero quaternion is undefined"))?;
+                .ok_or_else(|| domain_error(
+        "err-domain-qunit-of-zero",
+        "qunit of the zero quaternion is undefined",
+        vec![],
+    ))?;
             Ok(quaternion_value(unit))
         }
         "qinv" => {
@@ -8361,7 +8458,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             &args,
             |x| {
                 if x < -1.0 || x > 1.0 {
-                    Err(domain_error(format!("asin of {x} outside -1..1")))
+                    Err(domain_error(
+        "err-domain-asin-range",
+        "asin of {x} outside -1..1",
+        vec![("x", x.to_string())],
+    ))
                 } else {
                     Ok(x.asin())
                 }
@@ -8373,7 +8474,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             &args,
             |x| {
                 if x < -1.0 || x > 1.0 {
-                    Err(domain_error(format!("acos of {x} outside -1..1")))
+                    Err(domain_error(
+        "err-domain-acos-range",
+        "acos of {x} outside -1..1",
+        vec![("x", x.to_string())],
+    ))
                 } else {
                     Ok(x.acos())
                 }
@@ -8390,7 +8495,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             &args,
             |x| {
                 if x < 1.0 {
-                    Err(domain_error(format!("acosh of {x} below 1")))
+                    Err(domain_error(
+        "err-domain-acosh-below-1",
+        "acosh of {x} below 1",
+        vec![("x", x.to_string())],
+    ))
                 } else {
                     Ok(x.acosh())
                 }
@@ -8402,7 +8511,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             &args,
             |x| {
                 if x <= -1.0 || x >= 1.0 {
-                    Err(domain_error(format!("atanh of {x} outside -1..1")))
+                    Err(domain_error(
+        "err-domain-atanh-range",
+        "atanh of {x} outside -1..1",
+        vec![("x", x.to_string())],
+    ))
                 } else {
                     Ok(x.atanh())
                 }
@@ -8451,7 +8564,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             &args,
             |q| {
                 q.ln()
-                    .ok_or_else(|| domain_error("ln of the zero quaternion"))
+                    .ok_or_else(|| domain_error(
+        "err-domain-ln-of-zero-quaternion",
+        "ln of the zero quaternion",
+        vec![],
+    ))
             },
             || {
                 real_or_complex(
@@ -8459,7 +8576,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                     &args,
                     |x| {
                         if x <= 0.0 {
-                            Err(domain_error(format!("ln of non-positive number {x}")))
+                            Err(domain_error(
+        "err-domain-ln-non-positive",
+        "ln of non-positive number {x}",
+        vec![("x", x.to_string())],
+    ))
                         } else {
                             Ok(x.ln())
                         }
@@ -8475,7 +8596,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             |q| {
                 let ln = q
                     .ln()
-                    .ok_or_else(|| domain_error("log of the zero quaternion"))?;
+                    .ok_or_else(|| domain_error(
+        "err-domain-log-of-zero-quaternion",
+        "log of the zero quaternion",
+        vec![],
+    ))?;
                 Ok(ln.scale(1.0 / std::f64::consts::LN_10))
             },
             || {
@@ -8484,7 +8609,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                     &args,
                     |x| {
                         if x <= 0.0 {
-                            Err(domain_error(format!("log of non-positive number {x}")))
+                            Err(domain_error(
+        "err-domain-log-non-positive",
+        "log of non-positive number {x}",
+        vec![("x", x.to_string())],
+    ))
                         } else {
                             Ok(x.log10())
                         }
@@ -8498,7 +8627,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             &args,
             |x| {
                 if x <= 0.0 {
-                    Err(domain_error(format!("log2 of non-positive number {x}")))
+                    Err(domain_error(
+        "err-domain-log2-non-positive",
+        "log2 of non-positive number {x}",
+        vec![("x", x.to_string())],
+    ))
                 } else {
                     Ok(x.log2())
                 }
@@ -8508,12 +8641,18 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         "logb" => {
             let (base, x) = two_floats(name, &args)?;
             if x <= 0.0 {
-                return Err(domain_error(format!("logb of non-positive number {x}")));
+                return Err(domain_error(
+        "err-domain-logb-non-positive",
+        "logb of non-positive number {x}",
+        vec![("x", x.to_string())],
+    ));
             }
             if base <= 0.0 || base == 1.0 {
-                return Err(domain_error(format!(
-                    "logb base {base} must be positive and not 1"
-                )));
+                return Err(domain_error(
+                    "err-domain-logb-base",
+                    "logb base {base} must be positive and not 1",
+                    vec![("base", base.to_string())],
+                ));
             }
             Ok(Value::Float(x.log(base)))
         }
@@ -8528,12 +8667,18 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             // root(n, x): the real nth root; odd roots of negatives are negative
             let (n, x) = two_floats(name, &args)?;
             if n == 0.0 || n.fract() != 0.0 {
-                return Err(domain_error(format!(
-                    "root order {n} must be a non-zero integer"
-                )));
+                return Err(domain_error(
+                    "err-domain-root-order",
+                    "root order {n} must be a non-zero integer",
+                    vec![("n", n.to_string())],
+                ));
             }
             if x < 0.0 && n % 2.0 == 0.0 {
-                return Err(domain_error(format!("even root of negative number {x}")));
+                return Err(domain_error(
+        "err-domain-even-root-negative",
+        "even root of negative number {x}",
+        vec![("x", x.to_string())],
+    ));
             }
             if x < 0.0 {
                 Ok(Value::Float(-((-x).powf(1.0 / n))))
@@ -8673,13 +8818,18 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         "sqrt" => match one_arg(name, &args)? {
             Value::Quantity { value, dims, .. } => {
                 if *value < 0.0 {
-                    return Err(domain_error(format!("sqrt of negative number {value}")));
+                    return Err(domain_error(
+        "err-domain-sqrt-negative",
+        "sqrt of negative number {x}",
+        vec![("x", value.to_string())],
+    ));
                 }
                 if dims.iter().any(|e| e % 2 != 0) {
-                    return Err(dimension_error(&format!(
-                        "cannot take the square root of {}: the dimensions do not divide evenly",
-                        quantity_display(*value, *dims, None)
-                    )));
+                    return Err(dimension_error(
+                        "err-dimension-cannot-sqrt",
+                        "cannot take the square root of {v}: the dimensions do not divide evenly",
+                        vec![("v", quantity_display(*value, *dims, None))],
+                    ));
                 }
                 let half = dims.map(|e| e / 2);
                 Ok(finish_quantity(value.sqrt(), half, None))
@@ -8702,7 +8852,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                 &args,
                 |x| {
                     if x < 0.0 {
-                        Err(domain_error(format!("sqrt of negative number {x}")))
+                        Err(domain_error(
+        "err-domain-sqrt-negative",
+        "sqrt of negative number {x}",
+        vec![("x", x.to_string())],
+    ))
                     } else {
                         Ok(x.sqrt())
                     }
@@ -8764,9 +8918,15 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         "ncr" | "npr" => {
             let (n, r) = integer_pair(name, &args)?;
             if n < 0 || r < 0 || r > n {
-                return Err(domain_error(format!(
-                    "{name} needs 0 <= r <= n, got n = {n}, r = {r}"
-                )));
+                return Err(domain_error(
+                    "err-domain-needs-r-in-0-n",
+                    "{name} needs 0 <= r <= n, got n = {n}, r = {r}",
+                    vec![
+                        ("name", name.to_string()),
+                        ("n", n.to_string()),
+                        ("r", r.to_string()),
+                    ],
+                ));
             }
             // keep r small for ncr: C(n, r) == C(n, n-r)
             let r = if name == "ncr" { r.min(n - r) } else { r };
@@ -8779,7 +8939,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                 } else {
                     acc *= (n - i) as f64;
                     if !acc.is_finite() {
-                        return Err(domain_error(format!("npr of {n} and {r} overflows")));
+                        return Err(domain_error(
+        "err-domain-npr-overflows",
+        "npr of {n} and {r} overflows",
+        vec![("n", n.to_string()), ("r", r.to_string())],
+    ));
                     }
                 }
             }
@@ -8831,7 +8995,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         "prevprime" => {
             let n = integer_arg(name, &args)?;
             if n <= 2 {
-                return Err(domain_error(format!("no prime below {n}")));
+                return Err(domain_error(
+        "err-domain-no-prime-below",
+        "no prime below {n}",
+        vec![("n", n.to_string())],
+    ));
             }
             let mut candidate = n - 1;
             while !is_prime_u64(candidate as u64) {
@@ -8883,7 +9051,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                 return Err(EpherError::ZeroDivision);
             }
             if e < 0 {
-                return Err(domain_error(format!("modpow exponent {e} must be >= 0")));
+                return Err(domain_error(
+        "err-domain-modpow-exponent",
+        "modpow exponent {e} must be >= 0",
+        vec![("e", e.to_string())],
+    ));
             }
             // exact via big integers: modpow(2, 100, 1000000007) is exact,
             // not a rounded float - the whole point of modular powers
@@ -8893,9 +9065,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         "totient" => {
             let n = integer_arg(name, &args)?;
             if n <= 0 {
-                return Err(domain_error(format!(
-                    "totient of {n} must be a positive integer"
-                )));
+                return Err(domain_error(
+                    "err-domain-totient-positive",
+                    "totient of {n} must be a positive integer",
+                    vec![("n", n.to_string())],
+                ));
             }
             let phi = prime_factorization(n as u64)
                 .iter()
@@ -8905,9 +9079,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         "ndivisors" => {
             let n = integer_arg(name, &args)?;
             if n <= 0 {
-                return Err(domain_error(format!(
-                    "ndivisors of {n} must be a positive integer"
-                )));
+                return Err(domain_error(
+                    "err-domain-ndivisors-positive",
+                    "ndivisors of {n} must be a positive integer",
+                    vec![("n", n.to_string())],
+                ));
             }
             let count = prime_factorization(n as u64)
                 .iter()
@@ -8917,9 +9093,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         "factors" => {
             let n = integer_arg(name, &args)?;
             if n <= 0 {
-                return Err(domain_error(format!(
-                    "factors of {n} must be a positive integer"
-                )));
+                return Err(domain_error(
+                    "err-domain-factors-positive",
+                    "factors of {n} must be a positive integer",
+                    vec![("n", n.to_string())],
+                ));
             }
             let spelled = prime_factorization(n as u64)
                 .iter()
@@ -9049,7 +9227,9 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             let sep = one_string("split", std::slice::from_ref(sep))?;
             if sep.is_empty() {
                 return Err(domain_error(
-                    "split needs a non-empty separator".to_string(),
+                    "err-domain-split-nonempty-separator",
+                    "split needs a non-empty separator",
+                    vec![],
                 ));
             }
             Ok(Value::List(
@@ -9102,7 +9282,9 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             let sub = one_string("find", std::slice::from_ref(sub))?;
             if sub.is_empty() {
                 return Err(domain_error(
-                    "find needs a non-empty text to search for".to_string(),
+                    "err-domain-find-nonempty-text",
+                    "find needs a non-empty text to search for",
+                    vec![],
                 ));
             }
             Ok(Value::Float(
@@ -9125,7 +9307,9 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             let new = one_string("replace", &[v3.clone()])?;
             if old.is_empty() {
                 return Err(domain_error(
-                    "replace needs a non-empty text to replace".to_string(),
+                    "err-domain-replace-nonempty-text",
+                    "replace needs a non-empty text to replace",
+                    vec![],
                 ));
             }
             Ok(Value::Str(s.replace(old.as_str(), new.as_str())))
@@ -9136,9 +9320,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             [x, Value::Float(digits)] => {
                 let value = one_float("fixed", std::slice::from_ref(x))?;
                 if *digits < 0.0 || digits.fract() != 0.0 || *digits > 15.0 {
-                    return Err(domain_error(format!(
-                        "fixed expects a whole number of digits from 0 to 15, got {digits}"
-                    )));
+                    return Err(domain_error(
+                        "err-domain-fixed-digits-range",
+                        "fixed expects a whole number of digits from 0 to 15, got {digits}",
+                        vec![("digits", digits.to_string())],
+                    ));
                 }
                 Ok(Value::Str(format!("{value:.*}", *digits as usize)))
             }
@@ -9157,7 +9343,7 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         "mode" => {
             let xs = any_floats(name, &args)?;
             if xs.is_empty() {
-                return Err(domain_error("mode of an empty list"));
+                return Err(domain_error("err-domain-mode-empty-list", "mode of an empty list", vec![]));
             }
             let mut counts = std::collections::HashMap::<u64, (f64, usize)>::new();
             for x in &xs {
@@ -9179,7 +9365,7 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         "range" => {
             let xs = any_floats(name, &args)?;
             if xs.is_empty() {
-                return Err(domain_error("range of an empty list"));
+                return Err(domain_error("err-domain-range-empty-list", "range of an empty list", vec![]));
             }
             let (lo, hi) = xs
                 .iter()
@@ -9208,9 +9394,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                 ))
             })?;
             if !(1..=3).contains(&k) || list.is_empty() {
-                return Err(domain_error(format!(
-                    "{name} needs a non-empty list and k in 1..3"
-                )));
+                return Err(domain_error(
+                    "err-domain-needs-list-and-k",
+                    "{name} needs a non-empty list and k in 1..3",
+                    vec![("name", name.to_string())],
+                ));
             }
             let mut xs: Vec<f64> = Vec::with_capacity(list.len());
             for item in &list {
@@ -9264,7 +9452,7 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                 }
             };
             if xs.is_empty() {
-                return Err(domain_error("linear fit needs at least 2 points"));
+                return Err(domain_error("err-domain-linear-fit-needs-2-points", "linear fit needs at least 2 points", vec![]));
             }
             let (a, b, r) = linear_fit(&xs, &ys)?;
             Ok(Value::Str(format!(
@@ -9304,7 +9492,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                 }
             };
             if sigma <= 0.0 {
-                return Err(domain_error(format!("{name} needs sigma > 0, got {sigma}")));
+                return Err(domain_error(
+        "err-domain-needs-sigma",
+        "{name} needs sigma > 0, got {sigma}",
+        vec![("name", name.to_string()), ("sigma", sigma.to_string())],
+    ));
             }
             match name {
                 "normpdf" => Ok(Value::Float(norm_pdf((x - mu) / sigma) / sigma)),
@@ -9318,7 +9510,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         "tpdf" | "tcdf" | "invt" => {
             let (x, df) = two_floats(name, &args)?;
             if df <= 0.0 {
-                return Err(domain_error(format!("{name} needs df > 0, got {df}")));
+                return Err(domain_error(
+        "err-domain-needs-df",
+        "{name} needs df > 0, got {df}",
+        vec![("name", name.to_string()), ("df", df.to_string())],
+    ));
             }
             match name {
                 "tpdf" => Ok(Value::Float(t_pdf(x, df))),
@@ -9339,18 +9535,30 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         "chi2pdf" | "chi2cdf" | "invchi2" => {
             let (x, df) = two_floats(name, &args)?;
             if df <= 0.0 {
-                return Err(domain_error(format!("{name} needs df > 0, got {df}")));
+                return Err(domain_error(
+        "err-domain-needs-df",
+        "{name} needs df > 0, got {df}",
+        vec![("name", name.to_string()), ("df", df.to_string())],
+    ));
             }
             match name {
                 "chi2pdf" => {
                     if x < 0.0 {
-                        return Err(domain_error(format!("{name} of a negative x")));
+                        return Err(domain_error(
+        "err-domain-of-a-negative-x",
+        "{name} of a negative x",
+        vec![("name", name.to_string())],
+    ));
                     }
                     Ok(Value::Float(chi2_pdf(x, df)))
                 }
                 "chi2cdf" => {
                     if x < 0.0 {
-                        return Err(domain_error(format!("{name} of a negative x")));
+                        return Err(domain_error(
+        "err-domain-of-a-negative-x",
+        "{name} of a negative x",
+        vec![("name", name.to_string())],
+    ));
                     }
                     Ok(Value::Float(chi2_cdf(x, df)))
                 }
@@ -9373,7 +9581,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             let n = count_arg(name, n)?;
             let p = prob_arg(name, p)?;
             if n < 0 {
-                return Err(domain_error(format!("{name} needs n >= 0, got {n}")));
+                return Err(domain_error(
+        "err-domain-needs-n-non-negative",
+        "{name} needs n >= 0, got {n}",
+        vec![("name", name.to_string()), ("n", n.to_string())],
+    ));
             }
             if name == "binompdf" {
                 Ok(Value::Float(binom_pdf(k, n, p)))
@@ -9389,9 +9601,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             let (k, lambda) = two_floats(name, &args)?;
             let k = count_arg(name, k)?;
             if lambda < 0.0 {
-                return Err(domain_error(format!(
-                    "{name} needs lambda >= 0, got {lambda}"
-                )));
+                return Err(domain_error(
+                    "err-domain-needs-lambda",
+                    "{name} needs lambda >= 0, got {lambda}",
+                    vec![("name", name.to_string()), ("lambda", lambda.to_string())],
+                ));
             }
             if name == "poissonpdf" {
                 Ok(Value::Float(poisson_pdf(k, lambda)))
@@ -9495,14 +9709,18 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
         "amort" => {
             let (p, r, n, k) = four_floats(name, &args)?;
             if n <= 0.0 || n.fract() != 0.0 {
-                return Err(domain_error(format!(
-                    "amort needs a whole number of periods, got {n}"
-                )));
+                return Err(domain_error(
+                    "err-domain-amort-periods",
+                    "amort needs a whole number of periods, got {n}",
+                    vec![("n", n.to_string())],
+                ));
             }
             if k < 0.0 || k > n {
-                return Err(domain_error(format!(
-                    "amort's period k must be between 0 and {n}, got {k}"
-                )));
+                return Err(domain_error(
+                    "err-domain-amort-period-range",
+                    "amort's period k must be between 0 and {n}, got {k}",
+                    vec![("n", n.to_string()), ("k", k.to_string())],
+                ));
             }
             let balance = if r == 0.0 {
                 p * (1.0 - k / n)
@@ -9537,10 +9755,18 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                 }
             };
             if data.len() < 2 {
-                return Err(domain_error("ztest needs at least 2 data points"));
+                return Err(domain_error(
+        "err-domain-ztest-needs-points",
+        "ztest needs at least 2 data points",
+        vec![],
+    ));
             }
             if sigma <= 0.0 {
-                return Err(domain_error(format!("ztest needs sigma > 0, got {sigma}")));
+                return Err(domain_error(
+        "err-domain-ztest-needs-sigma",
+        "ztest needs sigma > 0, got {sigma}",
+        vec![("sigma", sigma.to_string())],
+    ));
             }
             let (mean, _) = sample_mean_std(&data);
             let z = (mean - mu0) / (sigma / (data.len() as f64).sqrt());
@@ -9563,7 +9789,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                 }
             };
             if data.len() < 2 {
-                return Err(domain_error("ttest needs at least 2 data points"));
+                return Err(domain_error(
+        "err-domain-ttest-needs-points",
+        "ttest needs at least 2 data points",
+        vec![],
+    ));
             }
             let n = data.len() as f64;
             let (mean, sd) = sample_mean_std(&data);
@@ -9590,7 +9820,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             // tested against 0, the classroom "before and after" test:
             let (a, b) = reg_pair(name, &args)?;
             if a.len() < 2 {
-                return Err(domain_error("ttestpaired needs at least 2 pairs"));
+                return Err(domain_error(
+        "err-domain-ttestpaired-needs-pairs",
+        "ttestpaired needs at least 2 pairs",
+        vec![],
+    ));
             }
             let diffs: Vec<f64> = a.iter().zip(b.iter()).map(|(x, y)| x - y).collect();
             let n = diffs.len() as f64;
@@ -9629,12 +9863,16 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                 groups.push(data_list(name, &args, i)?);
             }
             if groups.iter().any(|g| g.is_empty()) {
-                return Err(domain_error("anova needs non-empty groups"));
+                return Err(domain_error("err-domain-anova-groups", "anova needs non-empty groups", vec![]));
             }
             let k = groups.len() as f64;
             let n_total: f64 = groups.iter().map(|g| g.len()).sum::<usize>() as f64;
             if n_total <= k {
-                return Err(domain_error("anova needs more data points than groups"));
+                return Err(domain_error(
+        "err-domain-anova-more-points",
+        "anova needs more data points than groups",
+        vec![],
+    ));
             }
             let grand = groups.iter().flat_map(|g| g.iter().copied()).sum::<f64>() / n_total;
             let ssb: f64 = groups
@@ -9686,10 +9924,14 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                 }
             };
             if data.is_empty() {
-                return Err(domain_error("zinterval needs data"));
+                return Err(domain_error("err-domain-zinterval-data", "zinterval needs data", vec![]));
             }
             if sigma <= 0.0 {
-                return Err(domain_error(format!("{name} needs sigma > 0, got {sigma}")));
+                return Err(domain_error(
+        "err-domain-needs-sigma",
+        "{name} needs sigma > 0, got {sigma}",
+        vec![("name", name.to_string()), ("sigma", sigma.to_string())],
+    ));
             }
             let level = prob_arg(name, level)?;
             let mean = data.iter().sum::<f64>() / data.len() as f64;
@@ -9710,7 +9952,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                 }
             };
             if data.len() < 2 {
-                return Err(domain_error("tinterval needs at least 2 data points"));
+                return Err(domain_error(
+        "err-domain-tinterval-needs-points",
+        "tinterval needs at least 2 data points",
+        vec![],
+    ));
             }
             let level = prob_arg(name, level)?;
             let n = data.len() as f64;
@@ -9743,9 +9989,11 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
             let mut chi2 = 0.0;
             for (o, e) in observed.iter().zip(expected.iter()) {
                 if *e <= 0.0 {
-                    return Err(domain_error(format!(
-                        "expected counts must be positive, got {e}"
-                    )));
+                    return Err(domain_error(
+                        "err-domain-expected-counts-positive",
+                        "expected counts must be positive, got {e}",
+                        vec![("e", e.to_string())],
+                    ));
                 }
                 chi2 += (o - e) * (o - e) / e;
             }
@@ -10281,9 +10529,11 @@ fn run_for(
                 None => 1.0,
             };
             if step == 0.0 || !step.is_finite() {
-                return Err(domain_error(format!(
-                    "the step must be a nonzero number, got {step}"
-                )));
+                return Err(domain_error(
+                    "err-domain-step-nonzero",
+                    "the step must be a nonzero number, got {step}",
+                    vec![("step", step.to_string())],
+                ));
             }
             // Index-based so values never accumulate float drift: the
             // k-th value is computed directly from k. A range that runs
@@ -10291,9 +10541,14 @@ fn run_for(
             let count = (((end - start) / step) + 1e-9).floor() + 1.0;
             let count = count.max(0.0);
             if count > MAX_FOR_ITERATIONS as f64 {
-                return Err(domain_error(format!(
-                    "for runs at most {MAX_FOR_ITERATIONS} iterations, got {count:.0}"
-                )));
+                return Err(domain_error(
+                    "err-domain-for-iteration-limit",
+                    "for runs at most {max} iterations, got {count}",
+                    vec![
+                        ("max", MAX_FOR_ITERATIONS.to_string()),
+                        ("count", format!("{count:.0}")),
+                    ],
+                ));
             }
             (0..count as i64)
                 .map(|k| Value::Float(start + k as f64 * step))
@@ -11502,16 +11757,23 @@ fn quantity_binop(lhs: Value, rhs: Value, op: BinOp) -> Result<Value, EpherError
             // dimensionless, so adding one to a dimensioned quantity
             // is a dimension error too (ADR-0046).
             if da != db {
-                return Err(dimension_error(&format!(
-                    "cannot {} {} and {}",
-                    if matches!(op, BinOp::Add) {
-                        "add"
-                    } else {
-                        "subtract"
-                    },
-                    quantity_display(a, da, ua),
-                    quantity_display(b, db, ub)
-                )));
+                return Err(dimension_error(
+                    "err-dimension-cannot-add-or-subtract",
+                    "cannot {op} {a} and {b}",
+                    vec![
+                        (
+                            "op",
+                            (if matches!(op, BinOp::Add) {
+                                "add"
+                            } else {
+                                "subtract"
+                            })
+                            .to_string(),
+                        ),
+                        ("a", quantity_display(a, da, ua)),
+                        ("b", quantity_display(b, db, ub)),
+                    ],
+                ));
             }
             let v = if matches!(op, BinOp::Add) {
                 a + b
@@ -11559,7 +11821,7 @@ fn add_dims(a: Dims, b: Dims) -> Result<Dims, EpherError> {
     for i in 0..7 {
         let v = a[i] as i16 + b[i] as i16;
         if v < -127 || v > 127 {
-            return Err(dimension_error("the dimensions overflow"));
+            return Err(dimension_error("err-dimension-overflow", "the dimensions overflow", vec![]));
         }
         out[i] = v as i8;
     }
@@ -11571,7 +11833,7 @@ fn sub_dims(a: Dims, b: Dims) -> Result<Dims, EpherError> {
     for i in 0..7 {
         let v = a[i] as i16 - b[i] as i16;
         if v < -127 || v > 127 {
-            return Err(dimension_error("the dimensions overflow"));
+            return Err(dimension_error("err-dimension-overflow", "the dimensions overflow", vec![]));
         }
         out[i] = v as i8;
     }
@@ -11583,7 +11845,7 @@ fn scale_dims(a: Dims, e: i8) -> Result<Dims, EpherError> {
     for i in 0..7 {
         let v = a[i] as i16 * e as i16;
         if v < -127 || v > 127 {
-            return Err(dimension_error("the dimensions overflow"));
+            return Err(dimension_error("err-dimension-overflow", "the dimensions overflow", vec![]));
         }
         out[i] = v as i8;
     }
@@ -11612,8 +11874,12 @@ fn finish_quantity(v: f64, dims: Dims, unit: Option<(String, f64)>) -> Value {
     }
 }
 
-fn dimension_error(msg: &str) -> EpherError {
-    EpherError::Dimension(msg.to_string())
+fn dimension_error(
+    key: &'static str,
+    english: &str,
+    args: Vec<(&'static str, String)>,
+) -> EpherError {
+    EpherError::Dimension(KeyedMessage::new(key, english, args))
 }
 
 /// The plain display of a quantity: the value in its display unit (or
@@ -11822,7 +12088,11 @@ fn quaternion_binop(lhs: Value, rhs: Value, op: BinOp) -> Result<Value, EpherErr
                 acc
             } else {
                 a.pow(b)
-                    .ok_or_else(|| domain_error("cannot raise the zero quaternion to a power"))?
+                    .ok_or_else(|| domain_error(
+        "err-domain-zero-quaternion-power",
+        "cannot raise the zero quaternion to a power",
+        vec![],
+    ))?
             }
         }
     };
@@ -11851,9 +12121,11 @@ fn float_binop(op: BinOp, a: f64, b: f64) -> Result<f64, EpherError> {
             if r.is_nan() {
                 // powf's only NaN case: negative base, non-integer
                 // exponent. The real odd root exists - point at it.
-                return Err(EpherError::Domain(
-                    "power of a negative base with a non-integer exponent; use root(n, x) for real roots".into(),
-                ));
+                return Err(EpherError::Domain(KeyedMessage::new(
+                    "err-domain-negative-base-power",
+                    "power of a negative base with a non-integer exponent; use root(n, x) for real roots",
+                    vec![],
+                )));
             }
             Ok(r)
         }

@@ -709,3 +709,126 @@ err-type-the-values-list-holds-numbers-got = die Werte-Liste hält Zahlen, erhal
 err-type-the-values-list-is-capped-at-1000-x-values = die Werte-Liste ist auf 1000 x-Werte begrenzt, erhalten { $got }
 err-type-the-values-list-needs-at-least-one-x = die Werte-Liste braucht mindestens ein x
 err-type-while-condition-must-be-a-boolean-got = die while-Bedingung muss ein Wahrheitswert sein, erhalten { $other }
+
+# Domain errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
+err-domain-bits-expects = bits erwartet 8, 16, 32 oder 64, erhielt { $n }
+err-domain-random-needs-a-lt-b = random(a, b) braucht a < b, erhielt { $a } und { $b }
+err-domain-needs-sigma = { $name } braucht sigma > 0, erhielt { $sigma }
+err-domain-randint-needs-a-le-b = randint(a, b) braucht a <= b, erhielt { $a } und { $b }
+err-domain-linear-fit-needs-2-points = lineare Ausgleichung braucht mindestens 2 Punkte
+err-domain-linear-fit-needs-distinct-x = lineare Ausgleichung braucht mindestens 2 verschiedene x-Werte
+err-domain-quadratic-fit-needs-3-points = quadratische Ausgleichung braucht mindestens 3 Punkte
+err-domain-quadratic-fit-needs-distinct-x = quadratische Ausgleichung braucht mindestens 3 verschiedene x-Werte
+err-domain-exponential-fit-needs-2-points = exponentielle Ausgleichung braucht mindestens 2 Punkte
+err-domain-exponential-fit-needs-positive-y = exponentielle Ausgleichung braucht y > 0 (das Modell ist y = a*e^(b*x))
+err-domain-exponential-fit-overflows = die exponentielle Ausgleichung läuft über
+err-domain-power-fit-needs-2-points = Potenz-Ausgleichung braucht mindestens 2 Punkte
+err-domain-power-fit-needs-positive-x-y = Potenz-Ausgleichung braucht x > 0 und y > 0 (das Modell ist y = a*x^b)
+err-domain-power-fit-overflows = die Potenz-Ausgleichung läuft über
+err-domain-logarithmic-fit-needs-2-points = logarithmische Ausgleichung braucht mindestens 2 Punkte
+err-domain-logarithmic-fit-needs-positive-x = logarithmische Ausgleichung braucht x > 0 (das Modell ist y = a + b*ln(x))
+err-domain-expects-probability = { $name } erwartet eine Wahrscheinlichkeit in 0..1, erhielt { $v }
+err-domain-substr-start = der Start von substr ist eine ganze Zahl ab 1, erhielt { $start }
+err-domain-substr-length = die Länge von substr ist eine ganze Zahl ab 0, erhielt { $len }
+err-domain-of-an-empty-list = { $name } einer leeren Liste
+err-domain-factorial-negative = Fakultät der negativen Zahl { $n }
+err-domain-factorial-overflows = Fakultät von { $n } läuft über
+err-domain-payment-timing = die Zahlungszeit ist 0 (Ende) oder 1 (Anfang), erhielt { $begin }
+err-domain-no-solution-found = { $name }: keine Lösung zwischen { $lo } und { $hi } gefunden
+err-domain-needs-cash-flow = { $name } braucht mindestens einen Cashflow
+err-domain-needs-square-matrix = { $name } braucht eine quadratische Matrix, erhielt { $rows }x{ $cols }
+err-domain-matrix-is-singular = die Matrix ist singulär
+err-domain-needs-nonzero-axis = { $name } braucht eine Achse ungleich null
+err-domain-qaxis-no-axis = qaxis einer reelen Quaternion: sie nennt keine Achse
+err-domain-qangle-of-zero = qangle der Nullquaternion ist undefiniert
+err-domain-qrot-by-zero = qrot mit der Nullquaternion ist undefiniert
+err-domain-q2m-of-zero = q2m der Nullquaternion ist undefiniert
+err-domain-qslerp-nonzero = qslerp braucht zwei Quaternionen ungleich null
+err-domain-qunit-of-zero = qunit der Nullquaternion ist undefiniert
+err-domain-asin-range = asin von { $x } außerhalb -1..1
+err-domain-acos-range = acos von { $x } außerhalb -1..1
+err-domain-acosh-below-1 = acosh von { $x } unter 1
+err-domain-atanh-range = atanh von { $x } außerhalb -1..1
+err-domain-ln-of-zero-quaternion = ln der Nullquaternion
+err-domain-ln-non-positive = ln der nichtpositiven Zahl { $x }
+err-domain-log-of-zero-quaternion = log der Nullquaternion
+err-domain-log-non-positive = log der nichtpositiven Zahl { $x }
+err-domain-log2-non-positive = log2 der nichtpositiven Zahl { $x }
+err-domain-logb-non-positive = logb der nichtpositiven Zahl { $x }
+err-domain-logb-base = die Basis { $base } von logb muss positiv und nicht 1 sein
+err-domain-root-order = die Wurzelordnung { $n } muss eine ganze Zahl ungleich null sein
+err-domain-even-root-negative = gerade Wurzel der negativen Zahl { $x }
+err-domain-sqrt-negative = sqrt der negativen Zahl { $x }
+err-domain-needs-r-in-0-n = { $name } braucht 0 <= r <= n, erhielt n = { $n }, r = { $r }
+err-domain-npr-overflows = npr von { $n } und { $r } läuft über
+err-domain-no-prime-below = keine Primzahl unter { $n }
+err-domain-modpow-exponent = der modpow-Exponent { $e } muss >= 0 sein
+err-domain-totient-positive = totient von { $n } muss eine positive ganze Zahl sein
+err-domain-ndivisors-positive = ndivisors von { $n } muss eine positive ganze Zahl sein
+err-domain-factors-positive = factors von { $n } muss eine positive ganze Zahl sein
+err-domain-split-nonempty-separator = split braucht ein nichtleeres Trennzeichen
+err-domain-find-nonempty-text = find braucht einen nichtleeren Text zum Suchen
+err-domain-replace-nonempty-text = replace braucht einen nichtleeren Text zum Ersetzen
+err-domain-fixed-digits-range = fixed erwartet eine ganze Zahl von Ziffern von 0 bis 15, erhielt { $digits }
+err-domain-mode-empty-list = mode einer leeren Liste
+err-domain-range-empty-list = range einer leeren Liste
+err-domain-needs-list-and-k = { $name } braucht eine nichtleere Liste und k in 1..3
+err-domain-needs-df = { $name } braucht df > 0, erhielt { $df }
+err-domain-of-a-negative-x = { $name } eines negativen x
+err-domain-needs-n-non-negative = { $name } braucht n >= 0, erhielt { $n }
+err-domain-needs-lambda = { $name } braucht lambda >= 0, erhielt { $lambda }
+err-domain-amort-periods = amort braucht eine ganze Zahl von Perioden, erhielt { $n }
+err-domain-amort-period-range = die Periode k von amort muss zwischen 0 und { $n } liegen, erhielt { $k }
+err-domain-ztest-needs-points = ztest braucht mindestens 2 Datenpunkte
+err-domain-ztest-needs-sigma = ztest braucht sigma > 0, erhielt { $sigma }
+err-domain-ttest-needs-points = ttest braucht mindestens 2 Datenpunkte
+err-domain-ttestpaired-needs-pairs = ttestpaired braucht mindestens 2 Paare
+err-domain-anova-groups = anova braucht nichtleere Gruppen
+err-domain-anova-more-points = anova braucht mehr Datenpunkte als Gruppen
+err-domain-zinterval-data = zinterval braucht Daten
+err-domain-tinterval-needs-points = tinterval braucht mindestens 2 Datenpunkte
+err-domain-expected-counts-positive = erwartete Häufigkeiten müssen positiv sein, erhielt { $e }
+err-domain-step-nonzero = die Schrittweite muss eine Zahl ungleich null sein, erhielt { $step }
+err-domain-for-iteration-limit = for läuft höchstens { $max } Wiederholungen, erhielt { $count }
+err-domain-zero-quaternion-power = die Nullquaternion kann nicht potenziert werden
+err-domain-negative-base-power = Potenz einer negativen Basis mit nicht ganzzahligem Exponenten; für reelle Wurzeln root(n, x) verwenden
+err-domain-month-out-of-range = Monat { $m } liegt außerhalb von 1..12
+err-domain-day-out-of-range = Tag { $d } liegt für Monat { $m } von { $y } außerhalb 1..{ $month_len }
+err-domain-expects-julian-date = { $name } erwartet ein Julianisches Datum von 0 oder mehr (die Epoche, -4712 Jan 1.5), erhielt { $jd }
+err-domain-airmass-altitude = airmass braucht eine Höhe in 0 < alt <= 90 Grad, erhielt { $alt }
+err-domain-dawes-aperture = dawes braucht eine positive Öffnung in Millimetern, erhielt { $d }
+err-domain-needs-eccentricity = { $name } braucht eine Exzentrizität in 0..1, erhielt { $e }
+err-domain-did-not-converge = { $name } ist für M = { $m }, e = { $e } nicht konvergiert
+err-domain-jy2mag-flux = jy2mag braucht eine positive Flussdichte in Jy, erhielt { $jy }
+err-domain-unknown-body-number = unbekannter Körper { $number }: Merkur 1..Neptun 8, Pluto 9, Sonne 10, Mond 11
+err-domain-earth-is-observer = die Erde ist der Beobachter, kein Ziel: einen Körper 1, 2, 4..11 wählen
+err-domain-snapshot-unreadable = System-Snapshot unlesbar: { $e }
+err-domain-snapshot-missing-key = im Ephemeriden-Snapshot fehlt { $key }
+err-domain-snapshot-no-entry = der Ephemeriden-Snapshot hat keinen Eintrag für { $body }
+err-domain-needs-latitude = { $name } braucht eine Breite in -90..90 Grad, erhielt { $lat }
+err-domain-never-on-that-day =
+{ $event ->
+    [rise] geht { $body } an jenem Tag an jener Breite nie auf
+    [set] geht { $body } an jenem Tag an jener Breite nie unter
+    *[other] für { $body } gibt es an jenem lokalen Tag an jener Breite kein { $event }
+}
+err-domain-no-magnitude = keine Helligkeit für { $body }
+err-domain-satellites-jupiter-saturn = { $name } tabelliert nur Satelliten von Jupiter (5) und Saturn (6), erhielt Körper { $planet }
+err-domain-season-crossing = der Jahreszeitenübergang für { $year } fiel außerhalb seines Suchfensters
+err-domain-year-within-i32 = { $name } braucht ein Jahr innerhalb i32, erhielt { $year }
+err-domain-jupiter-satellites = Jupiters Satelliten sind 1 Io, 2 Europa, 3 Ganymed, 4 Kallisto
+err-domain-saturn-satellites = Saturns Satelliten sind 1 Mimas, 2 Enceladus, 3 Tethys, 4 Dione, 5 Rhea, 6 Titan, 7 Hyperion, 8 Iapetus
+err-domain-no-finite-surface-values = keine endlichen Werte für die Fläche: { $source }
+# Dimension errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
+err-dimension-cannot-convert = kann { $v } nicht in { $unit } umrechnen: die Dimensionen passen nicht zusammen
+err-dimension-cannot-compare = kann { $a } und { $b } nicht vergleichen
+err-dimension-cannot-sqrt = kann die Quadratwurzel von { $v } nicht nehmen: die Dimensionen teilen sich nicht glatt
+err-dimension-cannot-add-or-subtract =
+{ $op ->
+    [add] kann { $a } und { $b } nicht addieren
+    [subtract] kann { $a } und { $b } nicht subtrahieren
+    *[other] kann { $a } und { $b } nicht { $op }
+}
+err-dimension-overflow = die Dimensionen laufen über
+# I/O errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
+err-io = { $error }
