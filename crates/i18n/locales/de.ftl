@@ -840,3 +840,7 @@ web-guard-clear = Verlauf leeren: zum Bestätigen erneut leeren, alles andere br
 web-guard-reset = Sitzung zurücksetzen: zum Bestätigen erneut zurücksetzen, alles andere bricht ab
 web-history-cleared = Verlauf geleert (Definitionen behalten) · erneutes Leeren stellt ihn wieder her
 web-history-restored = Verlauf wiederhergestellt
+
+# The solar body chooser (issue #315). Machine-translated drafts; a native pass is owed.
+tui-hint-solar =  · v N Körper ein- oder ausblenden
+tui-solar-guard = Taste 1-9, 0 oder - blendet einen Körper ein oder aus · jede andere Taste bricht ab

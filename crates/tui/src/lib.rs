@@ -165,6 +165,13 @@ pub struct App {
     /// its time expression, for playback resampling.
     solar: Option<SolarScene>,
     solar_source: Option<String>,
+    /// The hidden bodies (issue #315, the ADR-0091 amendment): ids, not
+    /// dot indices, so the time knob's resampling (which rebuilds the
+    /// scene in place) keeps the set truthful.
+    solar_hidden: Vec<i64>,
+    /// The `v` body chooser's armed state (the quit guard's shape): a
+    /// digit toggles that numbered body, any other key disarms.
+    solar_toggle_armed: bool,
     /// The environment the current pane was drawn in (ADR-0090): a
     /// multi-statement submission is a script scope whose constants
     /// evaporate when it closes (ADR-0012 amendment), and the pane's
@@ -1032,6 +1039,8 @@ impl App {
             data: None,
             solar: None,
             solar_source: None,
+            solar_hidden: Vec::new(),
+            solar_toggle_armed: false,
             draw_env: None,
             view: View3D::default(),
             view_h: 0.0,
@@ -2666,6 +2675,8 @@ impl App {
         if source.trim() == "clear" {
             self.solar = None;
             self.solar_source = None;
+            self.solar_hidden.clear();
+            self.solar_toggle_armed = false;
             self.result.clear();
             return Ok(());
         }
@@ -2688,6 +2699,10 @@ impl App {
         self.surface.clear();
         self.data = None;
         self.solar = Some(scene);
+        // A fresh plot checks every body again (the web's rule, issue
+        // #315); the time knob's resampling below keeps the set.
+        self.solar_hidden.clear();
+        self.solar_toggle_armed = false;
         self.solar_source = Some(source.trim().to_string());
         self.capture_draw_env();
         self.view = self.solar.as_ref().expect("just set").default_view();
@@ -2846,6 +2861,83 @@ impl App {
         self.solar.as_ref()
     }
 
+    /// The scene with the hidden bodies removed (issue #315, the
+    /// ADR-0091 amendment): orbits, trails and dots drop together, and
+    /// the legend row and the play span derive from this same visible
+    /// set. The stored scene stays complete, so showing a body again
+    /// restores exactly what was hidden, resampling included.
+    pub fn solar_visible(&self) -> Option<SolarScene> {
+        let scene = self.solar.as_ref()?;
+        if self.solar_hidden.is_empty() {
+            return Some(scene.clone());
+        }
+        Some(SolarScene {
+            jd: scene.jd,
+            orbits: scene
+                .orbits
+                .iter()
+                .filter(|p| !self.solar_hidden.contains(&p.body))
+                .cloned()
+                .collect(),
+            trails: scene
+                .trails
+                .iter()
+                .filter(|p| !self.solar_hidden.contains(&p.body))
+                .cloned()
+                .collect(),
+            dots: scene
+                .dots
+                .iter()
+                .filter(|d| !self.solar_hidden.contains(&d.body))
+                .cloned()
+                .collect(),
+        })
+    }
+
+    /// The hidden bodies, for the legend row and the tests.
+    pub fn solar_hidden(&self) -> &[i64] {
+        &self.solar_hidden
+    }
+
+    /// Toggle a body by its 1-based place in the scene's dot list, the
+    /// legend row's numbers. The place is fixed per scene, so hiding
+    /// one body never renumbers another. The keyboard maps 1-9, 0 and
+    /// - onto ordinals 1-11 (the scene's dots: Sun, the eight planets,
+    /// Pluto, Moon). `false` when the ordinal names no dot (or no pane
+    /// is open).
+    pub fn solar_toggle(&mut self, ordinal: usize) -> bool {
+        let Some(scene) = self.solar.as_ref() else {
+            return false;
+        };
+        let Some(dot) = scene.dots.get(ordinal.wrapping_sub(1)) else {
+            return false;
+        };
+        let body = dot.body;
+        if let Some(at) = self.solar_hidden.iter().position(|&b| b == body) {
+            self.solar_hidden.remove(at);
+        } else {
+            self.solar_hidden.push(body);
+        }
+        true
+    }
+
+    /// The `v` chooser arms (the quit guard's shape, issue #315): the
+    /// status tier explains, a digit toggles that numbered body, any
+    /// other key disarms and does its own work.
+    pub fn arm_solar_toggle(&mut self, status: &str) {
+        self.solar_toggle_armed = true;
+        self.set_status(status);
+    }
+
+    pub fn disarm_solar_toggle(&mut self) {
+        self.solar_toggle_armed = false;
+        self.status = None;
+    }
+
+    pub fn solar_toggle_armed(&self) -> bool {
+        self.solar_toggle_armed
+    }
+
     pub fn surfaces(&self) -> &[Surface] {
         &self.surface
     }
@@ -2929,10 +3021,11 @@ impl App {
     /// play span, stepping a cycle per tick and wrapping around, the
     /// TUI's counterpart of the web sliders' play button (ADR-0015).
     /// The solar pane's time knob spans the outermost displayed orbit
-    /// (ADR-0091): the terminal shows every body, so one ~24 s cycle
-    /// completes Pluto's orbit; the ADR-0090 month remains the
-    /// nothing-displayed fallback. The web pane applies the same rule
-    /// per legend checkbox; here the displayed set is the whole scene.
+    /// (ADR-0091): one ~24 s cycle completes the outermost shown
+    /// body's orbit; the ADR-0090 month remains the nothing-displayed
+    /// fallback. The web pane applies the same rule per legend
+    /// checkbox; here the per-body toggles (issue #315) feed the same
+    /// rule through the visible scene.
     pub fn toggle_play(&mut self) -> bool {
         if self.play.is_some() {
             self.play = None;
@@ -2957,11 +3050,8 @@ impl App {
             })
             .unwrap_or(false);
         let (lo, hi, step) = if solar_owned {
-            let orbits = self
-                .solar
-                .as_ref()
-                .map(|s| s.orbits.as_slice())
-                .unwrap_or(&[]);
+            let visible = self.solar_visible();
+            let orbits = visible.as_ref().map(|s| s.orbits.as_slice()).unwrap_or(&[]);
             let (lo, hi) = epher_core::astro::solar_time_span_for(v, orbits);
             let step = (hi - lo) / 200.0; // 200 ticks at the 120 ms cadence, the web play cycle
             (lo, hi, step)
@@ -3286,6 +3376,21 @@ fn render_ascii3d_scene(
         .map(|row| row.into_iter().collect::<String>())
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+/// The solar legend row's entries (issue #315, the ADR-0091
+/// amendment): `n name` per visible body, `n` the body's fixed 1-based
+/// place in the scene's dot list, the same number the `v` toggle keys
+/// take, so the row is the checklist the keys address. Hidden bodies
+/// leave no entry; the numbering never shifts under them.
+pub fn solar_legend(scene: &SolarScene, hidden: &[i64]) -> Vec<String> {
+    scene
+        .dots
+        .iter()
+        .enumerate()
+        .filter(|(_, d)| !hidden.contains(&d.body))
+        .map(|(i, d)| format!("{} {}", i + 1, epher_core::astro::body_name(d.body)))
+        .collect()
 }
 
 /// Render the solar system scene as ASCII (ADR-0037 + the ADR-0015
@@ -3862,6 +3967,39 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
                         }
                         app.disarm_quit();
                     }
+                    // The solar body chooser (issue #315, the ADR-0091
+                    // amendment) disarms with the quit guard's rule: a
+                    // digit toggles that numbered body and keeps the
+                    // chooser armed (bodies toggle independently), any
+                    // other key disarms and then does its own work.
+                    if app.solar_toggle_armed() {
+                        let digit = match key.code {
+                            KeyCode::Char(c)
+                                if (c.is_ascii_digit() || c == '-')
+                                    && !key.modifiers.intersects(
+                                        KeyModifiers::CONTROL
+                                            | KeyModifiers::ALT
+                                            | KeyModifiers::SHIFT,
+                                    ) =>
+                            {
+                                // The legend row's numbers, key for key:
+                                // 1-9 the first nine dots, 0 the tenth,
+                                // - the eleventh (Moon).
+                                Some(match c {
+                                    '0' => 10,
+                                    '-' => 11,
+                                    _ => c as usize - '0' as usize,
+                                })
+                            }
+                            _ => None,
+                        };
+                        if let Some(ordinal) = digit {
+                            if app.solar_toggle(ordinal) {
+                                continue;
+                            }
+                        }
+                        app.disarm_solar_toggle();
+                    }
                     // The user guide view (ADR-0018) is modal: only scrolling
                     // and closing keys act; nothing reaches the calculator.
                     // Number keys jump the table of contents (ADR-0018
@@ -4087,6 +4225,20 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
                                 && app.menu_active().is_none() =>
                         {
                             app.arm_quit(&localizer.lookup("tui-quit-guard"));
+                        }
+                        // The solar body chooser (issue #315, the ADR-0091
+                        // amendment): `v` on an empty entry arms one key
+                        // deep when a solar pane is open; the status tier
+                        // explains and a digit toggles that numbered body.
+                        // Without the pane `v` types, as it always did.
+                        KeyCode::Char('v')
+                            if app.input().is_empty()
+                                && app.solar().is_some()
+                                && !app.keypad_focused()
+                                && app.prompt_active().is_none()
+                                && app.menu_active().is_none() =>
+                        {
+                            app.arm_solar_toggle(&localizer.lookup("tui-solar-guard"));
                         }
                         // The key-help overlay (ADR-0039): ? opens it when
                         // nothing else owns the key; the entry is empty
@@ -5698,7 +5850,7 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
     let recallable =
         !app.history().is_empty() && (app.input().is_empty() || app.history_recall().is_some());
     let hint_text = format!(
-        "{}{}{}{}{}{}",
+        "{}{}{}{}{}{}{}",
         localizer.lookup("tui-hint-base-a"),
         if has_surface {
             localizer.lookup("tui-hint-rotate")
@@ -5707,6 +5859,11 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
         },
         if pan_2d {
             localizer.lookup("tui-hint-pan")
+        } else {
+            String::new()
+        },
+        if app.solar().is_some() {
+            localizer.lookup("tui-hint-solar")
         } else {
             String::new()
         },
@@ -6183,17 +6340,16 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
         ..graph_area
     };
     let curves = app.graph();
-    if let Some(scene) = app.solar() {
+    if let Some(scene) = app.solar_visible() {
         let _ = curves;
-        let legend: Vec<String> = scene
-            .dots
-            .iter()
-            .map(|d| epher_core::astro::body_name(d.body).to_string())
-            .collect();
+        // The legend row is the checklist the `v` toggles address (issue
+        // #315): each entry is `n name`, n the body's fixed place in the
+        // scene's dot list; a hidden body leaves no entry.
+        let legend = solar_legend(app.solar().expect("solar pane just matched"), app.solar_hidden());
         graph_text.push_str(&legend.join("   "));
         graph_text.push('\n');
         let (w, h) = graph_dims(plot_dims_area);
-        graph_text.push_str(&render_solar_ascii(scene, &app.effective_view(), w, h));
+        graph_text.push_str(&render_solar_ascii(&scene, &app.effective_view(), w, h));
     } else if let Some(data) = app.data() {
         let _ = curves;
         graph_text.push_str(data.source.trim());

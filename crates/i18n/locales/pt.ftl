@@ -839,3 +839,7 @@ web-guard-clear = Limpar o histórico: limpe de novo para confirmar, qualquer ou
 web-guard-reset = Reiniciar a sessão: reinicie de novo para confirmar, qualquer outra coisa cancela
 web-history-cleared = histórico limpo (definições conservadas) · limpar de novo o restaura
 web-history-restored = histórico restaurado
+
+# The solar body chooser (issue #315). Machine-translated drafts; a native pass is owed.
+tui-hint-solar =  · v N ocultar ou mostrar corpo
+tui-solar-guard = Tecla 1-9, 0 ou - oculta ou mostra um corpo · qualquer outra tecla cancela
