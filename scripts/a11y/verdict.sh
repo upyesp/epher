@@ -69,13 +69,20 @@ else
   want native-desktop-vo 'native-desktop-vo'
 fi
 
-# A surviving epher or VoiceOver would corrupt the next run's screen.
-for w in 'an epher process survived' 'VoiceOver survived'; do
+# A surviving epher, VoiceOver or automation browser would corrupt the next
+# run's screen; the borrowed Terminal window must be gone too.
+for w in 'an epher process survived' 'VoiceOver survived' 'Chrome for Testing survived'; do
   if grep -q "WARN  $w" "$LOG"; then
     echo "FAIL  cleanup: $w the cleanup"
     fail=1
   fi
 done
+tear=$(tail -1 /tmp/epher-a11y-teardown.log 2>/dev/null)
+case "$tear" in
+  *closed*|*"gone with it") echo "PASS  run window teardown ($tear)" ;;
+  "") echo "FAIL  no teardown record - the run window's fate is unknown" ; fail=1 ;;
+  *) echo "FAIL  $tear" ; fail=1 ;;
+esac
 
 grep -h 'failures of\|failure(s)' "$LOG" | sed 's/^/  /'
 if [ "$fail" -ne 0 ]; then
