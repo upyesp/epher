@@ -1139,6 +1139,30 @@ fn stored_widths(store: &web_sys::Storage, mobile: bool) -> (Option<f64>, Option
     (w2d, w3d)
 }
 
+/// The boot Localizer for the web layer: a stored choice ranks above the
+/// browser's reported languages, and anything undetectable or unsupported
+/// lands on English (ADR-0008, issue #322). Negotiation lives in the i18n
+/// crate, so the body is one call; the function exists as the web layer's
+/// named contract so the precedence is testable without a browser.
+pub fn boot_localizer(stored: Option<&str>, detected: &[String]) -> Localizer {
+    Localizer::resolve(stored, detected)
+}
+
+/// The languages the browser reports, best first (`navigator.languages`);
+/// empty outside a browser or when it reports none. The thin detection
+/// layer ADR-0008 assigns to this frontend.
+fn detected_languages() -> Vec<String> {
+    web_sys::window()
+        .map(|w| {
+            w.navigator()
+                .languages()
+                .iter()
+                .filter_map(|v| v.as_string())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// Whether the user asked for reduced motion (WCAG 2.3.3). The rotation
 /// sliders' continuous spin is motion: under reduced motion they keep
 /// their v0.4.19 static-offset meaning instead (ADR-0032).
@@ -3121,7 +3145,16 @@ fn epher_app() -> Html {
             || {}
         });
     }
-    let localizer = use_state(|| Localizer::resolve(None, &[]));
+    let localizer = use_state(|| {
+        // ADR-0008 (issue #322): the boot locale is the browser's own
+        // report ranked under a stored choice, not a hard English default;
+        // resolved once here at mount.
+        let stored = web_sys::window()
+            .and_then(|w| w.local_storage().ok().flatten())
+            .and_then(|s| s.get_item("epher-language").ok().flatten());
+        let detected = detected_languages();
+        boot_localizer(stored.as_deref(), &detected)
+    });
     {
         let session_live = session_live.clone();
         let localizer = localizer.clone();
@@ -3805,7 +3838,6 @@ fn epher_app() -> Html {
     };
     {
         let result = result.clone();
-        let localizer = localizer.clone();
         let theme = theme.clone();
         let poi_list = poi_list.clone();
         let poi_markers = poi_markers.clone();
@@ -3894,12 +3926,6 @@ fn epher_app() -> Html {
                         if matches!(t.as_str(), "light" | "dark" | "night") {
                             theme.set(t);
                         }
-                    }
-                    if let Ok(Some(code)) = store.get_item("epher-language") {
-                        localizer.set(Localizer::resolve(Some(&code), &[]));
-                        // The stored language replaced the mount default,
-                        // so the renderer must follow it (ADR-0098).
-                        install_error_renderer(&mut session_live.borrow_mut(), &localizer);
                     }
                     if let Ok(Some(v)) = store.get_item("epher-poi-list") {
                         if v == "0" {
