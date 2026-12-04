@@ -840,3 +840,7 @@ web-guard-clear = Effacer l'historique : effacer à nouveau pour confirmer, tout
 web-guard-reset = Réinitialiser la session : réinitialiser à nouveau pour confirmer, toute autre action annule
 web-history-cleared = historique effacé (définitions conservées) · effacer à nouveau le restaure
 web-history-restored = historique restauré
+
+# The solar body chooser (issue #315). Machine-translated drafts; a native pass is owed.
+tui-hint-solar =  · v N masquer ou afficher un corps
+tui-solar-guard = Touche 1-9, 0 ou - masque ou affiche un corps · toute autre touche annule

@@ -840,3 +840,7 @@ web-guard-clear = Borrar el historial: borra otra vez para confirmar, cualquier 
 web-guard-reset = Reiniciar la sesión: reinicia otra vez para confirmar, cualquier otra cosa cancela
 web-history-cleared = historial borrado (definiciones conservadas) · borrar otra vez lo restaura
 web-history-restored = historial restaurado
+
+# The solar body chooser (issue #315). Machine-translated drafts; a native pass is owed.
+tui-hint-solar =  · v N ocultar o mostrar cuerpo
+tui-solar-guard = Tecla 1-9, 0 o - oculta o muestra un cuerpo · cualquier otra tecla cancela

@@ -75,10 +75,12 @@ fn empty_input_does_nothing() {
 #[test]
 fn graph_command_samples_expression() {
     let mut app = App::default();
-    app.submit_graph("x ^ 2", &Localizer::resolve(None, &[])).expect("graph should sample");
+    app.submit_graph("x ^ 2", &Localizer::resolve(None, &[]))
+        .expect("graph should sample");
     assert_eq!(app.graph().len(), 1);
     assert_eq!(app.graph()[0].samples.len(), 120);
-    app.submit_graph("1 / x", &Localizer::resolve(None, &[])).expect("graph should sample");
+    app.submit_graph("1 / x", &Localizer::resolve(None, &[]))
+        .expect("graph should sample");
     assert_eq!(app.graph().len(), 2, "curves overlay");
 }
 
@@ -87,7 +89,8 @@ fn graph_command_uses_session_functions() {
     let mut app = App::default();
     app.set_input("def f(x) = x ^ 3");
     app.submit();
-    app.submit_graph("f(x)", &Localizer::resolve(None, &[])).expect("graph should sample");
+    app.submit_graph("f(x)", &Localizer::resolve(None, &[]))
+        .expect("graph should sample");
     assert_eq!(app.graph().len(), 1);
     assert_eq!(app.graph()[0].samples.len(), 120);
 }
@@ -96,15 +99,18 @@ fn graph_command_uses_session_functions() {
 fn graph_command_records_source_for_caption() {
     let mut app = App::default();
     assert_eq!(app.graph().len(), 0);
-    app.submit_graph("x ^ 2", &Localizer::resolve(None, &[])).expect("graph should sample");
+    app.submit_graph("x ^ 2", &Localizer::resolve(None, &[]))
+        .expect("graph should sample");
     assert_eq!(app.graph()[0].source, "x ^ 2");
 }
 
 #[test]
 fn graph_clear_empties_the_plot() {
     let mut app = App::default();
-    app.submit_graph("x ^ 2", &Localizer::resolve(None, &[])).expect("graph should sample");
-    app.submit_graph("clear", &Localizer::resolve(None, &[])).expect("clear should work");
+    app.submit_graph("x ^ 2", &Localizer::resolve(None, &[]))
+        .expect("graph should sample");
+    app.submit_graph("clear", &Localizer::resolve(None, &[]))
+        .expect("clear should work");
     assert!(app.graph().is_empty());
     assert!(app.pois().is_empty());
 }
@@ -112,8 +118,11 @@ fn graph_clear_empties_the_plot() {
 #[test]
 fn data_plots_own_the_pane_and_render_ascii() {
     let mut app = App::default();
-    app.submit_graph("scatter({1, 2, 3}, {2, 4, 6})", &Localizer::resolve(None, &[]))
-        .expect("scatter should plot");
+    app.submit_graph(
+        "scatter({1, 2, 3}, {2, 4, 6})",
+        &Localizer::resolve(None, &[]),
+    )
+    .expect("scatter should plot");
     let data = app.data().expect("a data plot");
     assert_eq!(data.points, vec![(1.0, 2.0), (2.0, 4.0), (3.0, 6.0)]);
     let fit = data.fit.expect("fit");
@@ -122,40 +131,50 @@ fn data_plots_own_the_pane_and_render_ascii() {
     let ascii = render_ascii_data(data, 40, 12);
     assert!(ascii.contains('o'), "{ascii}");
     // a plain curve command displaces the data plot
-    app.submit_graph("x", &Localizer::resolve(None, &[])).expect("curve should sample");
+    app.submit_graph("x", &Localizer::resolve(None, &[]))
+        .expect("curve should sample");
     assert!(app.data().is_none());
     assert_eq!(app.graph().len(), 1);
     // and a data plot displaces the curves back
-    app.submit_graph("histogram({1, 2, 2, 3, 3, 3, 4}, 4)", &Localizer::resolve(None, &[]))
-        .expect("histogram should plot");
+    app.submit_graph(
+        "histogram({1, 2, 2, 3, 3, 3, 4}, 4)",
+        &Localizer::resolve(None, &[]),
+    )
+    .expect("histogram should plot");
     assert!(app.graph().is_empty());
     let hist = app.data().expect("a histogram");
     let counts: Vec<f64> = hist.bins.iter().map(|(_, _, c)| *c).collect();
     assert_eq!(counts, vec![1.0, 2.0, 3.0, 1.0]);
     let ascii = render_ascii_data(hist, 40, 12);
     assert!(ascii.contains('█'), "{ascii}");
-    app.submit_graph("boxplot({1, 2, 2, 3, 3, 3, 9})", &Localizer::resolve(None, &[]))
-        .expect("boxplot should plot");
+    app.submit_graph(
+        "boxplot({1, 2, 2, 3, 3, 3, 9})",
+        &Localizer::resolve(None, &[]),
+    )
+    .expect("boxplot should plot");
     let boxed = app.data().expect("a boxplot");
     assert_eq!(boxed.boxplot, Some([1.0, 2.0, 3.0, 3.0, 9.0]));
     let ascii = render_ascii_data(boxed, 40, 12);
     assert!(ascii.contains('┼'), "{ascii}");
     // clear empties the data plot too
-    app.submit_graph("clear", &Localizer::resolve(None, &[])).expect("clear should work");
+    app.submit_graph("clear", &Localizer::resolve(None, &[]))
+        .expect("clear should work");
     assert!(app.data().is_none());
 }
 
 #[test]
 fn graph_reports_points_of_interest() {
     let mut app = App::default();
-    app.submit_graph("x ^ 2 - 1", &Localizer::resolve(None, &[])).expect("graph should sample");
+    app.submit_graph("x ^ 2 - 1", &Localizer::resolve(None, &[]))
+        .expect("graph should sample");
     let pois = app.pois();
     assert!(
         pois.iter()
             .any(|p| p.kind == epher_core::graph::InterestKind::Root && (p.x - 1.0).abs() < 1e-3),
         "root near x=1 in {pois:?}"
     );
-    app.submit_graph("2 - x", &Localizer::resolve(None, &[])).expect("graph should sample");
+    app.submit_graph("2 - x", &Localizer::resolve(None, &[]))
+        .expect("graph should sample");
     assert!(app
         .pois()
         .iter()
@@ -167,9 +186,12 @@ fn graph_parses_parametric_polar_and_domains() {
     let mut app = App::default();
     app.submit_graph("param t, t ^ 2 from 0 to 3", &Localizer::resolve(None, &[]))
         .expect("parametric should sample");
-    app.submit_graph("polar 2", &Localizer::resolve(None, &[])).expect("polar should sample");
+    app.submit_graph("polar 2", &Localizer::resolve(None, &[]))
+        .expect("polar should sample");
     assert_eq!(app.graph().len(), 2);
-    assert!(app.submit_graph("x from 5 to -5", &Localizer::resolve(None, &[])).is_err());
+    assert!(app
+        .submit_graph("x from 5 to -5", &Localizer::resolve(None, &[]))
+        .is_err());
 }
 
 fn curve_of(ys: &[f64]) -> epher_core::graph::SampledCurve {
@@ -943,7 +965,10 @@ fn menu_navigation_and_actions() {
     app.menu_open(0);
     assert_eq!(app.menu_active(), Some((0, 0)));
     // File leads with the examples browser (ADR-0077).
-    assert_eq!(app.menu_activate(), Some(epher_tui::MenuAction::BrowseExamples));
+    assert_eq!(
+        app.menu_activate(),
+        Some(epher_tui::MenuAction::BrowseExamples)
+    );
     app.menu_open(0);
     app.menu_move(0, 1);
     assert_eq!(app.menu_activate(), Some(epher_tui::MenuAction::OpenScript));
@@ -1110,10 +1135,7 @@ fn prompt_prefill_edits_at_the_caret() {
     app.prompt_push('x');
     assert_eq!(
         app.prompt_active(),
-        Some((
-            epher_tui::PromptKind::SaveScript,
-            "xepher-script.epher"
-        ))
+        Some((epher_tui::PromptKind::SaveScript, "xepher-script.epher"))
     );
     // Right moves through the prefill; Backspace deletes before the
     // caret, Delete removes under it.
@@ -1539,7 +1561,8 @@ fn history_walk_ends_when_the_recalled_text_changes() {
 #[test]
 fn mouse_2d_pan_zoom_and_reset_follow_the_viewport() {
     let mut app = App::default();
-    app.submit_graph("x", &Localizer::resolve(None, &[])).expect("graph x");
+    app.submit_graph("x", &Localizer::resolve(None, &[]))
+        .expect("graph x");
     let auto = app.graph2d_effective().expect("auto ranges");
     assert_eq!(app.graph2d_view(), None);
     // Panning right by one cell moves the window left through the data:
@@ -1565,11 +1588,13 @@ fn mouse_2d_pan_zoom_and_reset_follow_the_viewport() {
     assert_eq!(app.graph2d_view(), None);
     app.graph2d_pan(1.0, 0.0, 30, 10);
     assert!(app.graph2d_view().is_some());
-    app.submit_graph("x + 1", &Localizer::resolve(None, &[])).expect("graph x + 1");
+    app.submit_graph("x + 1", &Localizer::resolve(None, &[]))
+        .expect("graph x + 1");
     assert_eq!(app.graph2d_view(), None);
     // Clearing the graph drops the override as well.
     app.graph2d_pan(1.0, 0.0, 30, 10);
-    app.submit_graph("clear", &Localizer::resolve(None, &[])).expect("clear");
+    app.submit_graph("clear", &Localizer::resolve(None, &[]))
+        .expect("clear");
     assert_eq!(app.graph2d_view(), None);
 }
 
@@ -1614,7 +1639,8 @@ fn mouse_history_click_picks_the_expression_only() {
 fn mouse_double_click_resets_the_3d_pose() {
     let mut app = App::default();
     use epher_core::graph::View3D;
-    app.submit_surface("x ^ 2 - y ^ 2", &Localizer::resolve(None, &[])).expect("surface");
+    app.submit_surface("x ^ 2 - y ^ 2", &Localizer::resolve(None, &[]))
+        .expect("surface");
     app.rotate_view(1.0, -0.5);
     app.view_set_camera(12.0);
     assert_ne!(app.view(), &View3D::default());
@@ -2143,9 +2169,17 @@ fn a_pasted_script_can_be_reworded_and_rerun_without_colliding() {
     let (store, _keep) = scratch_store();
     let en = Localizer::resolve(Some("en"), &[]);
     let mut app = App::default();
-    app.submit_line("const tax = 0.2; total = 100 * (1 + tax); total", &store, &en);
+    app.submit_line(
+        "const tax = 0.2; total = 100 * (1 + tax); total",
+        &store,
+        &en,
+    );
     assert!(app.result().contains("= 120"), "{}", app.result());
-    app.submit_line("const tax = 0.25; total = 100 * (1 + tax); total", &store, &en);
+    app.submit_line(
+        "const tax = 0.25; total = 100 * (1 + tax); total",
+        &store,
+        &en,
+    );
     assert!(app.result().contains("= 125"), "{}", app.result());
     // the script's constant did not leak into the session
     app.submit_line("tax", &store, &en);
@@ -2178,7 +2212,10 @@ fn reset_forgets_the_session_definitions() {
     let mut app = App::default();
     app.submit_line("const tax = 0.2; share tax", &store, &en);
     app.submit_line("reset", &store, &en);
-    assert_eq!(app.result(), "session reset (definitions forgotten, history kept)");
+    assert_eq!(
+        app.result(),
+        "session reset (definitions forgotten, history kept)"
+    );
     app.submit_line("tax", &store, &en);
     assert!(
         app.result().starts_with("error: unknown name"),
@@ -2234,7 +2271,11 @@ fn solar_script_shaped_submission_animates_the_outermost_orbit() {
         "one cycle is Pluto's orbit: {width} days"
     );
     // 200 ticks per 24 s cycle (the web play cadence).
-    assert!((play.step - width / 200.0).abs() < 1e-9, "step {}", play.step);
+    assert!(
+        (play.step - width / 200.0).abs() < 1e-9,
+        "step {}",
+        play.step
+    );
 
     // A tick steps t and rebuilds the scene at the new instant.
     let before = format!("{:?}", app.solar());
@@ -2264,7 +2305,11 @@ fn solar_interactive_submission_still_animates() {
         (88_000.0..94_000.0).contains(&width),
         "the outermost orbit sweeps: {width} days"
     );
-    assert!((play.step - width / 200.0).abs() < 1e-9, "step {}", play.step);
+    assert!(
+        (play.step - width / 200.0).abs() < 1e-9,
+        "step {}",
+        play.step
+    );
     let before = format!("{:?}", app.solar());
     app.tick();
     assert_ne!(before, format!("{:?}", app.solar()));
@@ -2421,4 +2466,125 @@ fn the_status_tier_clears_with_the_next_submission() {
     // And a plain result resets the flag.
     app.set_result("= 5");
     assert!(!app.result_failed());
+}
+
+// ===== per-body visibility toggles (issue #315, the ADR-0091 amendment) =====
+
+fn a_solar_app() -> (App, tempfile::TempDir) {
+    let (store, keep) = scratch_store();
+    let localizer = epher_i18n::Localizer::resolve(Some("en"), &[]);
+    let mut app = App::default();
+    app.set_input("solar3d jd(2020, 7, 1)");
+    app.submit_line(&app.input().to_string(), &store, &localizer);
+    assert!(app.solar().is_some(), "the solar pane is up");
+    // The scene's dot order, which the legend numbers and the toggle
+    // ordinals both follow: Sun at the origin, Mercury..Neptune, then
+    // Pluto, then the Moon (eleven dots, no orbits for the Sun or Moon).
+    assert_eq!(app.solar().expect("scene").dots.len(), 11);
+    (app, keep)
+}
+
+#[test]
+fn a_solar_toggle_hides_and_restores_one_body() {
+    let (mut app, _keep) = a_solar_app();
+    let all: Vec<i64> = app
+        .solar()
+        .expect("scene")
+        .dots
+        .iter()
+        .map(|d| d.body)
+        .collect();
+    // Ordinal 2 is the second dot (Mercury); the legend numbers are
+    // the toggles' addresses.
+    assert!(app.solar_toggle(2));
+    let visible = app.solar_visible().expect("scene");
+    assert_eq!(visible.dots.len(), all.len() - 1);
+    assert!(!visible.dots.iter().any(|d| d.body == all[1]), "dot gone");
+    assert!(
+        !visible.orbits.iter().any(|p| p.body == all[1]),
+        "orbit gone with the body"
+    );
+    assert!(
+        !visible.trails.iter().any(|p| p.body == all[1]),
+        "trail gone with the body"
+    );
+    // The legend drops the hidden body and keeps the fixed numbering.
+    let legend = epher_tui::solar_legend(app.solar().expect("scene"), app.solar_hidden());
+    assert_eq!(legend.len(), all.len() - 1);
+    assert!(!legend.iter().any(|l| l.contains("Mercury")));
+    assert!(
+        legend[1].starts_with("3 "),
+        "the third body keeps its number: {legend:?}"
+    );
+    // Toggling again restores the whole scene.
+    assert!(app.solar_toggle(2));
+    let visible = app.solar_visible().expect("scene");
+    assert_eq!(visible.dots.len(), all.len());
+    assert_eq!(
+        epher_tui::solar_legend(app.solar().expect("scene"), app.solar_hidden()).len(),
+        all.len()
+    );
+}
+
+#[test]
+fn solar_toggles_are_independent_and_one_body_can_remain_alone() {
+    let (mut app, _keep) = a_solar_app();
+    assert!(app.solar_toggle(10), "Pluto, the tenth dot");
+    assert!(app.solar_toggle(11), "the Moon, the eleventh dot");
+    let visible = app.solar_visible().expect("scene");
+    assert_eq!(visible.dots.len(), 9);
+    assert!(!visible.dots.iter().any(|d| d.body == 9), "Pluto gone");
+    assert!(!visible.dots.iter().any(|d| d.body == 11), "Moon gone");
+    // Every other body can hide too, and one body can remain alone.
+    for ordinal in 2..=9 {
+        assert!(app.solar_toggle(ordinal));
+    }
+    assert!(app.solar_toggle(1), "the Sun, the first dot");
+    assert!(app.solar_visible().expect("scene").dots.is_empty());
+    assert!(app.solar_toggle(1));
+    let visible = app.solar_visible().expect("scene");
+    assert_eq!(visible.dots.len(), 1);
+    assert_eq!(visible.dots[0].body, 10);
+    // And every toggle comes back.
+    for ordinal in 2..=9 {
+        assert!(app.solar_toggle(ordinal));
+    }
+    assert!(app.solar_toggle(10));
+    assert!(app.solar_toggle(11));
+    assert_eq!(app.solar_visible().expect("scene").dots.len(), 11);
+}
+
+#[test]
+fn a_new_solar_expression_resets_the_hidden_set() {
+    let (store, _keep) = scratch_store();
+    let localizer = epher_i18n::Localizer::resolve(Some("en"), &[]);
+    let (mut app, _keep2) = a_solar_app();
+    assert!(app.solar_toggle(2));
+    assert_eq!(app.solar_visible().expect("scene").dots.len(), 10);
+    // The web's rule (issue #315): a fresh plot checks every box again.
+    app.set_input("solar3d jd(2021, 3, 14)");
+    app.submit_line(&app.input().to_string(), &store, &localizer);
+    assert_eq!(
+        app.solar_visible().expect("scene").dots.len(),
+        app.solar().expect("scene").dots.len()
+    );
+}
+
+#[test]
+fn a_toggle_out_of_range_is_a_noop() {
+    let (store, _keep) = scratch_store();
+    let localizer = epher_i18n::Localizer::resolve(Some("en"), &[]);
+    let mut app = App::default();
+    assert!(!app.solar_toggle(1), "no solar pane, nothing to toggle");
+    app.set_input("solar3d jd(2020, 7, 1)");
+    app.submit_line(&app.input().to_string(), &store, &localizer);
+    let count = app.solar().expect("scene").dots.len();
+    assert!(!app.solar_toggle(count + 1), "past the last dot");
+    assert!(!app.solar_toggle(0), "0 is ordinal 10, not a fallback");
+    assert_eq!(app.solar_visible().expect("scene").dots.len(), count);
+    // The `clear` spelling empties the pane; toggles stay harmless.
+    app.set_input("solar3d clear");
+    app.submit_line(&app.input().to_string(), &store, &localizer);
+    assert!(app.solar().is_none());
+    assert!(!app.solar_toggle(1));
 }

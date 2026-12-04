@@ -830,3 +830,5 @@ web-guard-clear = Clear history: clear again to confirm, anything else cancels
 web-guard-reset = Reset the session: reset again to confirm, anything else cancels
 web-history-cleared = history cleared (definitions kept) · clear again restores
 web-history-restored = history restored
+tui-hint-solar =  · v N hide or show body
+tui-solar-guard = Press 1-9, 0 or - to hide or show a body · any other key cancels

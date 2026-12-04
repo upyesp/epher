@@ -839,3 +839,7 @@ web-guard-clear = इतिहास साफ़ करें: पुष्ट�
 web-guard-reset = सत्र रीसेट करें: पुष्टि के लिए फिर रीसेट करें, कुछ और करने पर रद्द
 web-history-cleared = इतिहास साफ़ हो गया (परिभाषाएँ सुरक्षित) · फिर साफ़ करने पर लौटेगा
 web-history-restored = इतिहास लौटा दिया गया
+
+# The solar body chooser (issue #315). Machine-translated drafts; a native pass is owed.
+tui-hint-solar =  · v N बॉडी छिपाएँ या दिखाएँ
+tui-solar-guard = अंक 1-9, 0 या - कोई बॉडी छिपाता या दिखाता है · कोई और कुंजी रद्द करती है

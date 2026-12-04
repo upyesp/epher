@@ -839,3 +839,7 @@ web-guard-clear = مسح السجل: امسح مرة أخرى للتأكيد، �
 web-guard-reset = إعادة تعيين الجلسة: أعد التعيين مرة أخرى للتأكيد، وأي شيء آخر يلغي
 web-history-cleared = تم مسح السجل (التعريفات محفوظة) · المسح مرة أخرى يعيده
 web-history-restored = تمت استعادة السجل
+
+# The solar body chooser (issue #315). Machine-translated drafts; a native pass is owed.
+tui-hint-solar =  · v N إخفاء أو إظهار جرم
+tui-solar-guard = الرقم 1-9 أو 0 أو - يخفي أو يظهر جرماً · أي مفتاح آخر يلغي
