@@ -169,6 +169,15 @@ fn a_comparison_of_nonnumeric_values_names_the_value() {
 }
 
 #[test]
+fn io_stays_keyless_for_now() {
+    // Io's payload is free-form prose like the Type carrier; it gains
+    // its key with the prose batches, not with the structured ones.
+    let e = EpherError::Io("disk full".to_string());
+    assert_eq!(e.message_key(), None);
+    assert!(e.message_args().is_empty());
+}
+
+#[test]
 fn a_session_without_a_renderer_keeps_the_english_display_line() {
     let mut session = Session::new();
     assert_eq!(session.submit("tax"), "error: unknown name: tax");
@@ -190,6 +199,107 @@ fn an_installed_renderer_owns_the_error_line() {
         None => format!("error: {e}"),
     })));
     assert_eq!(session.submit("tax"), "error: [err-unknown-name name=tax]");
+}
+
+// --- The remaining structured variants (ticket #330) ---
+
+#[test]
+fn the_assignment_guards_carry_keys_and_the_name_argument() {
+    let e = EpherError::AssignToConstant("pi".to_string());
+    assert_eq!(e.message_key(), Some("err-assign-to-constant"));
+    assert_eq!(e.message_args(), vec![("name", "pi".to_string())]);
+
+    let e = EpherError::AssignToFunction("sin".to_string());
+    assert_eq!(e.message_key(), Some("err-assign-to-function"));
+    assert_eq!(e.message_args(), vec![("name", "sin".to_string())]);
+
+    let e = EpherError::ImaginaryReserved;
+    assert_eq!(e.message_key(), Some("err-imaginary-reserved"));
+    assert!(e.message_args().is_empty());
+
+    let e = EpherError::QuaternionUnitReserved("j".to_string());
+    assert_eq!(e.message_key(), Some("err-quaternion-unit-reserved"));
+    assert_eq!(e.message_args(), vec![("name", "j".to_string())]);
+}
+
+#[test]
+fn the_already_defined_guards_carry_keys_and_the_name_argument() {
+    let e = EpherError::ConstantAlreadyDefined("x".to_string());
+    assert_eq!(e.message_key(), Some("err-constant-already-defined"));
+    assert_eq!(e.message_args(), vec![("name", "x".to_string())]);
+
+    let e = EpherError::FunctionAlreadyDefined("g".to_string());
+    assert_eq!(e.message_key(), Some("err-function-already-defined"));
+    assert_eq!(e.message_args(), vec![("name", "g".to_string())]);
+}
+
+#[test]
+fn the_name_taken_errors_carry_the_name_and_the_existing_kind() {
+    // The kind is the raw English kind word (`variable`, `function`,
+    // `constant`); locales localise it in the catalogue with a select
+    // expression over `$kind`, so core stays free of locale knowledge.
+    let e = EpherError::ConstantNameTaken("f".to_string(), "function");
+    assert_eq!(e.message_key(), Some("err-constant-name-taken"));
+    assert_eq!(
+        e.message_args(),
+        vec![("name", "f".to_string()), ("kind", "function".to_string())]
+    );
+
+    let e = EpherError::FunctionNameTaken("m".to_string(), "variable");
+    assert_eq!(e.message_key(), Some("err-function-name-taken"));
+    assert_eq!(
+        e.message_args(),
+        vec![("name", "m".to_string()), ("kind", "variable".to_string())]
+    );
+}
+
+#[test]
+fn the_budget_errors_carry_keys_without_arguments() {
+    assert_eq!(
+        EpherError::ZeroDivision.message_key(),
+        Some("err-zero-division")
+    );
+    assert!(EpherError::ZeroDivision.message_args().is_empty());
+    assert_eq!(EpherError::StepLimit.message_key(), Some("err-step-limit"));
+    assert!(EpherError::StepLimit.message_args().is_empty());
+}
+
+#[test]
+fn display_stays_english_for_the_structured_variants() {
+    assert_eq!(EpherError::ZeroDivision.to_string(), "division by zero");
+    assert_eq!(EpherError::StepLimit.to_string(), "step limit exceeded");
+    assert_eq!(
+        EpherError::AssignToConstant("pi".to_string()).to_string(),
+        "cannot assign to constant pi"
+    );
+    assert_eq!(
+        EpherError::AssignToFunction("sin".to_string()).to_string(),
+        "cannot assign to function sin"
+    );
+    assert_eq!(
+        EpherError::ImaginaryReserved.to_string(),
+        "cannot assign to i: that name is the imaginary unit"
+    );
+    assert_eq!(
+        EpherError::QuaternionUnitReserved("j".to_string()).to_string(),
+        "cannot assign to j: that name is the quaternion unit"
+    );
+    assert_eq!(
+        EpherError::ConstantAlreadyDefined("x".to_string()).to_string(),
+        "constant already defined: x"
+    );
+    assert_eq!(
+        EpherError::FunctionAlreadyDefined("g".to_string()).to_string(),
+        "function already defined: g"
+    );
+    assert_eq!(
+        EpherError::ConstantNameTaken("f".to_string(), "function").to_string(),
+        "cannot define constant f: the name is already a function (this session already bound it; `reset` starts a fresh session, or rename the binding)"
+    );
+    assert_eq!(
+        EpherError::FunctionNameTaken("m".to_string(), "variable").to_string(),
+        "cannot define function m: the name is already a variable (this session already bound it; `reset` starts a fresh session, or rename the definition)"
+    );
 }
 
 #[test]

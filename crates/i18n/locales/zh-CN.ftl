@@ -450,6 +450,26 @@ tune-reset = 重置{ $name }
 # Evaluation errors (ADR-0098)
 # Machine-translated drafts; a native pass is owed.
 err-unknown-name = 未知名称：{ $name }
+err-zero-division = 除以零
+err-step-limit = 超过步数上限
+err-assign-to-constant = 无法给常量 { $name } 赋值
+err-assign-to-function = 无法给函数 { $name } 赋值
+err-imaginary-reserved = 无法给 i 赋值：该名称是虚数单位
+err-quaternion-unit-reserved = 无法给 { $name } 赋值：该名称是四元数单位
+err-constant-already-defined = 常量已定义：{ $name }
+err-function-already-defined = 函数已定义：{ $name }
+err-constant-name-taken = { $kind ->
+    [variable] 无法定义常量 { $name }：该名称已经是 一个变量 （本会话已绑定该名称；`reset` 可开始新会话，或为绑定改名）
+    [function] 无法定义常量 { $name }：该名称已经是 一个函数 （本会话已绑定该名称；`reset` 可开始新会话，或为绑定改名）
+    [constant] 无法定义常量 { $name }：该名称已经是 一个常量 （本会话已绑定该名称；`reset` 可开始新会话，或为绑定改名）
+   *[other] 无法定义常量 { $name }：该名称已经是 { $kind } （本会话已绑定该名称；`reset` 可开始新会话，或为绑定改名）
+}
+err-function-name-taken = { $kind ->
+    [variable] 无法定义函数 { $name }：该名称已经是 一个变量 （本会话已绑定该名称；`reset` 可开始新会话，或为定义改名）
+    [function] 无法定义函数 { $name }：该名称已经是 一个函数 （本会话已绑定该名称；`reset` 可开始新会话，或为定义改名）
+    [constant] 无法定义函数 { $name }：该名称已经是 一个常量 （本会话已绑定该名称；`reset` 可开始新会话，或为定义改名）
+   *[other] 无法定义函数 { $name }：该名称已经是 { $kind } （本会话已绑定该名称；`reset` 可开始新会话，或为定义改名）
+}
 err-type-cannot-negate = 无法对 { $value } 取负
 err-type-cannot-promote-rational = 无法将 { $value } 提升为有理数
 err-type-cannot-promote-decimal = 无法将 { $value } 提升为十进制数

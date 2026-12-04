@@ -451,6 +451,26 @@ tune-reset = Repor { $name }
 # Evaluation errors (ADR-0098)
 # Machine-translated drafts; a native pass is owed.
 err-unknown-name = nome desconhecido: { $name }
+err-zero-division = divisão por zero
+err-step-limit = limite de passos excedido
+err-assign-to-constant = não é possível atribuir à constante { $name }
+err-assign-to-function = não é possível atribuir à função { $name }
+err-imaginary-reserved = não é possível atribuir a i: esse nome é a unidade imaginária
+err-quaternion-unit-reserved = não é possível atribuir a { $name }: esse nome é a unidade dos quaterniões
+err-constant-already-defined = constante já definida: { $name }
+err-function-already-defined = função já definida: { $name }
+err-constant-name-taken = { $kind ->
+    [variable] não é possível definir a constante { $name }: o nome já é uma variável (esta sessão já o vinculou; `reset` inicia uma sessão nova, ou renomeie a ligação)
+    [function] não é possível definir a constante { $name }: o nome já é uma função (esta sessão já o vinculou; `reset` inicia uma sessão nova, ou renomeie a ligação)
+    [constant] não é possível definir a constante { $name }: o nome já é uma constante (esta sessão já o vinculou; `reset` inicia uma sessão nova, ou renomeie a ligação)
+   *[other] não é possível definir a constante { $name }: o nome já é { $kind } (esta sessão já o vinculou; `reset` inicia uma sessão nova, ou renomeie a ligação)
+}
+err-function-name-taken = { $kind ->
+    [variable] não é possível definir a função { $name }: o nome já é uma variável (esta sessão já o vinculou; `reset` inicia uma sessão nova, ou renomeie a definição)
+    [function] não é possível definir a função { $name }: o nome já é uma função (esta sessão já o vinculou; `reset` inicia uma sessão nova, ou renomeie a definição)
+    [constant] não é possível definir a função { $name }: o nome já é uma constante (esta sessão já o vinculou; `reset` inicia uma sessão nova, ou renomeie a definição)
+   *[other] não é possível definir a função { $name }: o nome já é { $kind } (esta sessão já o vinculou; `reset` inicia uma sessão nova, ou renomeie a definição)
+}
 err-type-cannot-negate = não é possível negar { $value }
 err-type-cannot-promote-rational = não é possível promover { $value } para um racional
 err-type-cannot-promote-decimal = não é possível promover { $value } para um decimal

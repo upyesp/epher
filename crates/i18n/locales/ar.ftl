@@ -451,6 +451,26 @@ tune-reset = إعادة تعيين { $name }
 # Evaluation errors (ADR-0098)
 # Machine-translated drafts; a native pass is owed.
 err-unknown-name = اسم غير معروف: { $name }
+err-zero-division = القسمة على صفر
+err-step-limit = تم تجاوز حد الخطوات
+err-assign-to-constant = لا يمكن الإسناد إلى الثابت { $name }
+err-assign-to-function = لا يمكن الإسناد إلى الدالة { $name }
+err-imaginary-reserved = لا يمكن الإسناد إلى i: هذا الاسم هو الوحدة التخيلية
+err-quaternion-unit-reserved = لا يمكن الإسناد إلى { $name }: هذا الاسم هو وحدة الكواتيرنيون
+err-constant-already-defined = الثابت معرف بالفعل: { $name }
+err-function-already-defined = الدالة معرفة بالفعل: { $name }
+err-constant-name-taken = { $kind ->
+    [variable] لا يمكن تعريف الثابت { $name }: الاسم هو بالفعل متغير (هذه الجلسة ربطته بالفعل؛ `reset` يبدأ جلسة جديدة، أو غيّر اسم الربط)
+    [function] لا يمكن تعريف الثابت { $name }: الاسم هو بالفعل دالة (هذه الجلسة ربطته بالفعل؛ `reset` يبدأ جلسة جديدة، أو غيّر اسم الربط)
+    [constant] لا يمكن تعريف الثابت { $name }: الاسم هو بالفعل ثابت (هذه الجلسة ربطته بالفعل؛ `reset` يبدأ جلسة جديدة، أو غيّر اسم الربط)
+   *[other] لا يمكن تعريف الثابت { $name }: الاسم هو بالفعل { $kind } (هذه الجلسة ربطته بالفعل؛ `reset` يبدأ جلسة جديدة، أو غيّر اسم الربط)
+}
+err-function-name-taken = { $kind ->
+    [variable] لا يمكن تعريف الدالة { $name }: الاسم هو بالفعل متغير (هذه الجلسة ربطته بالفعل؛ `reset` يبدأ جلسة جديدة، أو غيّر اسم التعريف)
+    [function] لا يمكن تعريف الدالة { $name }: الاسم هو بالفعل دالة (هذه الجلسة ربطته بالفعل؛ `reset` يبدأ جلسة جديدة، أو غيّر اسم التعريف)
+    [constant] لا يمكن تعريف الدالة { $name }: الاسم هو بالفعل ثابت (هذه الجلسة ربطته بالفعل؛ `reset` يبدأ جلسة جديدة، أو غيّر اسم التعريف)
+   *[other] لا يمكن تعريف الدالة { $name }: الاسم هو بالفعل { $kind } (هذه الجلسة ربطته بالفعل؛ `reset` يبدأ جلسة جديدة، أو غيّر اسم التعريف)
+}
 err-type-cannot-negate = لا يمكن جعل { $value } سالبًا
 err-type-cannot-promote-rational = لا يمكن ترقية { $value } إلى عدد نسبي
 err-type-cannot-promote-decimal = لا يمكن ترقية { $value } إلى عدد عشري

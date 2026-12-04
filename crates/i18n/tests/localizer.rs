@@ -70,6 +70,48 @@ fn error_placeholders_are_filled() {
         strip_isolates(&de.lookup_args("err-type-cannot-promote-decimal", &[("value", "inf")])),
         "kann inf nicht zu einer Dezimalzahl befördern"
     );
+    // ticket #330: the name-taken errors interpolate both the name and
+    // the existing kind; locales localise the kind with a select
+    // expression over `$kind`, whose branches must agree with the
+    // sentence around them.
+    assert_eq!(
+        strip_isolates(&en.lookup_args(
+            "err-constant-name-taken",
+            &[("name", "f"), ("kind", "function")]
+        )),
+        "cannot define constant f: the name is already a function (this session already bound it; `reset` starts a fresh session, or rename the binding)"
+    );
+    assert_eq!(
+        strip_isolates(&de.lookup_args(
+            "err-function-name-taken",
+            &[("name", "m"), ("kind", "variable")]
+        )),
+        "Funktion m kann nicht definiert werden: der Name ist bereits eine Variable (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder benenne die Definition um)"
+    );
+    let fr = Localizer::resolve(Some("fr"), &[]);
+    assert_eq!(
+        strip_isolates(&fr.lookup_args(
+            "err-constant-name-taken",
+            &[("name", "c"), ("kind", "constant")]
+        )),
+        "impossible de définir la constante c : le nom est déjà une constante (cette session l'a déjà lié ; `reset` démarre une session neuve, ou renomme la liaison)"
+    );
+}
+
+/// Ticket #330's acceptance case: an identifier error names the
+/// identifier in every locale.
+#[test]
+fn identifier_errors_name_the_identifier_in_every_locale() {
+    for locale in epher_i18n::SUPPORTED_LOCALES {
+        let l = Localizer::resolve(Some(locale), &[]);
+        let s = strip_isolates(&l.lookup_args("err-assign-to-constant", &[("name", "tax")]));
+        assert!(s.contains("tax"), "{locale} drops the identifier: {s}");
+        let s = strip_isolates(&l.lookup_args(
+            "err-constant-name-taken",
+            &[("name", "f"), ("kind", "function")],
+        ));
+        assert!(s.contains("f"), "{locale} drops the identifier: {s}");
+    }
 }
 
 /// Every `key-hint-*` message the English catalog defines must exist in
