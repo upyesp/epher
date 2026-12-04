@@ -672,7 +672,8 @@ pub fn banks() -> &'static [(
 /// `key-hint-*` messages the web keypad's aria-labels and hint bar
 /// speak. `None` for the self-evident digit keys, whose labels speak
 /// for themselves. Shared by the key-help overlay and its tests, which
-/// assert every non-digit token in every bank maps to something.
+/// assert every non-digit token in every bank maps to a message that
+/// exists in `en.ftl`.
 pub fn keypad_hint_key(disp: &str) -> Option<&'static str> {
     let named = |key: &'static str| Some(key);
     match disp {
@@ -831,24 +832,24 @@ pub fn keypad_hint_key(disp: &str) -> Option<&'static str> {
         "chi2pdf" => named("key-hint-chi2pdf"),
         "invchi2" => named("key-hint-invchi2"),
         // finance
-        "tvm_n" => named("key-hint-tvm-n"),
-        "tvm_i" => named("key-hint-tvm-i"),
-        "tvm_pv" => named("key-hint-tvm-pv"),
-        "tvm_pmt" => named("key-hint-tvm-pmt"),
-        "tvm_fv" => named("key-hint-tvm-fv"),
+        "tvm_n" => named("key-hint-tvm_n"),
+        "tvm_i" => named("key-hint-tvm_i"),
+        "tvm_pv" => named("key-hint-tvm_pv"),
+        "tvm_pmt" => named("key-hint-tvm_pmt"),
+        "tvm_fv" => named("key-hint-tvm_fv"),
         "npv" => named("key-hint-npv"),
         "irr" => named("key-hint-irr"),
         "amort" => named("key-hint-amort"),
-        "compound_interest" => named("key-hint-compound-interest"),
-        "simple_interest" => named("key-hint-simple-interest"),
+        "compound_interest" => named("key-hint-compound_interest"),
+        "simple_interest" => named("key-hint-simple_interest"),
         // astronomy accessors that were web-only
         "dms2deg" => named("key-hint-dms2deg"),
         "deg2dms" => named("key-hint-deg2dms"),
         "jy2mag" => named("key-hint-jy2mag"),
-        "march_equinox" => named("key-hint-march-equinox"),
-        "june_solstice" => named("key-hint-june-solstice"),
-        "september_equinox" => named("key-hint-september-equinox"),
-        "december_solstice" => named("key-hint-december-solstice"),
+        "march_equinox" => named("key-hint-march_equinox"),
+        "june_solstice" => named("key-hint-june_solstice"),
+        "september_equinox" => named("key-hint-september_equinox"),
+        "december_solstice" => named("key-hint-december_solstice"),
         // astronomy constants (counts in natural units)
         "au" => named("key-hint-au"),
         "pc" => named("key-hint-pc"),
@@ -856,16 +857,16 @@ pub fn keypad_hint_key(disp: &str) -> Option<&'static str> {
         "c" => named("key-hint-c"),
         "g" => named("key-hint-g"),
         "h" => named("key-hint-h"),
-        "h_bar" => named("key-hint-h-bar"),
-        "k_b" => named("key-hint-k-b"),
-        "sigma_sb" => named("key-hint-sigma-sb"),
-        "m_sun" => named("key-hint-m-sun"),
-        "r_sun" => named("key-hint-r-sun"),
-        "l_sun" => named("key-hint-l-sun"),
-        "m_earth" => named("key-hint-m-earth"),
-        "r_earth" => named("key-hint-r-earth"),
-        "m_moon" => named("key-hint-m-moon"),
-        "r_moon" => named("key-hint-r-moon"),
+        "h_bar" => named("key-hint-h_bar"),
+        "k_b" => named("key-hint-k_b"),
+        "sigma_sb" => named("key-hint-sigma_sb"),
+        "m_sun" => named("key-hint-m_sun"),
+        "r_sun" => named("key-hint-r_sun"),
+        "l_sun" => named("key-hint-l_sun"),
+        "m_earth" => named("key-hint-m_earth"),
+        "r_earth" => named("key-hint-r_earth"),
+        "m_moon" => named("key-hint-m_moon"),
+        "r_moon" => named("key-hint-r_moon"),
         // unit suffixes (the dot marks the leading-space insert)
         "AU" => named("key-hint-u-au"),
         "pc\u{b7}" => named("key-hint-u-pc"),
