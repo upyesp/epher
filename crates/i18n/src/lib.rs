@@ -91,6 +91,38 @@ impl Clone for Localizer {
     }
 }
 
+/// The user-facing line for one core error (ADR-0098): a present `key`
+/// fills its catalogue message from `args`, prefixed for the error
+/// pane; `english` (the error's English Display text) renders when
+/// there is no key, and also when no catalogue carries the key.
+/// Generic over the keyed data so the frontends stay the only place
+/// that names `EpherError`: this crate does not depend on the core
+/// lattice.
+///
+/// The unknown-key fallback is exact: [`Localizer::lookup_args`]
+/// answers a key no catalogue has with the key itself, and a real
+/// translation never equals its key, so `rendered == key` is the
+/// sentinel for "untranslated" and `english` renders instead.
+pub fn error_line(
+    localizer: &Localizer,
+    key: Option<&str>,
+    args: &[(&str, String)],
+    english: &str,
+) -> String {
+    match key {
+        Some(key) => {
+            let pairs: Vec<(&str, &str)> = args.iter().map(|(k, v)| (*k, v.as_str())).collect();
+            let rendered = localizer.lookup_args(key, &pairs);
+            if rendered == key {
+                format!("error: {english}")
+            } else {
+                format!("error: {rendered}")
+            }
+        }
+        None => format!("error: {english}"),
+    }
+}
+
 /// Negotiate the detected locales against the supported set.
 fn negotiate(detected: &[String]) -> String {
     let requested = parse_accepted_languages(&detected.join(","));
