@@ -22,7 +22,7 @@ use epher_core::{
 };
 use epher_i18n::Localizer;
 use epher_shell::{classify, message, prepare};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use wasm_bindgen::prelude::*;
@@ -1146,6 +1146,56 @@ fn stored_widths(store: &web_sys::Storage, mobile: bool) -> (Option<f64>, Option
 /// named contract so the precedence is testable without a browser.
 pub fn boot_localizer(stored: Option<&str>, detected: &[String]) -> Localizer {
     Localizer::resolve(stored, detected)
+}
+
+// ===== the destructive-key guard (ADR-0094 amendment, issue #316) =====
+
+/// The web's destructive gestures: the history clear (the trash beside
+/// the list, the typed `clear history`) and the session reset (the
+/// typed `reset`). ADR-0094 gave the TUI a two-step guard; the web's
+/// gestures fired on one activation, and `reset` was worse: it
+/// answered the success line without resetting anything.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum DestructiveGesture {
+    ClearHistory,
+    Reset,
+}
+
+/// What one activation of a destructive gesture does, given the armed
+/// action: arm on the first activation, perform when the same action
+/// is activated again, and cancel without performing when the other
+/// action is activated while one is armed (that activation is just
+/// the interaction that disarms).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum GuardOutcome {
+    Arm,
+    Perform,
+    Disarm,
+}
+
+/// The guard's decision table (ADR-0094's shape, the web's wording).
+pub fn guard_outcome(
+    armed: Option<DestructiveGesture>,
+    gesture: DestructiveGesture,
+) -> GuardOutcome {
+    match armed {
+        None => GuardOutcome::Arm,
+        Some(a) if a == gesture => GuardOutcome::Perform,
+        Some(_) => GuardOutcome::Disarm,
+    }
+}
+
+/// Record the armed action and wake the render: the Cell is the truth
+/// the document-level disarmer reads from outside Yew's callbacks,
+/// and the tick state exists only to make Yew re-render when the
+/// listener changes it.
+fn set_armed(
+    armed: &Cell<Option<DestructiveGesture>>,
+    tick: &yew::UseStateHandle<u32>,
+    value: Option<DestructiveGesture>,
+) {
+    armed.set(value);
+    tick.set(tick.wrapping_add(1));
 }
 
 /// The languages the browser reports, best first (`navigator.languages`);
@@ -3794,22 +3844,133 @@ fn epher_app() -> Html {
     // Clear history (the button next to the list): empty the session's
     // history, persist the cleared state in the desktop shell, and leave
     // definitions, constants, and plotted curves untouched.
-    let on_clear_history = {
+    // ===== the destructive guard (ADR-0094 amendment, issue #316) =====
+    //
+    // The armed action lives in a Cell the document-level disarmer
+    // reads from outside Yew's callbacks; the tick exists only to make
+    // Yew re-render when the listener changes the Cell.
+    let armed_destructive = Rc::new(Cell::new(None::<DestructiveGesture>));
+    let armed_tick = use_state(|| 0u32);
+    // The cleared history's one slot (ADR-0094): the activation right
+    // after a confirmed clear brings the entries back, however the
+    // clear was spelled.
+    let cleared_history = use_state(|| None::<Vec<epher_core::HistoryEntry>>);
+
+    // Any interaction that is not itself an activation of the armed
+    // gesture cancels it: one capture-phase pair sees clicks and keys
+    // before the app's own handlers, so no handler has to remember to
+    // disarm. The entry is exempt only for Enter (that keydown is the
+    // typed confirmation, and the submit path decides); the trash is
+    // exempt because its click is the pointer confirmation and its
+    // callback decides.
+    {
+        let armed = armed_destructive.clone();
+        let armed_tick = armed_tick.clone();
+        use_effect_with((), move |_| {
+            let armed_click = armed.clone();
+            let tick_click = armed_tick.clone();
+            let on_click = Closure::wrap(Box::new(move |e: web_sys::MouseEvent| {
+                let exempt = e
+                    .target()
+                    .and_then(|t| t.dyn_ref::<Element>().cloned())
+                    .and_then(|el| el.closest("button.clear-history").ok().flatten())
+                    .is_some();
+                if !exempt && armed_click.get().is_some() {
+                    set_armed(&armed_click, &tick_click, None);
+                }
+            }) as Box<dyn FnMut(web_sys::MouseEvent)>);
+            let armed_key = armed.clone();
+            let tick_key = armed_tick.clone();
+            let on_key = Closure::wrap(Box::new(move |e: web_sys::KeyboardEvent| {
+                let in_entry = e
+                    .target()
+                    .and_then(|t| t.dyn_ref::<HtmlTextAreaElement>().cloned())
+                    .is_some();
+                let exempt = in_entry && e.key() == "Enter";
+                if !exempt && armed_key.get().is_some() {
+                    set_armed(&armed_key, &tick_key, None);
+                }
+            }) as Box<dyn FnMut(web_sys::KeyboardEvent)>);
+            if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
+                let _ = doc.add_event_listener_with_callback_and_bool(
+                    "click",
+                    on_click.as_ref().unchecked_ref(),
+                    true,
+                );
+                let _ = doc.add_event_listener_with_callback_and_bool(
+                    "keydown",
+                    on_key.as_ref().unchecked_ref(),
+                    true,
+                );
+            }
+            // App-lifetime listeners: the guard lives as long as the app.
+            on_click.forget();
+            on_key.forget();
+            || {}
+        });
+    }
+
+    // One guarded clear, shared by the trash click and the typed
+    // `clear history`: the restore outranks the guard (ADR-0094), the
+    // first activation arms, the same action performs, the other
+    // gesture cancels without performing.
+    let guard_clear_history: Rc<dyn Fn()> = {
         let session = session.clone();
         let result = result.clone();
         let recall = recall.clone();
-        Callback::from(move |_| {
-            let mut s = (*session).clone();
-            s.clear_history();
-            session.set(s);
-            bridge.save_history(&[]);
-            if let Some(store) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
-                let _ = store.set_item("epher-history", "[]");
-                let _ = store.remove_item("epher-result");
+        let cleared_history = cleared_history.clone();
+        let localizer = localizer.clone();
+        let armed = armed_destructive.clone();
+        let armed_tick = armed_tick.clone();
+        Rc::new(move || {
+            if let Some(entries) = (*cleared_history).clone() {
+                cleared_history.set(None);
+                set_armed(&armed, &armed_tick, None);
+                let mut s = (*session).clone();
+                s.restore_history(entries);
+                let json = json_string(&s.history());
+                let restored = s.history().to_vec();
+                session.set(s);
+                bridge.save_history(&restored);
+                if let Some(store) =
+                    web_sys::window().and_then(|w| w.local_storage().ok().flatten())
+                {
+                    if let Some(json) = json {
+                        let _ = store.set_item("epher-history", &json);
+                    }
+                }
+                result.set(localizer.lookup("web-history-restored"));
+                recall.set(None);
+                return;
             }
-            result.set(String::new());
-            recall.set(None);
+            match guard_outcome(armed.get(), DestructiveGesture::ClearHistory) {
+                GuardOutcome::Arm => {
+                    set_armed(&armed, &armed_tick, Some(DestructiveGesture::ClearHistory))
+                }
+                GuardOutcome::Disarm => set_armed(&armed, &armed_tick, None),
+                GuardOutcome::Perform => {
+                    set_armed(&armed, &armed_tick, None);
+                    let mut s = (*session).clone();
+                    cleared_history.set(Some(s.history().to_vec()));
+                    s.clear_history();
+                    session.set(s.clone());
+                    bridge.save_history(&[]);
+                    if let Some(store) =
+                        web_sys::window().and_then(|w| w.local_storage().ok().flatten())
+                    {
+                        let _ = store.set_item("epher-history", "[]");
+                        let _ = store.remove_item("epher-result");
+                    }
+                    result.set(localizer.lookup("web-history-cleared"));
+                    recall.set(None);
+                }
+            }
         })
+    };
+
+    let on_clear_history = {
+        let guard = guard_clear_history.clone();
+        Callback::from(move |_| guard())
     };
 
     // Inside the desktop shell: rebuild the session from the native store,
@@ -4862,6 +5023,9 @@ fn epher_app() -> Html {
         let view_cell = view_cell.clone();
         let history_box_ref = history_box_ref.clone();
         let scroll_pane_for_submit = scroll_pane.clone();
+        let armed = armed_destructive.clone();
+        let armed_tick = armed_tick.clone();
+        let guard_clear_history = guard_clear_history.clone();
         Callback::from(move |e: SubmitEvent| {
             e.prevent_default();
             // A submitted entry may be several lines (pasted from the
@@ -5282,16 +5446,31 @@ fn epher_app() -> Html {
                     // way `on_clear_history` does; definitions, constants,
                     // and plotted curves stay untouched.
                     if matches!(cmd, epher_shell::Command::ClearHistory) {
-                        s.clear_history();
-                        session.set(s.clone());
-                        bridge.save_history(&[]);
-                        if let Some(store) = web_sys::window()
-                            .and_then(|w| w.local_storage().ok().flatten())
-                        {
-                            let _ = store.set_item("epher-history", "[]");
-                            let _ = store.remove_item("epher-result");
+                        guard_clear_history();
+                        input.set(String::new());
+                        recall.set(None);
+                        continue;
+                    }
+                    // `reset` (ADR-0094 amendment): the same two-step
+                    // guard. Until now the web never reset at all:
+                    // prepare answers the success line and the session
+                    // kept every definition. The perform arm is the
+                    // session mutation and nothing else (ADR-0012
+                    // amendment: not a store write).
+                    if matches!(cmd, epher_shell::Command::Reset) {
+                        match guard_outcome(armed.get(), DestructiveGesture::Reset) {
+                            GuardOutcome::Arm => {
+                                set_armed(&armed, &armed_tick, Some(DestructiveGesture::Reset))
+                            }
+                            GuardOutcome::Disarm => set_armed(&armed, &armed_tick, None),
+                            GuardOutcome::Perform => {
+                                set_armed(&armed, &armed_tick, None);
+                                let mut s = (*session).clone();
+                                s.reset();
+                                session.set(s);
+                                result.set(localizer.lookup("reset-ok"));
+                            }
                         }
-                        result.set(localizer.lookup("history-cleared"));
                         input.set(String::new());
                         recall.set(None);
                         continue;
@@ -8167,11 +8346,17 @@ fn epher_app() -> Html {
                             tabindex="0"
                         >
                             {
-                                // The answer line keeps only what reads well
-                                // on one line (ADR-0056): a short single
-                                // answer. Anything longer renders in the
-                                // result pane instead, one answer per line.
-                                if answer_fits(&result) {
+                                // The armed guard speaks here (ADR-0094
+                                // amendment): the live region announces
+                                // the armed action, and any interaction
+                                // but the confirmation cancels it and
+                                // brings the previous answer back.
+                                if let Some(gesture) = armed_destructive.get() {
+                                    html! { <p class="guard-line">{ match gesture {
+                                        DestructiveGesture::ClearHistory => localizer.lookup("web-guard-clear"),
+                                        DestructiveGesture::Reset => localizer.lookup("web-guard-reset"),
+                                    } }</p> }
+                                } else if answer_fits(&result) {
                                     html! { { for answer_items(&result) } }
                                 } else {
                                     html! {}

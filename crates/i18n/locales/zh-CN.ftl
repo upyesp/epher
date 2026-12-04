@@ -832,3 +832,9 @@ err-dimension-cannot-add-or-subtract =
 err-dimension-overflow = 量纲溢出
 # I/O errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
 err-io = { $error }
+
+# The web guard (ADR-0094 amendment, issue #316). Machine-translated drafts; a native pass is owed.
+web-guard-clear = 清空历史：再次清空以确认，其他任何操作都会取消
+web-guard-reset = 重置会话：再次重置以确认，其他任何操作都会取消
+web-history-cleared = 历史已清空（定义保留）· 再次清空可恢复
+web-history-restored = 历史已恢复
