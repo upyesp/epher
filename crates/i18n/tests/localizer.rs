@@ -25,6 +25,44 @@ fn strip_isolates(s: &str) -> String {
         .collect()
 }
 
+/// Every `err-*` message the English catalog defines must exist in every
+/// locale (ADR-0098): a localised error is the point of the mechanism, so
+/// a missing translation must fail a test, not fall back silently.
+#[test]
+fn error_keys_exist_in_every_locale() {
+    let en = include_str!("../locales/en.ftl");
+    let keys: Vec<&str> = en
+        .lines()
+        .filter_map(|l| l.split(' ').next())
+        .filter(|k| k.starts_with("err-"))
+        .collect();
+    assert!(
+        keys.contains(&"err-unknown-name"),
+        "the error catalog went missing"
+    );
+    for locale in epher_i18n::SUPPORTED_LOCALES {
+        let l = Localizer::resolve(Some(locale), &[]);
+        for key in &keys {
+            assert_ne!(l.lookup(key), *key, "{locale} is missing the error {key}");
+        }
+    }
+}
+
+#[test]
+fn error_placeholders_are_filled() {
+    let en = Localizer::resolve(Some("en"), &[]);
+    assert_eq!(
+        strip_isolates(&en.lookup_args("err-unknown-name", &[("name", "tax")])),
+        "unknown name: tax"
+    );
+    // the acceptance case: a German TUI names the identifier
+    let de = Localizer::resolve(Some("de"), &[]);
+    assert_eq!(
+        strip_isolates(&de.lookup_args("err-unknown-name", &[("name", "tax")])),
+        "unbekannter Name: tax"
+    );
+}
+
 /// Every `key-hint-*` message the English catalog defines must exist in
 /// every locale (ADR-0039): a keypad hint is an accessibility surface,
 /// so a missing translation must fail a test, not fall back silently.

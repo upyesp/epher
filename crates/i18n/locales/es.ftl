@@ -448,3 +448,7 @@ key-hint-logreg = Ajuste logarítmico: logreg(xs, ys)
 key-hint-anova = Análisis de varianza de un factor: anova(g1, g2, ...)
 key-hint-ttestpaired = Prueba t pareada: ttestpaired(before, after)
 tune-reset = Restablecer { $name }
+
+# Evaluation errors (ADR-0098)
+# Machine-translated drafts; a native pass is owed.
+err-unknown-name = nombre desconocido: { $name }

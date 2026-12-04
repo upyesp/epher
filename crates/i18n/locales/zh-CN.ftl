@@ -446,3 +446,7 @@ key-hint-logreg = 对数拟合：logreg(xs, ys)
 key-hint-anova = 单因素方差分析：anova(g1, g2, ...)
 key-hint-ttestpaired = 配对 t 检验：ttestpaired(before, after)
 tune-reset = 重置{ $name }
+
+# Evaluation errors (ADR-0098)
+# Machine-translated drafts; a native pass is owed.
+err-unknown-name = 未知名称：{ $name }

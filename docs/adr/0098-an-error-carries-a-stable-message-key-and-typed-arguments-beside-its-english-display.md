@@ -1,0 +1,136 @@
+# ADR-0098: an error carries a stable message key and typed arguments beside its English Display
+
+- **Status:** accepted (implemented the same day)
+- **Deciders:** epher maintainers
+- **Date:** 2026-12-04
+
+## Context
+
+ADR-0007 says the UI is localised and the scripting language never is.
+The evaluation errors a frontend shows after a failed submission are UI
+text by that reading, yet every surface renders the error's English
+`Display` (`error: unknown name: tax`), in the TUI, the web app, and the
+CLI alike. Issue #321 triaged the gap and chose typed keys over
+translating prose.
+
+The sixteen `EpherError` variants split by payload. Ten carry
+structured data (`UnknownName(String)`, `ConstantNameTaken(String,
+&'static str)`, ...), four carry free-form English prose (`Parse`,
+`Type`, `Domain`, `Dimension`, raised at 234 sites), and two carry
+nothing. The prose variants cannot translate until each of their
+messages is keyed one by one; the structured variants can start now.
+`epher_i18n` deliberately does not depend on `epher_core`, and core does
+not depend on `epher_i18n`: the Localizer's `lookup_args(key, args)` is
+the generic seam between them. The English `Display` text is load
+bearing beyond the screen: the CLI, logs, piped output, and the history
+seed all read it, and tests pin its exact spelling.
+
+The tracer bullet (#328) proves the mechanism on one error, unknown
+name, end to end: key in all eight catalogues, the TUI rendering
+evaluation errors through the Localizer, and this record.
+
+## Decision
+
+**A localisable error exposes a stable message key and typed arguments
+beside its English Display, and the frontend that owns a language
+renders through that key.** Four parts:
+
+- **The accessors.** `EpherError::message_key() -> Option<&'static str>`
+  and `EpherError::message_args() -> Vec<(&'static str, String)>`
+  (ADR-0098's typed keys, the #321 triage decision: each variant maps to
+  a fixed key, never a lookup on its English prose). Display is
+  untouched, byte for byte, and no caller outside core changes: the
+  accessors are additive, and no payload shape moves. A variant without
+  a key yet reports `None`; the prose carriers gain keys ticket by
+  ticket (#331 the numeric Type cluster, #332 the rest of Type, #333
+  Parse), and #334 retires the interim with a contract test.
+- **The key naming convention.** A key is `err-` plus the variant name
+  in kebab case (`UnknownName` -> `err-unknown-name`); argument names
+  match the catalogue placeholders exactly (`{ $name }`). The keys are
+  `&'static str` constants in core, so a catalogue edit can never
+  silently detach from the code. The fluent entries live in a shared
+  "Evaluation errors" section of all eight catalogues; the seven
+  non-English entries are machine-translated drafts, each section
+  carrying the marker `# Machine-translated drafts; a native pass is
+  owed.` (the read-only-strings precedent from the withdrawn mobile
+  branch, made uniform here). The catalogue test
+  `error_keys_exist_in_every_locale` holds every locale to the same
+  key set, so a missing translation fails a test instead of falling
+  back silently.
+- **The render seam.** `Session::set_error_renderer` installs the
+  frontend-owned renderer: a closure receiving the error and returning
+  the complete line the user reads, `error: ` prefix included. `None`
+  (the default, and every non-interactive path) keeps the Display line,
+  which is the English-fallback rule for logs, the CLI, and piping.
+  Interactive frontends install the renderer wherever they resolve
+  their Localizer (TUI: startup, the `language` command, the menu, the
+  keypad, and store reloads), so a language switch relocalises error
+  lines at once. A renderer that meets a keyless variant returns the
+  Display line itself (the TUI helper `error_line` does), so partially
+  keyed errors still read uniformly. The Localizer gained `Clone`
+  (rebuild from the locale; the fluent bundles do not clone) so a
+  renderer can own one.
+- **History still records what came back.** An interactive session's
+  history holds the localised line, exactly what the user saw (ADR-0097),
+  with the `error: ` prefix intact, because the result tiers of ADR-0079
+  key on that prefix. Recall strips the prefix, not the message, so a
+  localised answer re-runs like an English one.
+
+## Consequences
+
+- A session with an installed renderer is single-threaded (the closure
+  holds a Localizer, whose fluent bundles are not `Sync`). Every
+  current frontend is single-threaded around its session; a future
+  thread-bound frontend crosses the seam with its own actor or channel,
+  as the withdrawn mobile facade already planned.
+- The CLI, scripts, and piped output never localise: they install no
+  renderer. Core tests pin the English lines (`error: unknown name:
+  tax`), so a regression breaks loudly.
+- The graph samplers skip erroring points by design, so a cartesian
+  curve over an unknown name samples empty and raises nothing; the
+  eager paths (data-plot arguments, the solar3d time expression) are
+  where unknown names surface, and they localise through the same
+  helper.
+- Non-English error text is machine-drafted until a native pass walks
+  the `err-` sections; the marker keeps the debt visible in the
+  catalogue itself.
+- Each converted variant adds one `err-` key row and one match arm; the
+  catalogue test and the placeholder test grow with it. The interim
+  state (some variants `None`) is deliberate and time-boxed by #334.
+
+## Alternatives considered
+
+- **Translate the Display string at render.** Look up the English
+  prose in a table per locale. Rejected at triage (#321): it keys on
+  display text, which this repo treats as derived and unstable
+  (ADR-0097's lesson), and it cannot fill placeholders reliably.
+- **Give core a locale.** `Session` holds a language and localises
+  inside core. Rejected: core would depend on the catalogues (either a
+  new edge to `epher_i18n` or a hand-rolled catalogue inside core), and
+  the CLI and logs would localise or need an escape hatch; the
+  English-fallback rule would have to be punched through every path.
+- **Change the payloads to carry keys.** `UnknownName { key, name }`
+  instead of `UnknownName(String)`. Rejected: Display would no longer
+  be derivable, every constructor and matcher across core would move at
+  once, and the #334 contract would arrive before the first localised
+  message did.
+
+## Related
+
+- ADR-0007 (localise the UI, never the scripting language)
+- ADR-0008 (fluent catalogues, negotiation, English fallback)
+- ADR-0079 (result tiers; the `error: ` prefix)
+- ADR-0097 (history records what came back, not a display string)
+- Issues: #321 (parent), #328 (this tracer), #329 (web render), #330
+  (structured variants), #331, #332, #333 (prose batches), #334
+  (contract)
+
+## Implementation notes (2026-12-04)
+
+Landed in #328: the accessors on `EpherError`; `err-unknown-name` in
+all eight catalogues (seven marked as drafts) with
+`error_keys_exist_in_every_locale` and the en/de placeholder tests;
+`Session::set_error_renderer` with `render_error` at every flatten site
+in `submit`, `submit_quiet`, `submit_all`, and `submit_entry`; the TUI
+installs the renderer at its five Localizer sites and renders the
+direct graph, solar, and surface error paths through `error_line`.

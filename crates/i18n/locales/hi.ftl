@@ -447,3 +447,7 @@ key-hint-logreg = लघुगणकीय फिट: logreg(xs, ys)
 key-hint-anova = एक-कारक प्रसरण विश्लेषण: anova(g1, g2, ...)
 key-hint-ttestpaired = युग्मित t परीक्षण: ttestpaired(before, after)
 tune-reset = { $name } रीसेट करें
+
+# Evaluation errors (ADR-0098)
+# Machine-translated drafts; a native pass is owed.
+err-unknown-name = अज्ञात नाम: { $name }

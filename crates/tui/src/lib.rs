@@ -932,6 +932,12 @@ impl App {
         self.session = session;
     }
 
+    /// The session, for the seams that install session-level settings
+    /// from outside (the error line renderer, ADR-0098).
+    pub fn session_mut(&mut self) -> &mut Session {
+        &mut self.session
+    }
+
     /// The result display preferences (ADR-0043); a change applies to
     /// every later submit.
     pub fn set_display_prefs(&mut self, prefs: epher_core::DisplayPrefs) {
@@ -2473,7 +2479,7 @@ impl App {
                 self.result = localizer.lookup("graph-no-path");
                 return (None, false);
             }
-            let _ = self.submit_graph(source);
+            let _ = self.submit_graph(source, localizer);
             return (None, false);
         }
         if let Some(source) = piece.strip_prefix("graph3d ") {
@@ -2495,7 +2501,7 @@ impl App {
                 self.result = localizer.lookup("graph-no-path");
                 return (None, false);
             }
-            let _ = self.submit_surface(source);
+            let _ = self.submit_surface(source, localizer);
             return (None, false);
         }
         if let Some(source) = piece.strip_prefix("solar3d ") {
@@ -2517,7 +2523,7 @@ impl App {
                 self.result = localizer.lookup("graph-no-path");
                 return (None, false);
             }
-            let _ = self.submit_solar3d(source);
+            let _ = self.submit_solar3d(source, localizer);
             return (None, false);
         }
         if let Some(cmd) = classify(piece) {
@@ -2607,7 +2613,7 @@ impl App {
     /// evaluates to a Julian Date), build the scene, and show it - the
     /// pane shows one kind at a time, so curves and surfaces yield
     /// (ADR-0037).
-    pub fn submit_solar3d(&mut self, source: &str) -> Result<(), String> {
+    pub fn submit_solar3d(&mut self, source: &str, localizer: &Localizer) -> Result<(), String> {
         if source.trim() == "clear" {
             self.solar = None;
             self.solar_source = None;
@@ -2617,15 +2623,15 @@ impl App {
         let jd = match epher_core::astro::eval_jd(source.trim(), self.session.env()) {
             Ok(jd) => jd,
             Err(e) => {
-                self.result = format!("error: {e}");
+                self.result = error_line(&e, localizer);
                 return Err(e.to_string());
             }
         };
-        let scene = match epher_core::astro::solar_scene(jd).map_err(|e| e.to_string()) {
+        let scene = match epher_core::astro::solar_scene(jd) {
             Ok(scene) => scene,
             Err(e) => {
-                self.result = format!("error: {e}");
-                return Err(e);
+                self.result = error_line(&e, localizer);
+                return Err(e.to_string());
             }
         };
         self.graph.clear();
@@ -2641,7 +2647,7 @@ impl App {
         Ok(())
     }
 
-    pub fn submit_graph(&mut self, source: &str) -> Result<(), String> {
+    pub fn submit_graph(&mut self, source: &str, localizer: &Localizer) -> Result<(), String> {
         if source.trim() == "clear" {
             self.graph.clear();
             self.pois.clear();
@@ -2653,7 +2659,7 @@ impl App {
         // Data plots (ADR-0044): a scatter, histogram, or boxplot owns
         // the pane like a solar scene does.
         if epher_core::graph::is_data_plot_source(source) {
-            match sample_data_plot(source, self.session.env()).map_err(|e| e.to_string()) {
+            match sample_data_plot(source, self.session.env()) {
                 Ok(plot) => {
                     self.graph.clear();
                     self.pois.clear();
@@ -2665,31 +2671,31 @@ impl App {
                     Ok(())
                 }
                 Err(e) => {
-                    self.result = format!("error: {e}");
-                    Err(e)
+                    self.result = error_line(&e, localizer);
+                    Err(e.to_string())
                 }
             }
         } else {
-            self.submit_curve(source)
+            self.submit_curve(source, localizer)
         }
     }
 
     /// Parse `source` as a plain graph command (ADR-0014 grammar:
     /// cartesian, `param`, `polar`, domain bounds, `y <`/`y >` fills) and
     /// overlay it on the current plot.
-    fn submit_curve(&mut self, source: &str) -> Result<(), String> {
-        let spec = match parse_graph_source(source).map_err(|e| e.to_string()) {
+    fn submit_curve(&mut self, source: &str, localizer: &Localizer) -> Result<(), String> {
+        let spec = match parse_graph_source(source) {
             Ok(s) => s,
             Err(e) => {
-                self.result = format!("error: {e}");
-                return Err(e);
+                self.result = error_line(&e, localizer);
+                return Err(e.to_string());
             }
         };
-        let samples = match sample_spec(&spec, 120, self.session.env()).map_err(|e| e.to_string()) {
+        let samples = match sample_spec(&spec, 120, self.session.env()) {
             Ok(samples) => samples,
             Err(e) => {
-                self.result = format!("error: {e}");
-                return Err(e);
+                self.result = error_line(&e, localizer);
+                return Err(e.to_string());
             }
         };
         // The pane shows one kind at a time (ADR-0015 amendment): drawing
@@ -2718,7 +2724,7 @@ impl App {
     /// Parse `source` as a `graph3d` command (ADR-0015 grammar:
     /// `z = f(x, y)` over an optional square domain) and overlay it on the
     /// current surface set; `graph3d clear` empties it.
-    pub fn submit_surface(&mut self, source: &str) -> Result<(), String> {
+    pub fn submit_surface(&mut self, source: &str, localizer: &Localizer) -> Result<(), String> {
         if source.trim() == "clear" {
             self.surface.clear();
             self.curve3d.clear();
@@ -2729,13 +2735,11 @@ impl App {
         // a surface. Both own the pane alone.
         if source.trim_start().starts_with("param ") {
             let first = self.curve3d.is_empty();
-            let curve = match sample_space_curve(source, 240, self.session.env())
-                .map_err(|e| e.to_string())
-            {
+            let curve = match sample_space_curve(source, 240, self.session.env()) {
                 Ok(c) => c,
                 Err(e) => {
-                    self.result = format!("error: {e}");
-                    return Err(e);
+                    self.result = error_line(&e, localizer);
+                    return Err(e.to_string());
                 }
             };
             self.graph.clear();
@@ -2752,14 +2756,13 @@ impl App {
             return Ok(());
         }
         let first = self.surface.is_empty();
-        let surface =
-            match sample_surface(source, 40, self.session.env()).map_err(|e| e.to_string()) {
-                Ok(s) => s,
-                Err(e) => {
-                    self.result = format!("error: {e}");
-                    return Err(e);
-                }
-            };
+        let surface = match sample_surface(source, 40, self.session.env()) {
+            Ok(s) => s,
+            Err(e) => {
+                self.result = error_line(&e, localizer);
+                return Err(e.to_string());
+            }
+        };
         // The pane shows one kind at a time (ADR-0015 amendment): drawing
         // a surface clears any 2D curves and their points of interest.
         self.graph.clear();
@@ -3611,6 +3614,31 @@ fn poi_label(kind: InterestKind, localizer: &Localizer) -> String {
     })
 }
 
+/// The user-facing line for a core error (ADR-0098): an error with a
+/// message key goes through the Localizer with its typed arguments;
+/// anything without a key yet keeps the English Display line, which is
+/// also what logs and piped output read.
+fn error_line(e: &epher_core::EpherError, localizer: &Localizer) -> String {
+    match e.message_key() {
+        Some(key) => {
+            let args = e.message_args();
+            let pairs: Vec<(&str, &str)> =
+                args.iter().map(|(k, v)| (*k, v.as_str())).collect();
+            format!("error: {}", localizer.lookup_args(key, &pairs))
+        }
+        None => format!("error: {e}"),
+    }
+}
+
+/// Point the session's error rendering at this Localizer (ADR-0098).
+/// Called wherever the Localizer is resolved or replaced: startup, the
+/// language command, the menu, the keypad, and store reloads.
+fn install_error_renderer(app: &mut App, localizer: &Localizer) {
+    let localizer = localizer.clone();
+    app.session_mut()
+        .set_error_renderer(Some(Box::new(move |e| error_line(e, &localizer))));
+}
+
 /// Run the interactive terminal UI (ratatui event loop). Blocks until the
 /// user quits (Ctrl+C, or `q` with empty input). The loop itself is a thin
 /// shell over [`App`]: it loads the shared store (ADR-0002), resolves the
@@ -3671,6 +3699,9 @@ pub fn reload_preferences(store: &DocStore<FsStore>, app: &mut App, localizer: &
         app.set_pois(pois);
     }
     app.set_display_prefs(load_display_prefs(store));
+    // The language (or a replaced session) may have changed: the error
+    // renderer follows the Localizer (ADR-0098).
+    install_error_renderer(app, localizer);
 }
 
 fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
@@ -3708,6 +3739,9 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
     // every result line; the defaults are exact fractions on, Auto
     // notation, no separators.
     app.set_display_prefs(load_display_prefs(&store));
+    // Error lines localise through the session's renderer (ADR-0098),
+    // installed here and at every language change below.
+    install_error_renderer(&mut app, &localizer);
     // One step per 120 ms while playing, the same rate as the web
     // sliders' play button (ADR-0015). The poll below wakes at 50 ms so
     // key presses stay responsive; the step itself is paced here.
@@ -4356,6 +4390,7 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
                         let line = app.input().trim().to_string();
                         if let Some(code) = app.submit_line(&line, &store, &localizer) {
                             localizer = Localizer::resolve(Some(&code), &[]);
+                            install_error_renderer(&mut app, &localizer);
                         }
                         // Every submit empties the line, including graph
                         // commands, whose path doesn't clear it itself, so a
@@ -4446,6 +4481,7 @@ fn perform_menu_action(
         }
         MenuAction::SetLanguage(code) => {
             *localizer = Localizer::resolve(Some(code), &[]);
+            install_error_renderer(app, localizer);
             let _ = save_language(store, code);
         }
         MenuAction::TogglePois => {
@@ -4739,6 +4775,7 @@ fn handle_mouse(
                             let line = app.input().trim().to_string();
                             if let Some(code) = app.submit_line(&line, store, localizer) {
                                 *localizer = Localizer::resolve(Some(&code), &[]);
+                                install_error_renderer(app, localizer);
                             }
                             app.clear_input();
                         } else {
@@ -6753,7 +6790,7 @@ mod draw_tests {
     #[test]
     fn a_transcript_renders_above_the_curves() {
         let mut app = App::default();
-        app.submit_graph("x").unwrap();
+        app.submit_graph("x", &Localizer::resolve(None, &[])).unwrap();
         let long = format!("= {}", "7".repeat(60));
         app.set_result(&long);
         let localizer = Localizer::resolve(None, &[]);
@@ -7217,7 +7254,7 @@ mod draw_tests {
     fn eighty_column_terminal_shows_history_and_graph_on_the_right() {
         let mut app = App::with_session(Session::with_history(vec!["2 + 2  = 4".to_string()]));
         app.set_result("= 4");
-        app.submit_graph("x").unwrap();
+        app.submit_graph("x", &Localizer::resolve(None, &[])).unwrap();
         let localizer = Localizer::resolve(None, &[]);
 
         let backend = TestBackend::new(80, 24);
@@ -7308,6 +7345,78 @@ mod draw_tests {
         }
         assert!(text.contains("Chemistry"), "tail groups: {text}");
         assert!(text.contains("n_a"), "Avogadro row near the end");
+    }
+
+    /// Fluent wraps interpolated values in bidi isolating characters
+    /// (U+2068/69); strip them to assert on the visible text, the same
+    /// way the i18n catalogue tests do.
+    fn strip_isolates(s: &str) -> String {
+        s.chars()
+            .filter(|c| *c != '\u{2068}' && *c != '\u{2069}')
+            .collect()
+    }
+
+    /// ADR-0098, the acceptance case: an unknown name evaluated at the
+    /// prompt of a German-running TUI names the identifier in German.
+    #[test]
+    fn an_unknown_name_renders_localised_in_a_german_tui() {
+        let mut app = App::default();
+        let localizer = Localizer::resolve(Some("de"), &[]);
+        install_error_renderer(&mut app, &localizer);
+        app.set_input("nosuch");
+        app.submit();
+        assert_eq!(
+            strip_isolates(app.result()),
+            "error: unbekannter Name: nosuch"
+        );
+    }
+
+    /// The English-fallback rule (ADR-0098): a variant without a key
+    /// yet keeps the English Display line, renderer or not.
+    #[test]
+    fn a_keyless_error_keeps_the_english_display_line() {
+        let mut app = App::default();
+        let localizer = Localizer::resolve(Some("de"), &[]);
+        install_error_renderer(&mut app, &localizer);
+        app.set_input("1 +");
+        app.submit();
+        assert!(app.result().starts_with("error: parse error: "));
+    }
+
+    /// The renderer is reinstalled with the Localizer, so a language
+    /// switch localises in the new language.
+    #[test]
+    fn a_language_switch_relocalises_error_rendering() {
+        let mut app = App::default();
+        let mut localizer = Localizer::resolve(Some("de"), &[]);
+        install_error_renderer(&mut app, &localizer);
+        app.set_input("nosuch");
+        app.submit();
+        assert_eq!(
+            strip_isolates(app.result()),
+            "error: unbekannter Name: nosuch"
+        );
+        localizer = Localizer::resolve(Some("fr"), &[]);
+        install_error_renderer(&mut app, &localizer);
+        app.set_input("nosuch");
+        app.submit();
+        assert_eq!(strip_isolates(app.result()), "error: nom inconnu : nosuch");
+    }
+
+    /// The graph path renders through the Localizer too: a data plot's
+    /// argument expressions evaluate eagerly, so an unknown name in one
+    /// shows the localised message instead of the error's Display.
+    #[test]
+    fn a_graph_sampling_unknown_name_renders_localised() {
+        let mut app = App::default();
+        let localizer = Localizer::resolve(Some("de"), &[]);
+        install_error_renderer(&mut app, &localizer);
+        app.submit_graph("scatter({nosuch}, {1, 2, 3})", &localizer)
+            .unwrap_err();
+        assert_eq!(
+            strip_isolates(app.result()),
+            "error: unbekannter Name: nosuch"
+        );
     }
 }
 

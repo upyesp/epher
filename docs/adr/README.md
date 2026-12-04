@@ -122,6 +122,7 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0095 | A finished train deletes every completed Actions run | 2026-11-24 | accepted |
 | 0096 | History is capped, consecutive repeats collapse, and the REPL can clear it | 2026-11-26 | accepted (implemented the same day) |
 | 0097 | A history entry records what was typed and what came back, not a display string | 2026-11-26 | accepted (implemented the same day) |
+| 0098 | An error carries a stable message key and typed arguments beside its English Display | 2026-12-04 | accepted (implemented the same day) |
 
 ## Decision chains
 

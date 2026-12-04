@@ -81,6 +81,16 @@ impl Localizer {
     }
 }
 
+/// Cloning rebuilds the bundles for the same locale from the embedded
+/// catalogues (the fluent bundles do not clone), so a copy is
+/// independent and cheap enough for the rare language changes. The
+/// error line renderer holds one (ADR-0098).
+impl Clone for Localizer {
+    fn clone(&self) -> Self {
+        Self::for_language(&self.locale)
+    }
+}
+
 /// Negotiate the detected locales against the supported set.
 fn negotiate(detected: &[String]) -> String {
     let requested = parse_accepted_languages(&detected.join(","));
