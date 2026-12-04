@@ -447,3 +447,7 @@ key-hint-logreg = Logarithmic fit: logreg(xs, ys)
 key-hint-anova = One-way analysis of variance: anova(g1, g2, ...)
 key-hint-ttestpaired = Paired t test: ttestpaired(before, after)
 tune-reset = Reset { $name }
+
+# Evaluation errors (ADR-0098): stable keys the frontends render through
+# the Localizer; the English text mirrors the core Display message.
+err-unknown-name = unknown name: { $name }

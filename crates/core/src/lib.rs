@@ -14,6 +14,7 @@ pub mod satellites;
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::Arc;
 
 use bigdecimal::BigDecimal;
 use num_bigint::BigInt;
@@ -584,6 +585,30 @@ pub enum EpherError {
     FunctionNameTaken(String, &'static str),
     #[error("io error: {0}")]
     Io(String),
+}
+
+impl EpherError {
+    /// The stable catalogue key this error localises under (ADR-0098).
+    /// The English Display stays the one true text beside it: logs,
+    /// piping, and the CLI read Display, and any variant without a key
+    /// yet (the prose carriers, converted ticket by ticket) reports
+    /// `None`, which tells a renderer to fall back to Display.
+    pub fn message_key(&self) -> Option<&'static str> {
+        match self {
+            EpherError::UnknownName(_) => Some("err-unknown-name"),
+            _ => None,
+        }
+    }
+
+    /// The typed arguments the key's message fills, named exactly as
+    /// the catalogue placeholders (`{ $name }`). Empty for variants
+    /// without a key yet.
+    pub fn message_args(&self) -> Vec<(&'static str, String)> {
+        match self {
+            EpherError::UnknownName(name) => vec![("name", name.clone())],
+            _ => Vec::new(),
+        }
+    }
 }
 
 /// Parse plain text into an [`Expression`] (the plain-text input seam).
@@ -9842,7 +9867,7 @@ fn split_legacy(entry: &str) -> (&str, Option<&str>) {
 /// "submit a line" logic for the CLI REPL, TUI, and web frontends, so it
 /// exists once. Also records the source of each `def` and `const` line so
 /// frontends can save user-defined functions and constants.
-#[derive(Debug, Clone, Default)]
+#[derive(Clone, Default)]
 pub struct Session {
     env: Env,
     history: Vec<HistoryEntry>,
@@ -9858,6 +9883,21 @@ pub struct Session {
     /// separators. Interactive frontends set this from their settings;
     /// the CLI keeps the default.
     display: DisplayPrefs,
+    /// Error line rendering (ADR-0098): the frontend-owned renderer for
+    /// evaluation errors, installed through a Localizer by interactive
+    /// frontends. `None` (the CLI, logs, piping) keeps the English
+    /// Display line. Shared as an `Arc` so `Session` stays `Clone`.
+    /// Holding a Localizer makes the renderer (and with it the session)
+    /// single-threaded, like every frontend that installs one.
+    error_renderer: Option<Arc<dyn Fn(&EpherError) -> String>>,
+}
+
+impl std::fmt::Debug for Session {
+    // The renderer is an opaque closure, so Debug never lists fields;
+    // nothing consumes the output.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Session").finish_non_exhaustive()
+    }
 }
 
 /// One open script scope: the child environment the script's statements
@@ -9942,6 +9982,26 @@ impl Session {
         self.display
     }
 
+    /// Install the user-facing error line renderer (ADR-0098). The
+    /// renderer receives the error and returns the complete line the
+    /// user reads. Interactive frontends install one built on their
+    /// Localizer and reinstall it whenever the language changes; `None`
+    /// restores the default, the English Display line that logs, the
+    /// CLI, and piped output read.
+    pub fn set_error_renderer(&mut self, renderer: Option<Box<dyn Fn(&EpherError) -> String>>) {
+        self.error_renderer = renderer.map(Arc::from);
+    }
+
+    /// The `error: ...` line for one failed submission (ADR-0098): the
+    /// installed renderer owns the whole line when one is installed,
+    /// otherwise Display, which spells `error: <English message>`.
+    fn render_error(&self, e: &EpherError) -> String {
+        match &self.error_renderer {
+            Some(render) => render(e),
+            None => format!("error: {e}"),
+        }
+    }
+
     /// Submit a script line: run it against the environment, record it in
     /// history, and return the display string (`= value`, `error: ...`, or
     /// empty for a line that produced no value, like a bare `def`). An empty
@@ -9956,11 +10016,11 @@ impl Session {
                 let out = match run(&script, self.env_active_mut()) {
                     Ok(Some(value)) => format!("= {}", format_value(&value, &self.display)),
                     Ok(None) => String::new(),
-                    Err(e) => format!("error: {e}"),
+                    Err(e) => self.render_error(&e),
                 };
                 self.after_script_run(&script, &line, out)
             }
-            Err(e) => format!("error: {e}"),
+            Err(e) => self.render_error(&e),
         };
         if output.is_empty() {
             self.record(&line);
@@ -9991,11 +10051,11 @@ impl Session {
                 let out = match run(&script, self.env_active_mut()) {
                     Ok(Some(value)) => format!("= {}", format_value(&value, &self.display)),
                     Ok(None) => String::new(),
-                    Err(e) => format!("error: {e}"),
+                    Err(e) => self.render_error(&e),
                 };
                 self.after_script_run(&script, &line, out)
             }
-            Err(e) => format!("error: {e}"),
+            Err(e) => self.render_error(&e),
         };
         if !self.in_script() {
             if let Some(name) = def_name(&line) {
@@ -10027,12 +10087,12 @@ impl Session {
                         .iter()
                         .map(|v| format!("= {}", format_value(v, &self.display)))
                         .collect::<Vec<_>>(),
-                    Err(e) => vec![format!("error: {e}")],
+                    Err(e) => vec![self.render_error(&e)],
                 };
                 let joined = outputs.join("\n");
                 self.after_script_run(&script, &line, joined)
             }
-            Err(e) => format!("error: {e}"),
+            Err(e) => self.render_error(&e),
         };
         if joined.is_empty() {
             self.record(&line);

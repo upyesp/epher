@@ -447,3 +447,7 @@ key-hint-logreg = ملاءمة لوغاريتمية: logreg(xs, ys)
 key-hint-anova = تحليل تباين أحادي الاتجاه: anova(g1, g2, ...)
 key-hint-ttestpaired = اختبار t للعينات المقترنة: ttestpaired(before, after)
 tune-reset = إعادة تعيين { $name }
+
+# Evaluation errors (ADR-0098)
+# Machine-translated drafts; a native pass is owed.
+err-unknown-name = اسم غير معروف: { $name }
