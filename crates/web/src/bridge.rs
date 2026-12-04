@@ -191,6 +191,22 @@ impl Bridge {
         self.spawn("save_history", args);
     }
 
+    /// Ask the desktop shell to speak a status text through the OS
+    /// screen reader (issue #345): on the macOS shell the webview
+    /// cannot carry live-region or focus announcements to VoiceOver
+    /// (wry has no macOS accessibility code), so the answer rides the
+    /// platform channel instead. Fire-and-forget like the saves: the
+    /// news is already on screen, the announcement is for the ear.
+    /// Browser builds have no shell: no-op.
+    pub fn announce_shell(text: &str) {
+        if Bridge::detect() != Bridge::Tauri {
+            return;
+        }
+        let args = serde_wasm_bindgen::to_value(&AnnounceArgs { text })
+            .unwrap_or(JsValue::UNDEFINED);
+        Bridge::Tauri.spawn("announce", args);
+    }
+
     /// Tell the shell the last applied state parsed into this app's
     /// types, so its save gate can open (ADR-0010 amendment,
     /// 2026-11-27). The shell refuses every save until this arrives:
@@ -382,6 +398,11 @@ fn js_err(e: JsValue) -> String {
 struct SaveArgs<'a> {
     name: &'a str,
     source: &'a str,
+}
+
+#[derive(serde::Serialize)]
+struct AnnounceArgs<'a> {
+    text: &'a str,
 }
 
 /// Invoke arguments are camelCase: the Tauri command macro renames

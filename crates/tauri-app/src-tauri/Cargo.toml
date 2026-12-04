@@ -59,6 +59,16 @@ tauri-plugin-dialog = "2"
 [dev-dependencies]
 tempfile = "3"
 
+# The shell speaks for the webview where the webview cannot (issue
+# #345): the NSAccessibility announcement and the webview's
+# AXManualAccessibility switch ride objc2 directly. Versions track the
+# objc2 the tauri/wry stack already carries, so the objects stay
+# interchangeable.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", features = ["NSAccessibilityConstants"] }
+objc2-foundation = { version = "0.3", features = ["NSDictionary", "NSObjCRuntime", "NSString"] }
+
 # The Linux GUI startup holds stderr aside while the driver stack probes
 # (the libEGL/DRI warning wall on machines without 3D acceleration): dup
 # and dup2 move the descriptor to /dev/null and back.

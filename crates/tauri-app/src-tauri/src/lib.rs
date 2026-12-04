@@ -306,6 +306,92 @@ fn open_url(url: String) -> Result<(), String> {
     open::that_detached(&url).map_err(|e| e.to_string())
 }
 
+/// The web page's status news, spoken by the OS screen reader (issue
+/// #345, WCAG 4.1.3). wry carries no macOS accessibility code, so the
+/// webview's own live regions only reach VoiceOver when the system
+/// happens to mark this app accessibility-enhanced while it launches,
+/// and programmatic focus changes inside the webview never surface as
+/// AX events at all. The native announcement is the platform channel
+/// for exactly this: the shell says the text, VoiceOver speaks it,
+/// whatever the webview's AX state. Windows and Linux shells run
+/// Chromium, whose live regions reach their screen readers, so the
+/// command is a no-op there; the page only calls it on the macOS
+/// shell.
+#[tauri::command]
+fn announce(app: tauri::AppHandle, text: String) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        // NSAccessibility posting belongs on the main thread; sync
+        // commands arrive off it, so hand the work over.
+        app.run_on_main_thread(move || post_screen_reader_announcement(&text))
+            .map_err(|e| e.to_string())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (app, text);
+        Ok(())
+    }
+}
+
+/// Post an NSAccessibility announcement on macOS (issue #345). The
+/// announcement rides the same channel every macOS app uses to speak
+/// status text to VoiceOver: NSAccessibilityPostNotificationWithUserInfo,
+/// the C function under AppKit's Swift-facing post API (there is no
+/// NSAccessibility class to message at runtime). High priority
+/// interrupts the current speech instead of queueing behind it: the
+/// answer is the news the user is waiting for.
+#[cfg(target_os = "macos")]
+fn post_screen_reader_announcement(text: &str) {
+    use objc2::{class, msg_send, rc::Retained, runtime::AnyObject};
+    use objc2_app_kit::{
+        NSAccessibilityAnnouncementKey, NSAccessibilityAnnouncementRequestedNotification,
+        NSAccessibilityNotificationUserInfoKey, NSAccessibilityPostNotificationWithUserInfo,
+        NSAccessibilityPriorityKey,
+    };
+    use objc2_foundation::{NSDictionary, NSString};
+
+    let announcement = NSString::from_str(text);
+    let priority = NSString::from_str("high");
+    let keys: [&NSAccessibilityNotificationUserInfoKey; 2] =
+        unsafe { [&NSAccessibilityAnnouncementKey, &NSAccessibilityPriorityKey] };
+    let values: [&AnyObject; 2] = [&announcement, &priority];
+    let user_info = NSDictionary::from_slices(&keys, &values);
+    let app: Retained<AnyObject> = unsafe { msg_send![class!(NSApplication), sharedApplication] };
+    unsafe {
+        NSAccessibilityPostNotificationWithUserInfo(
+            &app,
+            NSAccessibilityAnnouncementRequestedNotification,
+            Some(&user_info),
+        );
+    }
+}
+
+/// Force the web accessibility tree up at webview creation (issue
+/// #345): WKWebView builds its AX bridge only while the system
+/// considers an accessibility client active, and macOS marks an app
+/// that way during launch, a race an unattended launch can lose (the
+/// vo-audit dispatches launched epher seconds after VoiceOver started
+/// and the webview's value and live-region notifications never came
+/// up). AXManualAccessibility is the switch embedders set to make the
+/// web tree unconditional. It is a KVC key on WKWebView, so the class
+/// is checked first: an unexpected view must never crash the app.
+#[cfg(target_os = "macos")]
+fn force_web_accessibility(view: *mut std::ffi::c_void) {
+    use objc2::{class, msg_send, runtime::AnyObject};
+    use objc2_foundation::{NSNumber, NSString};
+
+    let webview = view as *mut AnyObject;
+    let is_wkwebview: bool = unsafe { msg_send![webview, isKindOfClass: class!(WKWebView)] };
+    if !is_wkwebview {
+        return;
+    }
+    unsafe {
+        let key = NSString::from_str("AXManualAccessibility");
+        let yes = NSNumber::new_bool(true);
+        let _: () = msg_send![webview, setValue: &*yes, forKey: &*key];
+    }
+}
+
 /// Write a file at a chosen path (ADR-0024). Split from the dialog
 /// command so tests can cover the write without a native dialog.
 fn write_file(path: &std::path::Path, content: &str) -> Result<(), String> {
@@ -465,6 +551,7 @@ fn run_desktop(pending_script: Option<PathBuf>) {
             save_file_dialog,
             save_png_dialog,
             take_open_file,
+            announce,
             quit,
             open_url
         ])
@@ -479,6 +566,15 @@ fn run_desktop(pending_script: Option<PathBuf>) {
             }
         })
         .setup(|app| {
+            // Force the web accessibility tree up now, not whenever the
+            // system's at-launch AX marking happens to land (issue
+            // #345): the force_web_accessibility doc explains the race.
+            #[cfg(target_os = "macos")]
+            if let Some(window) = app.get_webview_window("main") {
+                if let Ok(view) = window.ns_view() {
+                    force_web_accessibility(view);
+                }
+            }
             // Publish/subscribe for the shared store (ADR-0010
             // amendment): the desktop writes every state change to the
             // store immediately (the webview's save_* commands), and a
