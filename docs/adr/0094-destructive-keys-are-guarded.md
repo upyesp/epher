@@ -82,3 +82,33 @@ real session mutation on confirm. The REPL stays out (a typed command
 is not a stray keypress) and the TUI's own guards are unchanged: the
 shell's catalogue still names the actions, the guard lives per
 frontend.
+
+### Refinement (2026-12-05): what counts as the confirming interaction (issue #351)
+
+The amendment as shipped could not do what it said. The armed slot was
+render-local, so no arm survived to its confirmation and nothing on
+the web ever performed: the trash looked dead on the PWA and the
+desktop shell while the TUI kept deleting, which read as an
+unexplained inconsistency between surfaces. And exempting only Enter
+made the typed confirmation unreachable, because typing the confirming
+command is keypresses and each one cancelled the arm before the Enter
+could carry it. The web runs the amendment's contract with these
+rules:
+
+- The armed slot survives renders (the codebase's stable-slot
+  pattern), so the arm waits for its confirmation.
+- Keys in the entry are composition of the typed confirmation, not
+  cancelling interactions; Escape anywhere is an explicit cancel.
+- The submit decides: the armed gesture's own command performs, and
+  any other submitted piece, evaluation or command, cancels.
+- A guard line publishes the session itself, and the submit's
+  epilogue stands down for it; the pre-loop snapshot must not
+  resurrect what the guard removed.
+- The trash stays two activations on the web while the TUI's trash
+  clears on one. The guard lives per frontend and the surfaces say so
+  in their own words: the TUI's status line offers the restore, the
+  web's live region asks for the confirmation.
+
+`scripts/browser/web-guard.mjs` pins the whole contract in a real
+browser, the way the unit tests on `guard_outcome` alone could not
+see the wiring.
