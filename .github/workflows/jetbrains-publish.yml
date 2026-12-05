@@ -92,7 +92,16 @@ jobs:
           JB_PRIVATE_KEY: ${{ secrets.JB_PRIVATE_KEY }}
           JB_PRIVATE_KEY_PASSWORD: ${{ secrets.JB_PRIVATE_KEY_PASSWORD }}
         run: |
-          set -e
+          set -e -o pipefail
           cd clients/jetbrains
-          gradle publishPlugin -PpluginVersion="$VERSION" -PjetbrainsMarketplaceToken="$JB_MARKETPLACE_TOKEN"
-          echo "::notice::published io.epher.jetbrains $VERSION to plugins.jetbrains.com"
+          # The marketplace refuses a version it already carries ("already
+          # contains version"); on a re-drive after a partial train that
+          # channel is already correct, so the refusal is a skip rather
+          # than a failure.
+          if gradle publishPlugin -PpluginVersion="$VERSION" -PjetbrainsMarketplaceToken="$JB_MARKETPLACE_TOKEN" 2>&1 | tee /tmp/jetbrains-publish.log; then
+            echo "::notice::published io.epher.jetbrains $VERSION to plugins.jetbrains.com"
+          elif grep -qi "already contains version" /tmp/jetbrains-publish.log; then
+            echo "::notice::io.epher.jetbrains $VERSION is already on plugins.jetbrains.com (expected on a re-drive)."
+          else
+            exit 1
+          fi

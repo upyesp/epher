@@ -208,6 +208,18 @@ jobs:
           }
           if (-not $chosen) { Write-Error "no Visual Studio instance could log in to the marketplace"; exit 1 }
           Write-Host "using $chosen"
-          & $chosen publish -payload $env:VSIX -publishManifest vs-publish.json -personalAccessToken $env:PAT
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $publishLog = Join-Path $env:RUNNER_TEMP "vsixpublisher.log"
+          & $chosen publish -payload $env:VSIX -publishManifest vs-publish.json -personalAccessToken $env:PAT 2>&1 |
+            Tee-Object -FilePath $publishLog
+          if ($LASTEXITCODE -ne 0) {
+            # A re-drive after a partial train reaches a marketplace that
+            # already carries this exact version; VsixPublisher refuses it
+            # with VsixPub0029 "already exists". That channel is then
+            # already correct, so the refusal is a skip, not a failure.
+            if (Select-String -Path $publishLog -Pattern "already exists" -Quiet) {
+              Write-Host "::notice::upyesp.Epher.VisualStudio $VERSION is already on marketplace.visualstudio.com (expected on a re-drive)."
+              exit 0
+            }
+            exit $LASTEXITCODE
+          }
           Write-Host "::notice::published upyesp.Epher.VisualStudio $VERSION to marketplace.visualstudio.com"

@@ -109,7 +109,7 @@ jobs:
           if npx --yes ovsx@latest publish -i epher-vscode.vsix \
               -p "$OVSX_PAT" 2>&1 | tee /tmp/ovsx.log; then
             echo "::notice::published upyesp.epher $VERSION to open-vsx.org."
-          elif grep -qi "already exists" /tmp/ovsx.log; then
+          elif grep -qiE "already (exists|published)" /tmp/ovsx.log; then
             echo "::notice::upyesp.epher $VERSION is already on open-vsx.org (expected on a re-run)."
           else
             echo "publish failed:"
