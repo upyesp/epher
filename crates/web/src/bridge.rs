@@ -370,6 +370,14 @@ impl Bridge {
     }
 
     fn spawn(self, cmd: &'static str, args: JsValue) {
+        // The None variant has no shell to invoke: every `spawn` target
+        // is shell IPC. Before the ADR-0094 guard worked, the PWA never
+        // reached a save; its now-working clear exposed each call's
+        // doomed `__TAURI__` probe as a console TypeError. No-op
+        // instead: the browser builds persist through their own store.
+        if self != Bridge::Tauri {
+            return;
+        }
         spawn_local(async move {
             if let Err(e) = self.invoke(cmd, &args).await {
                 web_sys::console::error_1(&e);
