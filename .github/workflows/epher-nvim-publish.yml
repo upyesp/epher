@@ -127,9 +127,12 @@ jobs:
 
           # A version publishes once: a tag that already exists upstream is
           # never re-pointed (SUBMISSION.md, the channel's release rules).
+          # On a re-drive after a partial train the mirror is then already
+          # correct; verify-release re-checks the stamp independently, so
+          # this is a skip, not a failure.
           if git rev-parse -q --verify "refs/tags/v${version}" >/dev/null; then
-            echo "upyesp/epher.nvim already carries v${version}; nothing to do" >&2
-            exit 1
+            echo "::notice::upyesp/epher.nvim already carries v${version}; leaving it alone"
+            exit 0
           fi
 
           # Replace the tracked content with the assembled tree, keeping the
