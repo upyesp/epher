@@ -80,6 +80,8 @@ menu-theme = 主题
 theme-light = 浅色
 theme-dark = 深色
 theme-night = 夜间
+# Machine-translated drafts; a native pass is owed.
+theme-system = 跟随系统
 menu-language = 语言
 theme-set = 主题：{ $name }
 menu-loaded = 文件已加载到输入框
@@ -446,3 +448,397 @@ key-hint-logreg = 对数拟合：logreg(xs, ys)
 key-hint-anova = 单因素方差分析：anova(g1, g2, ...)
 key-hint-ttestpaired = 配对 t 检验：ttestpaired(before, after)
 tune-reset = 重置{ $name }
+
+# Evaluation errors (ADR-0098)
+# Machine-translated drafts; a native pass is owed.
+err-unknown-name = 未知名称：{ $name }
+err-zero-division = 除以零
+err-step-limit = 超过步数上限
+err-assign-to-constant = 无法给常量 { $name } 赋值
+err-assign-to-function = 无法给函数 { $name } 赋值
+err-imaginary-reserved = 无法给 i 赋值：该名称是虚数单位
+err-quaternion-unit-reserved = 无法给 { $name } 赋值：该名称是四元数单位
+err-constant-already-defined = 常量已定义：{ $name }
+err-function-already-defined = 函数已定义：{ $name }
+err-constant-name-taken = { $kind ->
+    [variable] 无法定义常量 { $name }：该名称已经是 一个变量 （本会话已绑定该名称；`reset` 可开始新会话，或为绑定改名）
+    [function] 无法定义常量 { $name }：该名称已经是 一个函数 （本会话已绑定该名称；`reset` 可开始新会话，或为绑定改名）
+    [constant] 无法定义常量 { $name }：该名称已经是 一个常量 （本会话已绑定该名称；`reset` 可开始新会话，或为绑定改名）
+   *[other] 无法定义常量 { $name }：该名称已经是 { $kind } （本会话已绑定该名称；`reset` 可开始新会话，或为绑定改名）
+}
+err-function-name-taken = { $kind ->
+    [variable] 无法定义函数 { $name }：该名称已经是 一个变量 （本会话已绑定该名称；`reset` 可开始新会话，或为定义改名）
+    [function] 无法定义函数 { $name }：该名称已经是 一个函数 （本会话已绑定该名称；`reset` 可开始新会话，或为定义改名）
+    [constant] 无法定义函数 { $name }：该名称已经是 一个常量 （本会话已绑定该名称；`reset` 可开始新会话，或为定义改名）
+   *[other] 无法定义函数 { $name }：该名称已经是 { $kind } （本会话已绑定该名称；`reset` 可开始新会话，或为定义改名）
+}
+# Parse errors (ticket #333): the tokenizer, the expression parser,
+# and the graph/table/data-plot command parsers.
+
+err-parse-unexpected-trailing-input = 末尾出现意外的输入
+err-parse-unsupported-latex-command = 不支持的 LaTeX 命令：\{ $cmd }
+err-parse-expected-brace-found = 应为 '{ "{" }'，但发现：{ $other }
+err-parse-expected-brace = 应为 '{ "{" }'
+err-parse-unbalanced-braces-latex = LaTeX 中的大括号不配对
+err-parse-expected-statement-separator = 语句之间应为 ';' 或换行
+err-parse-unterminated-block-comment = 块注释未结束：应为 */
+err-parse-unknown-string-escape = 字符串中的转义序列 \{ $other } 未知：转义序列是 \n、\t、\r 和 \\
+err-parse-string-lone-backslash = 字符串以孤立的反斜杠结束
+err-parse-unterminated-string = 字符串未结束：字面量需要它的结束引号
+err-parse-invalid-digit-after-prefix = 0{ $marker } 后出现无效数字 { $ch }
+err-parse-expected-digits-after-prefix = 0{ $marker } 后应为数字
+err-parse-invalid-number-prefix = 无效数字：0{ $marker }{ $digits }
+err-parse-invalid-number = 无效数字：{ $num }
+err-parse-unexpected-character = 意外的字符：{ $other }
+err-parse-expected-comma-or-paren = 应为 ',' 或 ')'，但发现：{ $other }
+err-parse-unexpected-end-of-input = 意外的输入结束
+err-parse-unterminated-do-block = 块未结束：`do` 体需要它的 `end`
+err-parse-expected-separator-or-end = do 体中应为 ';' 或 'end'，但发现：{ $other }
+err-parse-destructuring-holds-names = 解构模式中只应有名称，但发现：{ $other }
+err-parse-unexpected-end-destructuring = 解构模式中出现意外的输入结束
+err-parse-expected-comma-or-brace-destructuring = 解构模式中应为 ',' 或 '{ "}" }'，但发现：{ $other }
+err-parse-expected-token-found = 应为 { $what }，但发现：{ $other }
+err-parse-expected-keyword-found = 应为 '{ $kw }'，但发现：{ $other }
+err-parse-expected-unit-power = 单位后应为整数次幂，但发现：{ $other }
+err-parse-expected-unit = 换算后应为单位，但发现：{ $other }
+err-parse-unknown-unit = 未知单位 '{ $name }'
+err-parse-expected-unit-power-inner = 单位内应为整数次幂，但发现：{ $other }
+err-parse-expected-paren-found = 应为 ')'，但发现：{ $other }
+err-parse-matrix-needs-rows = 矩阵需要行：[[1, 2], [3, 4]]
+err-parse-matrix-row-empty = 矩阵的一行至少需要一个元素
+err-parse-expected-comma-or-bracket-row = 行内应为 ',' 或 ']'，但发现：{ $other }
+err-parse-expected-comma-or-bracket-rows = 行之间应为 ',' 或 ']'，但发现：{ $other }
+err-parse-unexpected-end-list = 列表中出现意外的输入结束
+err-parse-expected-comma-or-brace-list = 列表中应为 ',' 或 '{ "}" }'，但发现：{ $other }
+err-parse-expected-number-found = 应为一个数，但发现：{ $other }
+err-parse-empty-graph-command = 空的 graph 命令
+err-parse-parametric-needs-two = 参数图需要两个表达式：`param <x(t)>, <y(t)>`
+err-parse-implicit-not-fillable = 隐式关系无法填充；去掉 y < 或 y > 前缀
+err-parse-graph-domain-order = 图像定义域必须从低到高，得到：{ $low } .. { $high }
+err-parse-expected-from-to = 表达式后应为 `from a to b`
+err-parse-empty-table-command = 空的 table 命令
+err-parse-derivative-needs-expression = `derivative` 后面需要一个表达式
+err-parse-points-whole-number = `points { $n }` 需要一个整数
+err-parse-points-out-of-range = `points` 必须在 1 和 { $max } 之间
+err-parse-values-needs-list = `values` 后面需要一个列表：`table x^2 values d`
+err-parse-x-source-from-vs-values = 只选一个 x 来源：`from a to b` 或 `values <list>`，不能两者都用
+err-parse-x-source-points-vs-values = 只选一个 x 来源：`points n` 或 `values <list>`，不能两者都用
+err-parse-table-domain-order = 表定义域必须从低到高，得到：{ $low } .. { $high }
+err-parse-data-plot-no-domain = 数据图会让窗口贴合数据：`from a to b` 不适用
+err-parse-unknown-scatter-model = scatter 模型是 linreg、quadreg、expreg、powreg、logreg 之一
+err-parse-scatter-needs-two-lists = scatter 需要两个列表：`scatter <xs>, <ys>`
+err-parse-histogram-usage = histogram 接受数据和可选的分箱数：`histogram <data>[, <bins>]`
+err-parse-boxplot-usage = boxplot 接受一个列表：`boxplot <data>`
+err-parse-data-plots-usage = 数据图：`scatter <xs>, <ys>`、`histogram <data>[, <bins>]`、`boxplot <data>`
+err-parse-empty-graph3d-command = 空的 graph3d 命令
+err-parse-surface-domain-order = 曲面定义域需要两个界，较小的在前：`from a to b`
+err-parse-graph3d-param-spelling = 三维参数曲线写作 `graph3d param <x(t)>, <y(t)>, <z(t)>`
+err-parse-space-curve-needs-three = 空间曲线需要三个表达式：`param <x(t)>, <y(t)>, <z(t)>'
+
+err-type-cannot-negate = 无法对 { $value } 取负
+err-type-cannot-promote-rational = 无法将 { $value } 提升为有理数
+err-type-cannot-promote-decimal = 无法将 { $value } 提升为十进制数
+err-type-cannot-promote-big = 无法将 { $value } 提升为 big
+err-type-cannot-convert-decimal = 无法将 { $value } 转换为十进制数
+err-type-cannot-convert-big = 无法将 { $value } 转换为 big
+err-type-cannot-convert-unit = 无法将 { $value } 转换为 { $unit }
+err-type-quaternion-no-order = 四元数没有顺序；请用 == 或 != 进行比较
+err-type-cannot-compare-quaternion = 无法将四元数与 { $value } 比较：四元数只能与四元数比较
+err-type-cannot-compare-two = 无法比较 { $left } 和 { $right }
+err-type-cannot-compare = 无法比较 { $value }
+
+# Ticket #332: the remaining Type messages, machine-translated drafts.
+err-type-expects-arguments-got = { $name } 需要 { $want } 个参数，却得到 { $got }
+err-type-expects-body-jd = { $name } 需要 (body, jd, ...)：一个天体编号和一个儒略日
+err-type-expects-body-jd-lat-lon-got-arguments = { $name } 需要 (body, jd, lat, lon)，却得到 { $got } 个参数
+err-type-expects-jd-lat-lon-got-arguments = { $name } 需要 (jd, lat, lon)，却得到 { $got } 个参数
+err-type-expects-planet-satellite-jd = { $name } 需要 (planet, satellite, jd)：5 Io..Callisto 1-4，6 Mimas..Iapetus 1-8
+err-type-expects-1-argument-got-arguments = { $name } 需要 1 个参数，却得到 { $got }
+err-type-expects-1-number-got-arguments = { $name } 需要 1 个数字，却得到 { $got } 个参数
+err-type-expects-1-or-3-numbers-got-arguments = { $name } 需要 1 或 3 个数字，却得到 { $got } 个参数
+err-type-expects-2-numbers-got-arguments = { $name } 需要 2 个数字，却得到 { $got } 个参数
+err-type-expects-3-numbers-got-arguments = { $name } 需要 3 个数字，却得到 { $got } 个参数
+err-type-expects-3-or-4-numbers-year-month-day = { $name } 需要 3 或 4 个数字（年、月、日［、时］），却得到 { $n }
+err-type-expects-4-arguments-plus-optional-timing-got = { $name } 需要 4 个参数（外加可选的 0/1 时点），却得到 { $got }
+err-type-expects-4-numbers-got-arguments = { $name } 需要 4 个数字，却得到 { $got } 个参数
+err-type-expects-cash-flow-list-like-irr = { $name } 需要一个现金流列表，例如 irr({ "{" }-100, 60, 60{ "}" })
+err-type-expects-a-data-list-and-a-level-got = { $name } 需要一个数据列表和一个水平，却得到 { $got } 个参数
+err-type-expects-a-data-list-and-a-mean-got = { $name } 需要一个数据列表和一个均值，却得到 { $got } 个参数
+err-type-expects-a-data-list-a-mean-and-sigma = { $name } 需要一个数据列表、一个均值和 sigma，却得到 { $got } 个参数
+err-type-expects-a-data-list-got = { $name } 需要一个数据列表，却得到 { $v }
+err-type-expects-a-data-list-got-arguments = { $name } 需要一个数据列表，却得到 { $got } 个参数
+err-type-expects-a-data-list-sigma-and-a-level = { $name } 需要一个数据列表、sigma 和一个水平，却得到 { $got } 个参数
+err-type-expects-a-list-and-a-whole-number-1-3-got = { $name } 需要一个列表和一个整数 1..3，却得到 { $got } 个参数
+err-type-expects-a-matrix = { $name } 需要一个矩阵
+err-type-expects-a-number-got = { $name } 需要一个数字，却得到 { $got }
+err-type-expects-a-quaternion-got = { $name } 需要一个四元数，却得到 { $v }
+err-type-expects-rate-and-cash-flow-list-like-npv = { $name } 需要一个比率和现金流列表，例如 npv(0.1, { "{" }-100, 60, 60{ "}" })
+err-type-expects-a-string-got-arguments = { $name } 需要一个字符串，却得到 { $got } 个参数
+err-type-expects-a-vector-as-a-3-element-list = { $name } 需要 3 元素列表形式的向量，却得到 { $v }
+err-type-expects-a-vector-of-3-numbers-got = { $name } 需要 3 个数字的向量，却得到 { $v }
+err-type-expects-a-whole-number-1-3-got = { $name } 需要整数 1..3，却得到 { $k }
+err-type-expects-a-whole-number-got = { $name } 需要一个整数，却得到 { $v }
+err-type-expects-a-whole-number-body-got-non-integer = { $name } 需要整数天体编号，却得到非整数
+err-type-expects-a-whole-number-year-got = { $name } 需要整数年份，却得到 { $y }
+err-type-expects-a-whole-number-year-month-and-day = { $name } 需要整数年、月、日，却得到 { $y }、{ $m }、{ $d }
+err-type-expects-an-integer-got = { $name } 需要一个整数，却得到 { $v }
+err-type-expects-at-least-1-number-got-0 = { $name } 至少需要 1 个数字，却得到 0
+err-type-expects-cash-flows-as-numbers-got = { $name } 需要数字形式的现金流，却得到 { $other }
+err-type-expects-integers-got = { $name } 需要整数，却得到 { $x }
+err-type-expects-integers-got-and = { $name } 需要整数，却得到 { $a } 和 { $b }
+err-type-expects-numbers-in-the-list-got = { $name } 需要列表中的数字，却得到 { $other }
+err-type-expects-numbers-got = { $name } 需要数字，却得到 { $got }
+err-type-expects-two-same-length-lists-got-arguments = { $name } 需要两个等长列表，却得到 { $got } 个参数
+err-type-expects-two-same-length-non-empty-lists-got = { $name } 需要两个等长且非空的列表，却得到 { $got } 个参数
+err-type-expects-whole-number-planet-and-satellite-got = { $name } 需要整数行星和卫星编号，却得到 { $got }
+err-type-argument-lists-have-different-lengths = { $name } 的列表长度不同：{ $left } 和 { $right }
+err-type-regression-needs-at-least-min-points = { $model } 至少需要 { $min } 个点，却得到 { $got }
+err-type-produced-no-value-end-with-expression-or-return = { $name } 没有产生值：请以表达式或 return 结束函数体
+err-type-takes-no-arguments-or-two-got = { $name } 不接受参数或接受两个参数，却得到 { $got }
+err-type-factorial-expects-integers-got = ! 需要整数，却得到 { $x }
+err-type-matrix-and-number-only-multiply-divide-or-power = 矩阵和数字只支持乘、除或幂，不支持 { $op }
+err-type-a-matrix-needs-at-least-one-row = 矩阵至少需要一行
+err-type-matrix-only-scales-by-a-number-on-its-left = 对于 *，矩阵只能被左侧的数字缩放
+err-type-a-matrix-only-scales-by-a-number-got = 矩阵只能按数字缩放，却得到 { $other }
+err-type-matrix-power-needs-one-matrix-and-a-whole-number = 矩阵幂需要一个矩阵和一个整数
+err-type-quantity-only-raised-to-a-whole-number-power = 量只能升到整数次幂，却得到 { $b }
+err-type-a-unit-suffix-applies-to-a-number-got = 单位后缀只能用于数字，却得到 { $other }
+err-type-and-expects-booleans-got = and 需要布尔值，却得到 { $other }
+err-type-anova-needs-at-least-two-lists-got = anova 至少需要两个列表，却得到 { $got }
+err-type-big-expects-1-argument-got = big 需要 1 个参数，却得到 { $got }
+err-type-big-expects-a-number-got = big 需要一个数字，却得到 { $other }
+err-type-big-exponentiation-needs-an-integer-exponent = big 的幂运算需要整数指数；分数次幂请改用浮点数
+err-type-bits-takes-0-or-1-arguments-got = bits 接受 0 或 1 个参数，却得到 { $got }
+err-type-boxplot-needs-data = 箱线图需要数据
+err-type-break-outside-a-loop = 在循环之外使用了 break
+err-type-cannot-combine-two-values = 无法组合 { $lhs } 和 { $rhs }
+err-type-cannot-combine-two-values-elementwise = 无法按元素组合 { $x } 和 { $y }
+err-type-cannot-combine-quaternion-with = 无法组合 { $lhs } 和 { $rhs }：四元数只能与数字、复数或其他四元数配对
+err-type-cannot-combine-elementwise = 无法按元素组合 { $v }
+err-type-cannot-combine-a-list-with-other = 无法将列表与 { $other } 组合
+err-type-cannot-combine-a-matrix-with-other = 无法将矩阵与 { $other } 组合
+err-type-cannot-combine-a-matrix-with-that = 无法将矩阵与该值组合
+err-type-cannot-combine-quantities-with-other = 无法将量纲与 { $other } 组合
+err-type-cannot-divide-by-a-matrix = 不能除以矩阵；请改用 inv(M) 相乘
+err-type-cannot-raise-to-a-quantity = 无法升到量纲幂（{ $quantity }）
+err-type-cannot-use-as-a-list-scalar = 无法将 { $v } 用作列表标量
+err-type-continue-outside-a-loop = 在循环之外使用了 continue
+err-type-data-plots-need-a-list-got = 数据图需要一个列表，却得到 { $v }
+err-type-data-plots-need-numbers-got = 数据图需要数字，却得到 { $other }
+err-type-dec-expects-1-argument-got = dec 需要 1 个参数，却得到 { $got }
+err-type-dec-expects-a-number-got = dec 需要一个数字，却得到 { $other }
+err-type-decimal-division-error = 十进制除法错误
+err-type-decimal-exponent-too-large = 十进制指数过大
+err-type-decimal-exponentiation-needs-an-integer-exponent = 十进制幂运算需要整数指数；分数次幂请改用浮点数
+err-type-decimal-overflow = 十进制数溢出
+err-type-derivative-expects-2-arguments-got = derivative 需要 2 个参数，却得到 { $got }
+err-type-derivative-expects-a-number-at-the-point-got = derivative 在该点需要一个数字，却得到 { $other }
+err-type-derivative-expects-a-real-valued-expression-got = derivative 需要实值表达式，却得到 { $other }
+err-type-destructuring-needs-a-list-to-take-apart-got = 解构需要列表才能拆分，却得到 { $value }；试试 { "{" }a, b{ "}" } = { "{" }1, 2{ "}" }
+err-type-find-expects-2-arguments-got = find 需要 2 个参数，却得到 { $got }
+err-type-fixed-expects-a-number-and-a-digit-count = fixed 需要一个数字和小数位数，却得到 { $got } 个参数
+err-type-for-needs-a-list-or-a-range-got = for 需要列表或范围，却得到 { $other }；试试 `for i in 1 to 5 do ...` 或 `for x in d do ...`
+err-type-frac-expects-2-arguments-got = frac 需要 2 个参数，却得到 { $got }
+err-type-frac-expects-integer-arguments-got-and = frac 需要整数参数，却得到 { $n } 和 { $d }
+err-type-frac-expects-numbers-got-and = frac 需要数字，却得到 { $n } 和 { $d }
+err-type-graph-domain-bounds-must-be-numbers = 图形定义域的边界必须是数字
+err-type-histogram-needs-data = 直方图需要数据
+err-type-if-condition-must-be-a-boolean-got = if 条件必须是布尔值，却得到 { $other }
+err-type-index-is-out-of-range-for-a-list = 索引 { $i } 超出 { $len } 个元素的列表范围
+err-type-index-is-out-of-range-for-a-matrix = 索引 { $i } 超出 { $rows } 行矩阵的范围
+err-type-index-is-out-of-range-for-a-string = 索引 { $i } 超出 { $n } 个字符的字符串范围
+err-type-indexing-needs-a-list-matrix-or-string-got = 索引需要列表、矩阵或字符串，却得到 { $other }
+err-type-integral-expects-3-arguments-got = integral 需要 3 个参数，却得到 { $got }
+err-type-integral-expects-a-real-valued-expression-got = integral 需要实值表达式，却得到 { $other }
+err-type-integral-expects-numbers-for-the-bounds-got-and = integral 的上下限需要数字，却得到 { $other_a } 和 { $other_b }
+err-type-join-expects-2-arguments-got = join 需要 2 个参数，却得到 { $got }
+err-type-join-expects-a-list-got = join 需要一个列表，却得到 { $value }
+err-type-len-expects-a-list-or-string-got = len 需要列表或字符串，却得到 { $other }
+err-type-lists-have-different-lengths = 列表长度不同：{ $left } 和 { $right }
+err-type-lists-hold-numbers-and-strings-got = 列表只能包含数字和字符串，却得到 { $other }
+err-type-m2q-expects-1-matrix-got-arguments = m2q 需要 1 个矩阵，却得到 { $got } 个参数
+err-type-m2q-expects-a-3x3-rotation-matrix = m2q 需要 3×3 旋转矩阵，却得到 { $rows }×{ $cols }
+err-type-m2q-expects-a-matrix-got = m2q 需要一个矩阵，却得到 { $value }
+err-type-matrices-hold-numbers-got = 矩阵只能包含数字，却得到 { $other }
+err-type-matrix-product-needs-matching-inner-dimensions = 矩阵乘法需要 A 有 { $ca } 列、B 有 { $rb } 行
+err-type-matrix-rows-must-have-the-same-length = 矩阵各行长度必须相同：{ $left } 和 { $right }
+err-type-matrix-shapes-must-match = 矩阵形状必须匹配：{ $ra }×{ $ca } 和 { $rb }×{ $cb }
+err-type-modpow-expects-3-arguments-got = modpow 需要 3 个参数，却得到 { $got }
+err-type-modpow-expects-integers-got = modpow 需要整数，却得到 { $b }、{ $e }、{ $m }
+err-type-modpow-expects-numbers-got = modpow 需要数字，却得到 { $b }、{ $e }、{ $m }
+err-type-not-expects-a-boolean-got = not 需要一个布尔值，却得到 { $other }
+err-type-now-expects-0-arguments-got = now 不接受参数，却得到 { $got }
+err-type-or-expects-booleans-got = or 需要布尔值，却得到 { $other }
+err-type-qrot-expects-q-v-got-arguments = qrot 需要 (q, v)，却得到 { $got } 个参数
+err-type-qrot-expects-a-quaternion-got = qrot 需要一个四元数，却得到 { $q }
+err-type-qslerp-expects-q1-q2-t-got-arguments = qslerp 需要 (q1, q2, t)，却得到 { $got } 个参数
+err-type-qslerp-expects-quaternions-got = qslerp 需要四元数，却得到 { $got }
+err-type-quaternion-expects-4-real-numbers = quaternion 需要 4 个实数（w、x、y、z），却得到 { $got }
+err-type-quaternion-part-must-be-a-real-number = 四元数的 { $part } 部分必须是实数，却得到 { $other }
+err-type-rational-exponent-too-large = 有理数指数过大
+err-type-rational-exponentiation-needs-an-integer-exponent = 有理数幂运算需要整数指数；分数次幂请改用浮点数
+err-type-replace-expects-3-arguments-got = replace 需要 3 个参数，却得到 { $got }
+err-type-return-outside-a-function = 在函数之外使用了 return
+err-type-scatter-lists-have-different-lengths = 散点图列表长度不同：{ $left } 和 { $right }
+err-type-scatter-needs-at-least-one-point = 散点图至少需要一个点
+err-type-shift-amount-too-large = 移位量 { $b } 过大
+err-type-solar3d-needs-a-julian-date-number = solar3d 需要一个数字（儒略日），却得到 { $other }
+err-type-solve-found-no-variable-in-the-equation = solve 在等式中没有找到变量
+err-type-solve-found-several-variables = solve 找到多个变量：{ $variables }
+err-type-solve-needs-a-real-valued-equation = solve 需要定义域上的实值等式
+err-type-solve-needs-an-equation-in-one-bound-variable = solve 需要单变量等式；{ $other } 未绑定，因此 { $variable } 不是唯一的未知数（{ $unknowns }）
+err-type-solve-needs-an-equation-with-like-solve-x = solve 需要含 == 的等式，例如 solve x^2 == 9
+err-type-split-expects-2-arguments-got = split 需要 2 个参数，却得到 { $got }
+err-type-str-expects-1-argument-got = str 需要 1 个参数，却得到 { $got }
+err-type-strings-only-support-concatenation = 字符串只支持 +（拼接）
+err-type-substr-expects-a-string-a-start-and-an-optional-length = substr 需要字符串、起点和可选长度，却得到 { $got } 个参数
+err-type-the-bin-count-must-be-a-whole-number = 分箱数必须是整数
+err-type-the-bin-count-must-be-a-whole-number-between = 分箱数必须是 1 到 50 之间的整数
+err-type-the-expression-uses-several-variables = 表达式使用了多个变量：{ $variables }
+err-type-the-fit-needs-two-same-length-lists-got = 拟合需要两个等长列表，却得到 { $left } 和 { $right }
+err-type-the-index-must-be-a-whole-number-got = 索引必须是整数，却得到 { $got }
+err-type-the-matrix-power-needs-a-square-matrix-got = 矩阵幂需要方阵，却得到 { $rows }×{ $cols }
+err-type-the-matrix-power-needs-a-whole-number-up-to-1024 = 矩阵幂需要不超过 1024 的整数，却得到 { $s }
+err-type-the-pattern-has-names-but-the-list-holds = 模式有 { $want } 个名字，但列表有 { $got } 个值
+err-type-the-range-end-must-be-a-number = 范围终点必须是数字
+err-type-the-range-start-must-be-a-number = 范围起点必须是数字
+err-type-the-space-curve-needs-two-defined-points = 空间曲线至少需要两个有定义的点
+err-type-the-step-must-be-a-number-got = 步长必须是数字，却得到 { $other }
+err-type-the-values-argument-must-be-a-list = values 参数必须是列表
+err-type-the-values-list-holds-numbers-got = 值列表应包含数字，却得到 { $other }
+err-type-the-values-list-is-capped-at-1000-x-values = 值列表最多 1000 个 x 值，却得到 { $got }
+err-type-the-values-list-needs-at-least-one-x = 值列表至少需要一个 x
+err-type-while-condition-must-be-a-boolean-got = while 条件必须是布尔值，却得到 { $other }
+
+# Domain errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
+err-domain-bits-expects = bits 需要 8、16、32 或 64，却得到 { $n }
+err-domain-random-needs-a-lt-b = random(a, b) 需要 a < b，却得到 { $a } 和 { $b }
+err-domain-needs-sigma = { $name } 需要 sigma > 0，却得到 { $sigma }
+err-domain-randint-needs-a-le-b = randint(a, b) 需要 a <= b，却得到 { $a } 和 { $b }
+err-domain-linear-fit-needs-2-points = 线性拟合至少需要 2 个点
+err-domain-linear-fit-needs-distinct-x = 线性拟合至少需要 2 个不同的 x 值
+err-domain-quadratic-fit-needs-3-points = 二次拟合至少需要 3 个点
+err-domain-quadratic-fit-needs-distinct-x = 二次拟合至少需要 3 个不同的 x 值
+err-domain-exponential-fit-needs-2-points = 指数拟合至少需要 2 个点
+err-domain-exponential-fit-needs-positive-y = 指数拟合需要 y > 0（模型是 y = a*e^(b*x)）
+err-domain-exponential-fit-overflows = 指数拟合溢出
+err-domain-power-fit-needs-2-points = 幂拟合至少需要 2 个点
+err-domain-power-fit-needs-positive-x-y = 幂拟合需要 x > 0 且 y > 0（模型是 y = a*x^b）
+err-domain-power-fit-overflows = 幂拟合溢出
+err-domain-logarithmic-fit-needs-2-points = 对数拟合至少需要 2 个点
+err-domain-logarithmic-fit-needs-positive-x = 对数拟合需要 x > 0（模型是 y = a + b*ln(x)）
+err-domain-expects-probability = { $name } 需要 0..1 范围内的概率，却得到 { $v }
+err-domain-substr-start = substr 的起始位置是从 1 开始的整数，却得到 { $start }
+err-domain-substr-length = substr 的长度是从 0 开始的整数，却得到 { $len }
+err-domain-of-an-empty-list = 空列表的{ $name }
+err-domain-factorial-negative = 负数 { $n } 的阶乘
+err-domain-factorial-overflows = { $n } 的阶乘溢出
+err-domain-payment-timing = 付款时点为 0（期末）或 1（期初），却得到 { $begin }
+err-domain-no-solution-found = { $name }：在 { $lo } 与 { $hi } 之间未找到解
+err-domain-needs-cash-flow = { $name } 至少需要一个现金流
+err-domain-needs-square-matrix = { $name } 需要方阵，却得到 { $rows }x{ $cols }
+err-domain-matrix-is-singular = 矩阵是奇异的
+err-domain-needs-nonzero-axis = { $name } 需要非零轴
+err-domain-qaxis-no-axis = 实四元数的 qaxis：它未指明轴
+err-domain-qangle-of-zero = 零四元数的 qangle 未定义
+err-domain-qrot-by-zero = 用零四元数做 qrot 未定义
+err-domain-q2m-of-zero = 零四元数的 q2m 未定义
+err-domain-qslerp-nonzero = qslerp 需要两个非零四元数
+err-domain-qunit-of-zero = 零四元数的 qunit 未定义
+err-domain-asin-range = { $x } 的 asin 超出 -1..1
+err-domain-acos-range = { $x } 的 acos 超出 -1..1
+err-domain-acosh-below-1 = { $x } 的 acosh 低于 1
+err-domain-atanh-range = { $x } 的 atanh 超出 -1..1
+err-domain-ln-of-zero-quaternion = 零四元数的 ln
+err-domain-ln-non-positive = 非正数 { $x } 的 ln
+err-domain-log-of-zero-quaternion = 零四元数的 log
+err-domain-log-non-positive = 非正数 { $x } 的 log
+err-domain-log2-non-positive = 非正数 { $x } 的 log2
+err-domain-logb-non-positive = 非正数 { $x } 的 logb
+err-domain-logb-base = logb 的底数 { $base } 必须为正且不等于 1
+err-domain-root-order = 根的次数 { $n } 必须是非零整数
+err-domain-even-root-negative = 负数 { $x } 的偶次根
+err-domain-sqrt-negative = 负数 { $x } 的 sqrt
+err-domain-needs-r-in-0-n = { $name } 需要 0 <= r <= n，却得到 n = { $n }, r = { $r }
+err-domain-npr-overflows = { $n } 与 { $r } 的 npr 溢出
+err-domain-no-prime-below = { $n } 以下没有素数
+err-domain-modpow-exponent = modpow 的指数 { $e } 必须 >= 0
+err-domain-totient-positive = { $n } 的 totient 必须是正整数
+err-domain-ndivisors-positive = { $n } 的 ndivisors 必须是正整数
+err-domain-factors-positive = { $n } 的 factors 必须是正整数
+err-domain-split-nonempty-separator = split 需要非空分隔符
+err-domain-find-nonempty-text = find 需要非空的查找文本
+err-domain-replace-nonempty-text = replace 需要非空的替换文本
+err-domain-fixed-digits-range = fixed 需要 0 到 15 的整数位数，却得到 { $digits }
+err-domain-mode-empty-list = 空列表的 mode
+err-domain-range-empty-list = 空列表的 range
+err-domain-needs-list-and-k = { $name } 需要非空列表和 1..3 内的 k
+err-domain-needs-df = { $name } 需要 df > 0，却得到 { $df }
+err-domain-of-a-negative-x = 负 x 的{ $name }
+err-domain-needs-n-non-negative = { $name } 需要 n >= 0，却得到 { $n }
+err-domain-needs-lambda = { $name } 需要 lambda >= 0，却得到 { $lambda }
+err-domain-amort-periods = amort 需要整数期数，却得到 { $n }
+err-domain-amort-period-range = amort 的期数 k 必须在 0 与 { $n } 之间，却得到 { $k }
+err-domain-ztest-needs-points = ztest 至少需要 2 个数据点
+err-domain-ztest-needs-sigma = ztest 需要 sigma > 0，却得到 { $sigma }
+err-domain-ttest-needs-points = ttest 至少需要 2 个数据点
+err-domain-ttestpaired-needs-pairs = ttestpaired 至少需要 2 对数据
+err-domain-anova-groups = anova 需要非空组
+err-domain-anova-more-points = anova 需要的数据点多于组数
+err-domain-zinterval-data = zinterval 需要数据
+err-domain-tinterval-needs-points = tinterval 至少需要 2 个数据点
+err-domain-expected-counts-positive = 期望频数必须为正，却得到 { $e }
+err-domain-step-nonzero = 步长必须是非零数字，却得到 { $step }
+err-domain-for-iteration-limit = for 最多运行 { $max } 次迭代，却得到 { $count }
+err-domain-zero-quaternion-power = 无法将零四元数取幂
+err-domain-negative-base-power = 负底数的非整数次幂；实数根请使用 root(n, x)
+err-domain-month-out-of-range = 月份 { $m } 超出 1..12
+err-domain-day-out-of-range = { $y } 年 { $m } 月的日期 { $d } 超出 1..{ $month_len }
+err-domain-expects-julian-date = { $name } 需要 0 或更大的儒略日（纪元 -4712 年 1 月 1.5 日），却得到 { $jd }
+err-domain-airmass-altitude = airmass 需要 0 < alt <= 90 度的地平高度，却得到 { $alt }
+err-domain-dawes-aperture = dawes 需要以毫米为单位的正口径，却得到 { $d }
+err-domain-needs-eccentricity = { $name } 需要 0..1 内的偏心率，却得到 { $e }
+err-domain-did-not-converge = M = { $m }, e = { $e } 时 { $name } 未收敛
+err-domain-jy2mag-flux = jy2mag 需要以 Jy 为单位的正流量密度，却得到 { $jy }
+err-domain-unknown-body-number = 未知天体 { $number }：水星 1..海王星 8，冥王星 9，太阳 10，月球 11
+err-domain-earth-is-observer = 地球是观测者，不是目标：请选择天体 1、2、4..11
+err-domain-snapshot-unreadable = 系统快照不可读：{ $e }
+err-domain-snapshot-missing-key = 星历快照缺少 { $key }
+err-domain-snapshot-no-entry = 星历快照没有 { $body } 的条目
+err-domain-needs-latitude = { $name } 需要 -90..90 度内的纬度，却得到 { $lat }
+err-domain-never-on-that-day =
+{ $event ->
+    [rise] 在那个当地那天、那个纬度，{ $body } 从不升起
+    [set] 在那个当地那天、那个纬度，{ $body } 从不落下
+    *[other] 在那个当地那天、那个纬度，{ $body } 从不{ $event }
+}
+err-domain-no-magnitude = { $body } 没有星等
+err-domain-satellites-jupiter-saturn = { $name } 只列出木星（5）和土星（6）的卫星，却得到天体 { $planet }
+err-domain-season-crossing = { $year } 年的季节交替落在搜索窗口之外
+err-domain-year-within-i32 = { $name } 需要 i32 范围内的年份，却得到 { $year }
+err-domain-jupiter-satellites = 木星的卫星是 1 Io、2 Europa、3 Ganymede、4 Callisto
+err-domain-saturn-satellites = 土星的卫星是 1 Mimas、2 Enceladus、3 Tethys、4 Dione、5 Rhea、6 Titan、7 Hyperion、8 Iapetus
+err-domain-no-finite-surface-values = 曲面没有有限值：{ $source }
+# Dimension errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
+err-dimension-cannot-convert = 无法将 { $v } 换算为 { $unit }：量纲不匹配
+err-dimension-cannot-compare = 无法比较 { $a } 和 { $b }
+err-dimension-cannot-sqrt = 无法对 { $v } 取平方根：量纲不能整除
+err-dimension-cannot-add-or-subtract =
+{ $op ->
+    [add] 无法将 { $a } 与 { $b } 相加
+    [subtract] 无法将 { $a } 与 { $b } 相减
+    *[other] 无法对 { $a } 与 { $b } 执行 { $op }
+}
+err-dimension-overflow = 量纲溢出
+# I/O errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
+err-io = { $error }
+
+# The web guard (ADR-0094 amendment, issue #316). Machine-translated drafts; a native pass is owed.
+web-guard-clear = 清空历史：再次清空以确认，其他任何操作都会取消
+web-guard-reset = 重置会话：再次重置以确认，其他任何操作都会取消
+web-history-cleared = 历史已清空（定义保留）· 再次清空可恢复
+web-history-restored = 历史已恢复
+
+# The solar body chooser (issue #315). Machine-translated drafts; a native pass is owed.
+tui-hint-solar =  · v N 隐藏或显示天体
+tui-solar-guard = 按 1-9、0 或 - 隐藏或显示对应天体 · 其他任意键取消

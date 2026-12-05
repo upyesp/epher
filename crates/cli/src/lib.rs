@@ -785,9 +785,9 @@ fn run_repl_interactive(
     // store is, as expressions, the same text the other frontends load
     // into their entry.
     let history = StoreHistory::new(DocStore::new(store.storage().clone()))
-        .map_err(|e| EpherError::Io(e.to_string()))?;
+        .map_err(|e| EpherError::keyed_io(e.to_string()))?;
     let mut rl = rustyline::Editor::with_history(rustyline::Config::default(), history)
-        .map_err(|e| EpherError::Io(e.to_string()))?;
+        .map_err(|e| EpherError::keyed_io(e.to_string()))?;
     // Ctrl-L clears the history (ADR-0096), on the key press. rustyline
     // runs the key handler inside its editor, where the session is not
     // reachable: the handler raises a flag and ends the read, and the
@@ -812,7 +812,7 @@ fn run_repl_interactive(
             Ok(line) => Some(line),
             Err(ReadlineError::Interrupted) => None, // Ctrl-C: fresh prompt
             Err(ReadlineError::Eof) => break,        // Ctrl-D: quit
-            Err(e) => return Err(EpherError::Io(e.to_string())),
+            Err(e) => return Err(EpherError::keyed_io(e.to_string())),
         };
         // Subscribe (ADR-0010 amendment, 2026-11-28): the store is
         // compared with the session by content, right before anything
@@ -909,9 +909,9 @@ fn run_repl_piped(
         print!("{} ", localizer.lookup("prompt"));
         io::stdout()
             .flush()
-            .map_err(|e| EpherError::Io(e.to_string()))?;
+            .map_err(|e| EpherError::keyed_io(e.to_string()))?;
         let Some(line) = lines.next() else { break }; // EOF
-        let line = line.map_err(|e| EpherError::Io(e.to_string()))?;
+        let line = line.map_err(|e| EpherError::keyed_io(e.to_string()))?;
         // Subscribe like the interactive reader (ADR-0010 amendment,
         // 2026-11-28): a scripted session can run minutes, and its
         // per-line saves must carry what another frontend wrote in the
@@ -997,7 +997,7 @@ pub fn run_stdin_from<R: BufRead>(input: R) -> Result<bool, EpherError> {
 pub fn run_script_file(path: &std::path::Path) -> Result<bool, EpherError> {
     let (store, mut session, localizer) = open_store_with_session();
     let mut plots = epher_shell::plots::Plots::new();
-    let text = std::fs::read_to_string(path).map_err(|e| EpherError::Io(e.to_string()))?;
+    let text = std::fs::read_to_string(path).map_err(|e| EpherError::keyed_io(e.to_string()))?;
     eval_whole_text(&text, &mut session, &store, &localizer, &mut plots)
 }
 
@@ -1058,7 +1058,7 @@ fn eval_lines(
     session.begin_script();
     for line in lines {
         let line = line
-            .map_err(|e| EpherError::Io(e.to_string()))?
+            .map_err(|e| EpherError::keyed_io(e.to_string()))?
             .trim()
             .to_string();
         if line.is_empty() {

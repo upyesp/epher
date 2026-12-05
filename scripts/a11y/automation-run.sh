@@ -93,6 +93,17 @@ else
   echo "VoiceOver closed after the run" >> "$LOG"
 fi
 
+# Chrome for Testing is the automation browser only, never the daily one:
+# audit.mjs and deep-audit.mjs close it only on the happy path, so a leg
+# that crashes mid-audit would otherwise leave a browser session running
+# for the next run to fight. Kill it by binary name, not by port.
+pkill -f "Google Chrome for Testing" 2>/dev/null && sleep 2
+if pgrep -f "Google Chrome for Testing" >/dev/null 2>&1; then
+  echo "WARN  Chrome for Testing survived the cleanup" >> "$LOG"
+else
+  echo "Chrome for Testing closed after the run" >> "$LOG"
+fi
+
 echo "══ summary ══" >> "$LOG"
 grep -h 'SUMMARY\|failures of\|failure(s)' "$LOG" >> "$LOG.summary" 2>/dev/null
 cat "$LOG.summary" >> "$LOG" 2>/dev/null

@@ -22,7 +22,7 @@ use epher_core::{
 };
 use epher_i18n::Localizer;
 use epher_shell::{classify, message, prepare};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use wasm_bindgen::prelude::*;
@@ -400,6 +400,34 @@ fn poi_labels(points: &[InterestPoint], localizer: &Localizer) -> Vec<graph::Poi
             }
         })
         .collect()
+}
+
+/// The user-facing line for a core error (ADR-0098): an error with a
+/// message key goes through the shared catalogue helper with its typed
+/// arguments; anything without a key yet keeps the English Display
+/// line. The graph pane's direct sampling paths need this wrapper
+/// because they call the core samplers with the session env instead of
+/// through submit, whose errors the session renderer already
+/// localises.
+fn error_line(e: &epher_core::EpherError, localizer: &Localizer) -> String {
+    epher_i18n::error_line(
+        localizer,
+        e.message_key(),
+        &e.message_args(),
+        &e.to_string(),
+    )
+}
+
+/// Point the session's error rendering at this Localizer (ADR-0098).
+/// Called wherever the Localizer is resolved or replaced: mount, the
+/// store apply, the startup language load, the menu, and the language
+/// command, so a language switch localises later errors without a
+/// reload. The submit path clones the live session, and the renderer
+/// travels with the clone (an Arc field), so one install covers the
+/// submissions read from that snapshot.
+fn install_error_renderer(session: &mut Session, localizer: &Localizer) {
+    let localizer = localizer.clone();
+    session.set_error_renderer(Some(Box::new(move |e| error_line(e, &localizer))));
 }
 
 /// The value of a session constant as an f64, when it is one.
@@ -1109,6 +1137,80 @@ fn stored_widths(store: &web_sys::Storage, mobile: bool) -> (Option<f64>, Option
         .or(legacy)
         .map(|w| w.clamp(0.0, w3d_max));
     (w2d, w3d)
+}
+
+/// The boot Localizer for the web layer: a stored choice ranks above the
+/// browser's reported languages, and anything undetectable or unsupported
+/// lands on English (ADR-0008, issue #322). Negotiation lives in the i18n
+/// crate, so the body is one call; the function exists as the web layer's
+/// named contract so the precedence is testable without a browser.
+pub fn boot_localizer(stored: Option<&str>, detected: &[String]) -> Localizer {
+    Localizer::resolve(stored, detected)
+}
+
+// ===== the destructive-key guard (ADR-0094 amendment, issue #316) =====
+
+/// The web's destructive gestures: the history clear (the trash beside
+/// the list, the typed `clear history`) and the session reset (the
+/// typed `reset`). ADR-0094 gave the TUI a two-step guard; the web's
+/// gestures fired on one activation, and `reset` was worse: it
+/// answered the success line without resetting anything.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum DestructiveGesture {
+    ClearHistory,
+    Reset,
+}
+
+/// What one activation of a destructive gesture does, given the armed
+/// action: arm on the first activation, perform when the same action
+/// is activated again, and cancel without performing when the other
+/// action is activated while one is armed (that activation is just
+/// the interaction that disarms).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum GuardOutcome {
+    Arm,
+    Perform,
+    Disarm,
+}
+
+/// The guard's decision table (ADR-0094's shape, the web's wording).
+pub fn guard_outcome(
+    armed: Option<DestructiveGesture>,
+    gesture: DestructiveGesture,
+) -> GuardOutcome {
+    match armed {
+        None => GuardOutcome::Arm,
+        Some(a) if a == gesture => GuardOutcome::Perform,
+        Some(_) => GuardOutcome::Disarm,
+    }
+}
+
+/// Record the armed action and wake the render: the Cell is the truth
+/// the document-level disarmer reads from outside Yew's callbacks,
+/// and the tick state exists only to make Yew re-render when the
+/// listener changes it.
+fn set_armed(
+    armed: &Cell<Option<DestructiveGesture>>,
+    tick: &yew::UseStateHandle<u32>,
+    value: Option<DestructiveGesture>,
+) {
+    armed.set(value);
+    tick.set(tick.wrapping_add(1));
+}
+
+/// The languages the browser reports, best first (`navigator.languages`);
+/// empty outside a browser or when it reports none. The thin detection
+/// layer ADR-0008 assigns to this frontend.
+fn detected_languages() -> Vec<String> {
+    web_sys::window()
+        .map(|w| {
+            w.navigator()
+                .languages()
+                .iter()
+                .filter_map(|v| v.as_string())
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// Whether the user asked for reduced motion (WCAG 2.3.3). The rotation
@@ -1921,6 +2023,23 @@ fn announce_answer_in_shell() {
     let Some(answer) = target else {
         return;
     };
+    // The macOS desktop shell speaks through the OS screen-reader
+    // channel (issue #345): focus changes inside the webview never
+    // surface as AX events through wry, so the focus fallback below
+    // cannot announce there. Only shells that expose the announce
+    // command take this path; anything older keeps the focus fallback.
+    // The shell's live region is switched off for the same reason, so
+    // this is the one voice, not a second one.
+    if Bridge::detect() == Bridge::Tauri {
+        let text = answer
+            .text_content()
+            .map(|t| t.trim().to_string())
+            .unwrap_or_default();
+        if !text.is_empty() {
+            Bridge::announce_shell(&text);
+            return;
+        }
+    }
     // A span is only focusable with an explicit tab index; -1 keeps it out
     // of the Tab order.
     let _ = answer.set_attribute("tabindex", "-1");
@@ -1984,6 +2103,51 @@ fn export_palette(theme: &str) -> graph::SvgPalette {
         "light" => graph::SvgPalette::Light,
         "night" => graph::SvgPalette::Night,
         _ => graph::SvgPalette::Dark,
+    }
+}
+
+/// The theme choices the web app offers (ADR-0017 amendment, issue
+/// #317): three token sets plus System, which follows
+/// prefers-color-scheme. The shell's catalogue names only the three
+/// explicit sets, so System is the web layer's own word.
+pub const THEME_CHOICES: [&str; 4] = ["system", "light", "dark", "night"];
+
+/// Whether `name` is one of the choices the theme menu offers.
+pub fn is_theme_choice(name: &str) -> bool {
+    THEME_CHOICES.contains(&name)
+}
+
+/// The stylesheet token set that renders for a menu choice: System
+/// resolves to light or dark by the media query answer, and anything
+/// unknown falls to dark, the app default (ADR-0017). The export takes
+/// this too, so a System choice exports the palette it displays.
+pub fn effective_theme(choice: &str, prefers_light: bool) -> &'static str {
+    match choice {
+        "light" => "light",
+        "night" => "night",
+        "system" if prefers_light => "light",
+        _ => "dark",
+    }
+}
+
+/// Whether the OS reports a light appearance (`prefers-color-scheme`);
+/// false without a media-query answer, which keeps dark, the app
+/// default.
+fn system_prefers_light() -> bool {
+    web_sys::window()
+        .and_then(|w| w.match_media("(prefers-color-scheme: light)").ok())
+        .flatten()
+        .map(|m| m.matches())
+        .unwrap_or(false)
+}
+
+/// Write the token set the document renders with (ADR-0017): one
+/// attribute swap, every custom property follows.
+fn set_document_theme(resolved: &str) {
+    if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
+        if let Some(el) = doc.document_element() {
+            let _ = el.set_attribute("data-theme", resolved);
+        }
     }
 }
 
@@ -3093,7 +3257,26 @@ fn epher_app() -> Html {
             || {}
         });
     }
-    let localizer = use_state(|| Localizer::resolve(None, &[]));
+    let localizer = use_state(|| {
+        // ADR-0008 (issue #322): the boot locale is the browser's own
+        // report ranked under a stored choice, not a hard English default;
+        // resolved once here at mount.
+        let stored = web_sys::window()
+            .and_then(|w| w.local_storage().ok().flatten())
+            .and_then(|s| s.get_item("epher-language").ok().flatten());
+        let detected = detected_languages();
+        boot_localizer(stored.as_deref(), &detected)
+    });
+    {
+        let session_live = session_live.clone();
+        let localizer = localizer.clone();
+        // Errors carry the UI language from the first submission
+        // (ADR-0098); the startup loads and every language switch below
+        // reinstall the renderer with the Localizer they resolve.
+        use_effect_with((), move |_| {
+            install_error_renderer(&mut session_live.borrow_mut(), &localizer);
+        });
+    }
     let graph = use_state(Vec::<SampledCurve>::new);
     let data = use_state(|| Option::<DataPlot>::None);
     let pois = use_state(Vec::<graph::Poi>::new);
@@ -3450,7 +3633,16 @@ fn epher_app() -> Html {
     // The UI theme (ADR-0017): dark is the default; light and night are
     // set from the Settings menu or the `theme` command. The open menu
     // bar item (File/Edit/Settings) drives the dropdown (ADR-0017).
-    let theme = use_state(|| "dark".to_string());
+    let theme = use_state(|| {
+        // The stored choice applies at mount, the way the boot language
+        // does (issue #322): the startup effect no longer re-reads it.
+        // Unknown values fall to dark, the app default (ADR-0017).
+        web_sys::window()
+            .and_then(|w| w.local_storage().ok().flatten())
+            .and_then(|s| s.get_item("epher-theme").ok().flatten())
+            .filter(|t| is_theme_choice(t))
+            .unwrap_or_else(|| "dark".to_string())
+    });
     // Result rendering (ADR-0043): exact fractions (default on), the
     // notation, and thousands separators, from the Settings menu.
     let display_prefs = use_state(DisplayPrefs::default);
@@ -3669,22 +3861,133 @@ fn epher_app() -> Html {
     // Clear history (the button next to the list): empty the session's
     // history, persist the cleared state in the desktop shell, and leave
     // definitions, constants, and plotted curves untouched.
-    let on_clear_history = {
+    // ===== the destructive guard (ADR-0094 amendment, issue #316) =====
+    //
+    // The armed action lives in a Cell the document-level disarmer
+    // reads from outside Yew's callbacks; the tick exists only to make
+    // Yew re-render when the listener changes the Cell.
+    let armed_destructive = Rc::new(Cell::new(None::<DestructiveGesture>));
+    let armed_tick = use_state(|| 0u32);
+    // The cleared history's one slot (ADR-0094): the activation right
+    // after a confirmed clear brings the entries back, however the
+    // clear was spelled.
+    let cleared_history = use_state(|| None::<Vec<epher_core::HistoryEntry>>);
+
+    // Any interaction that is not itself an activation of the armed
+    // gesture cancels it: one capture-phase pair sees clicks and keys
+    // before the app's own handlers, so no handler has to remember to
+    // disarm. The entry is exempt only for Enter (that keydown is the
+    // typed confirmation, and the submit path decides); the trash is
+    // exempt because its click is the pointer confirmation and its
+    // callback decides.
+    {
+        let armed = armed_destructive.clone();
+        let armed_tick = armed_tick.clone();
+        use_effect_with((), move |_| {
+            let armed_click = armed.clone();
+            let tick_click = armed_tick.clone();
+            let on_click = Closure::wrap(Box::new(move |e: web_sys::MouseEvent| {
+                let exempt = e
+                    .target()
+                    .and_then(|t| t.dyn_ref::<Element>().cloned())
+                    .and_then(|el| el.closest("button.clear-history").ok().flatten())
+                    .is_some();
+                if !exempt && armed_click.get().is_some() {
+                    set_armed(&armed_click, &tick_click, None);
+                }
+            }) as Box<dyn FnMut(web_sys::MouseEvent)>);
+            let armed_key = armed.clone();
+            let tick_key = armed_tick.clone();
+            let on_key = Closure::wrap(Box::new(move |e: web_sys::KeyboardEvent| {
+                let in_entry = e
+                    .target()
+                    .and_then(|t| t.dyn_ref::<HtmlTextAreaElement>().cloned())
+                    .is_some();
+                let exempt = in_entry && e.key() == "Enter";
+                if !exempt && armed_key.get().is_some() {
+                    set_armed(&armed_key, &tick_key, None);
+                }
+            }) as Box<dyn FnMut(web_sys::KeyboardEvent)>);
+            if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
+                let _ = doc.add_event_listener_with_callback_and_bool(
+                    "click",
+                    on_click.as_ref().unchecked_ref(),
+                    true,
+                );
+                let _ = doc.add_event_listener_with_callback_and_bool(
+                    "keydown",
+                    on_key.as_ref().unchecked_ref(),
+                    true,
+                );
+            }
+            // App-lifetime listeners: the guard lives as long as the app.
+            on_click.forget();
+            on_key.forget();
+            || {}
+        });
+    }
+
+    // One guarded clear, shared by the trash click and the typed
+    // `clear history`: the restore outranks the guard (ADR-0094), the
+    // first activation arms, the same action performs, the other
+    // gesture cancels without performing.
+    let guard_clear_history: Rc<dyn Fn()> = {
         let session = session.clone();
         let result = result.clone();
         let recall = recall.clone();
-        Callback::from(move |_| {
-            let mut s = (*session).clone();
-            s.clear_history();
-            session.set(s);
-            bridge.save_history(&[]);
-            if let Some(store) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
-                let _ = store.set_item("epher-history", "[]");
-                let _ = store.remove_item("epher-result");
+        let cleared_history = cleared_history.clone();
+        let localizer = localizer.clone();
+        let armed = armed_destructive.clone();
+        let armed_tick = armed_tick.clone();
+        Rc::new(move || {
+            if let Some(entries) = (*cleared_history).clone() {
+                cleared_history.set(None);
+                set_armed(&armed, &armed_tick, None);
+                let mut s = (*session).clone();
+                s.restore_history(entries);
+                let json = json_string(&s.history());
+                let restored = s.history().to_vec();
+                session.set(s);
+                bridge.save_history(&restored);
+                if let Some(store) =
+                    web_sys::window().and_then(|w| w.local_storage().ok().flatten())
+                {
+                    if let Some(json) = json {
+                        let _ = store.set_item("epher-history", &json);
+                    }
+                }
+                result.set(localizer.lookup("web-history-restored"));
+                recall.set(None);
+                return;
             }
-            result.set(String::new());
-            recall.set(None);
+            match guard_outcome(armed.get(), DestructiveGesture::ClearHistory) {
+                GuardOutcome::Arm => {
+                    set_armed(&armed, &armed_tick, Some(DestructiveGesture::ClearHistory))
+                }
+                GuardOutcome::Disarm => set_armed(&armed, &armed_tick, None),
+                GuardOutcome::Perform => {
+                    set_armed(&armed, &armed_tick, None);
+                    let mut s = (*session).clone();
+                    cleared_history.set(Some(s.history().to_vec()));
+                    s.clear_history();
+                    session.set(s.clone());
+                    bridge.save_history(&[]);
+                    if let Some(store) =
+                        web_sys::window().and_then(|w| w.local_storage().ok().flatten())
+                    {
+                        let _ = store.set_item("epher-history", "[]");
+                        let _ = store.remove_item("epher-result");
+                    }
+                    result.set(localizer.lookup("web-history-cleared"));
+                    recall.set(None);
+                }
+            }
         })
+    };
+
+    let on_clear_history = {
+        let guard = guard_clear_history.clone();
+        Callback::from(move |_| guard())
     };
 
     // Inside the desktop shell: rebuild the session from the native store,
@@ -3745,6 +4048,10 @@ fn epher_app() -> Html {
             if let Some(code) = state.language {
                 localizer.set(Localizer::resolve(Some(&code), &[]));
             }
+            // A store apply rebuilds the session, so the error renderer
+            // must ride on the replacement whatever the language did
+            // (ADR-0098): the freshly built session renders Display.
+            install_error_renderer(&mut session_live.borrow_mut(), &localizer);
             if let Some(name) = state.theme {
                 theme.set(name);
             }
@@ -3763,7 +4070,6 @@ fn epher_app() -> Html {
     };
     {
         let result = result.clone();
-        let localizer = localizer.clone();
         let theme = theme.clone();
         let poi_list = poi_list.clone();
         let poi_markers = poi_markers.clone();
@@ -3849,12 +4155,9 @@ fn epher_app() -> Html {
                 let win = web_sys::window();
                 if let Some(store) = win.as_ref().and_then(|w| w.local_storage().ok().flatten()) {
                     if let Ok(Some(t)) = store.get_item("epher-theme") {
-                        if matches!(t.as_str(), "light" | "dark" | "night") {
+                        if is_theme_choice(&t) {
                             theme.set(t);
                         }
-                    }
-                    if let Ok(Some(code)) = store.get_item("epher-language") {
-                        localizer.set(Localizer::resolve(Some(&code), &[]));
                     }
                     if let Ok(Some(v)) = store.get_item("epher-poi-list") {
                         if v == "0" {
@@ -3992,15 +4295,35 @@ fn epher_app() -> Html {
     }
 
     // Apply the theme token set (ADR-0017): the attribute swaps every
-    // CSS custom property in one move, curves included.
+    // CSS custom property in one move, curves included. System is a
+    // choice, not a token set: it resolves to light or dark by the
+    // media query and re-resolves live when the OS switches sides
+    // (issue #317).
     {
         let theme = theme.clone();
-        use_effect_with((*theme).clone(), move |t| {
-            let doc = web_sys::window().and_then(|w| w.document());
-            if let Some(el) = doc.as_ref().and_then(|d| d.document_element()) {
-                let _ = el.set_attribute("data-theme", t.as_str());
-            }
-            || {}
+        use_effect_with((*theme).clone(), move |choice| {
+            let cleanup: Box<dyn FnOnce()> = if *choice != "system" {
+                set_document_theme(choice);
+                Box::new(|| {})
+            } else {
+                set_document_theme(effective_theme(choice, system_prefers_light()));
+                let listener = Closure::wrap(Box::new(move || {
+                    set_document_theme(effective_theme("system", system_prefers_light()));
+                }) as Box<dyn Fn()>);
+                let mq = web_sys::window()
+                    .and_then(|w| w.match_media("(prefers-color-scheme: light)").ok())
+                    .flatten();
+                if let Some(mq) = &mq {
+                    mq.set_onchange(Some(listener.as_ref().unchecked_ref()));
+                }
+                Box::new(move || {
+                    if let Some(mq) = &mq {
+                        mq.set_onchange(None);
+                    }
+                    drop(listener);
+                })
+            };
+            cleanup
         });
     }
 
@@ -4078,7 +4401,7 @@ fn epher_app() -> Html {
     let on_set_theme = {
         let theme = theme.clone();
         Callback::from(move |name: String| {
-            if matches!(name.as_str(), "light" | "dark" | "night") {
+            if is_theme_choice(&name) {
                 if let Some(store) =
                     web_sys::window().and_then(|w| w.local_storage().ok().flatten())
                 {
@@ -4116,9 +4439,13 @@ fn epher_app() -> Html {
     // Set the UI language: re-resolve the localizer and persist it.
     let on_set_language = {
         let localizer = localizer.clone();
+        let session_live = session_live.clone();
         Callback::from(move |code: String| {
             if epher_i18n::SUPPORTED_LOCALES.contains(&code.as_str()) {
                 localizer.set(Localizer::resolve(Some(&code), &[]));
+                // The renderer mirrors the Localizer, so later errors
+                // speak the new language without a reload (ADR-0098).
+                install_error_renderer(&mut session_live.borrow_mut(), &localizer);
                 if let Some(store) =
                     web_sys::window().and_then(|w| w.local_storage().ok().flatten())
                 {
@@ -4713,6 +5040,9 @@ fn epher_app() -> Html {
         let view_cell = view_cell.clone();
         let history_box_ref = history_box_ref.clone();
         let scroll_pane_for_submit = scroll_pane.clone();
+        let armed = armed_destructive.clone();
+        let armed_tick = armed_tick.clone();
+        let guard_clear_history = guard_clear_history.clone();
         Callback::from(move |e: SubmitEvent| {
             e.prevent_default();
             // A submitted entry may be several lines (pasted from the
@@ -4867,7 +5197,7 @@ fn epher_app() -> Html {
                                     scroll_pane.emit("graph-pane");
                                 }
                             }
-                            Err(e) => result.set(format!("error: {e}")),
+                            Err(e) => result.set(error_line(&e, &localizer)),
                         }
                         continue;
                     }
@@ -4921,7 +5251,7 @@ fn epher_app() -> Html {
                                 }
                             }
                         }
-                        Err(e) => result.set(format!("error: {e}")),
+                        Err(e) => result.set(error_line(&e, &localizer)),
                     }
                     continue;
                 }
@@ -4987,7 +5317,7 @@ fn epher_app() -> Html {
                                     }
                                 }
                             }
-                            Err(e) => result.set(format!("error: {e}")),
+                            Err(e) => result.set(error_line(&e, &localizer)),
                         }
                         continue;
                     }
@@ -5030,7 +5360,7 @@ fn epher_app() -> Html {
                                 }
                             }
                         }
-                        Err(e) => result.set(format!("error: {e}")),
+                        Err(e) => result.set(error_line(&e, &localizer)),
                     }
                     continue;
                 }
@@ -5065,7 +5395,7 @@ fn epher_app() -> Html {
                     let jd = match epher_core::astro::eval_jd(source, s.env()) {
                         Ok(jd) => jd,
                         Err(e) => {
-                            result.set(format!("error: {e}"));
+                            result.set(error_line(&e, &localizer));
                             continue;
                         }
                     };
@@ -5107,7 +5437,7 @@ fn epher_app() -> Html {
                                 }
                             }
                         }
-                        Err(e) => result.set(format!("error: {e}")),
+                        Err(e) => result.set(error_line(&e, &localizer)),
                     }
                     continue;
                 }
@@ -5133,16 +5463,50 @@ fn epher_app() -> Html {
                     // way `on_clear_history` does; definitions, constants,
                     // and plotted curves stay untouched.
                     if matches!(cmd, epher_shell::Command::ClearHistory) {
-                        s.clear_history();
-                        session.set(s.clone());
-                        bridge.save_history(&[]);
-                        if let Some(store) = web_sys::window()
-                            .and_then(|w| w.local_storage().ok().flatten())
-                        {
-                            let _ = store.set_item("epher-history", "[]");
-                            let _ = store.remove_item("epher-result");
+                        guard_clear_history();
+                        input.set(String::new());
+                        recall.set(None);
+                        continue;
+                    }
+                    // `reset` (ADR-0094 amendment): the same two-step
+                    // guard. Until now the web never reset at all:
+                    // prepare answers the success line and the session
+                    // kept every definition. The perform arm is the
+                    // session mutation and nothing else (ADR-0012
+                    // amendment: not a store write).
+                    if matches!(cmd, epher_shell::Command::Reset) {
+                        match guard_outcome(armed.get(), DestructiveGesture::Reset) {
+                            GuardOutcome::Arm => {
+                                set_armed(&armed, &armed_tick, Some(DestructiveGesture::Reset))
+                            }
+                            GuardOutcome::Disarm => set_armed(&armed, &armed_tick, None),
+                            GuardOutcome::Perform => {
+                                set_armed(&armed, &armed_tick, None);
+                                let mut s = (*session).clone();
+                                s.reset();
+                                session.set(s);
+                                result.set(localizer.lookup("reset-ok"));
+                            }
                         }
-                        result.set(localizer.lookup("history-cleared"));
+                        input.set(String::new());
+                        recall.set(None);
+                        continue;
+                    }
+                    // `theme system` (issue #317): the shell's catalogue
+                    // speaks light, dark and night only, so System never
+                    // reaches prepare; the web layer owns it with the
+                    // same apply-and-persist split the other themes use.
+                    if matches!(&cmd, epher_shell::Command::Theme { name } if name == "system") {
+                        bridge.save_theme("system");
+                        theme.set("system".to_string());
+                        if matches!(bridge, Bridge::Tauri) {
+                            if let Some(store) = web_sys::window()
+                                .and_then(|w| w.local_storage().ok().flatten())
+                            {
+                                let _ = store.set_item("epher-theme", "system");
+                            }
+                        }
+                        result.set(localizer.lookup_args("theme-set", &[("name", "system")]));
                         input.set(String::new());
                         recall.set(None);
                         continue;
@@ -5163,6 +5527,10 @@ fn epher_app() -> Html {
                                     epher_shell::Prepared::Language { code } => {
                                         bridge.save_language(code);
                                         localizer.set(Localizer::resolve(Some(code), &[]));
+                                        // The renderer mirrors the Localizer
+                                        // on the session this submit is about
+                                        // to publish (ADR-0098).
+                                        install_error_renderer(&mut s, &localizer);
                                         if let Some(store) = web_sys::window()
                                             .and_then(|w| w.local_storage().ok().flatten())
                                         {
@@ -5878,7 +6246,7 @@ fn epher_app() -> Html {
             // The export wears the app theme's palette and carries the
             // pane's legend entries (ADR-0057): the picture answers to the
             // same colors, widths, zoom, and captions the pane shows.
-            let palette = export_palette(&theme);
+            let palette = export_palette(effective_theme(&theme, system_prefers_light()));
             let view3d = effective_view(&view, *view_h, *view_v, *view_z, *spin_phase);
             let svg = if let Some(data) = (*data).as_ref() {
                 // The data plot's zoom window clips the export, exactly
@@ -6027,7 +6395,7 @@ fn epher_app() -> Html {
             // The export wears the app theme's palette and carries the
             // pane's legend entries (ADR-0057): the picture answers to the
             // same colors, widths, zoom, and captions the pane shows.
-            let palette = export_palette(&theme);
+            let palette = export_palette(effective_theme(&theme, system_prefers_light()));
             let view3d = effective_view(&view, *view_h, *view_v, *view_z, *spin_phase);
             let svg = if let Some(data) = (*data).as_ref() {
                 // The data plot's zoom window clips the export, exactly
@@ -7498,8 +7866,9 @@ fn epher_app() -> Html {
                                 html! {
                                     <div class="menu-drop wide" role="menu" aria-label={localizer.lookup("menu-settings")}>
                                         <p class="menu-group" aria-hidden="true">{ localizer.lookup("menu-theme") }</p>
-                                        { for ["light", "dark", "night"].map(|name| {
+                                        { for crate::THEME_CHOICES.map(|name| {
                                             let label = match name {
+                                                "system" => localizer.lookup("theme-system"),
                                                 "light" => localizer.lookup("theme-light"),
                                                 "night" => localizer.lookup("theme-night"),
                                                 _ => localizer.lookup("theme-dark"),
@@ -7720,8 +8089,9 @@ fn epher_app() -> Html {
                                 </button>
                                 <div class="menu-sep" role="separator"></div>
                                 <p class="menu-group" aria-hidden="true">{ localizer.lookup("menu-theme") }</p>
-                                { for ["light", "dark", "night"].map(|name| {
+                                { for crate::THEME_CHOICES.map(|name| {
                                     let label = match name {
+                                        "system" => localizer.lookup("theme-system"),
                                         "light" => localizer.lookup("theme-light"),
                                         "night" => localizer.lookup("theme-night"),
                                         _ => localizer.lookup("theme-dark"),
@@ -7993,11 +8363,17 @@ fn epher_app() -> Html {
                             tabindex="0"
                         >
                             {
-                                // The answer line keeps only what reads well
-                                // on one line (ADR-0056): a short single
-                                // answer. Anything longer renders in the
-                                // result pane instead, one answer per line.
-                                if answer_fits(&result) {
+                                // The armed guard speaks here (ADR-0094
+                                // amendment): the live region announces
+                                // the armed action, and any interaction
+                                // but the confirmation cancels it and
+                                // brings the previous answer back.
+                                if let Some(gesture) = armed_destructive.get() {
+                                    html! { <p class="guard-line">{ match gesture {
+                                        DestructiveGesture::ClearHistory => localizer.lookup("web-guard-clear"),
+                                        DestructiveGesture::Reset => localizer.lookup("web-guard-reset"),
+                                    } }</p> }
+                                } else if answer_fits(&result) {
                                     html! { { for answer_items(&result) } }
                                 } else {
                                     html! {}
@@ -8292,8 +8668,17 @@ fn epher_app() -> Html {
                                 .split(ANSWER_SEP)
                                 .filter(|p| !p.is_empty())
                                 .count();
+                            // The macOS desktop shell announces through the OS
+                            // screen-reader channel (issue #345): the live region goes
+                            // silent there so the answer is spoken once, not twice.
+                            // Browsers keep the live region (Safari announces it; the
+                            // PWA audit pins it). Only a shell that exposes the
+                            // announce command qualifies: an older shell keeps the
+                            // live region and the focus fallback.
+                            let shell_announces =
+                                live_region_is_silent() && Bridge::detect() == Bridge::Tauri;
                             html! {
-                                <section class="pane-result" role="status" aria-live="polite" aria-atomic="true">
+                                <section class="pane-result" role="status" aria-live={if shell_announces { "off" } else { "polite" }} aria-atomic="true">
                                     <button
                                         type="button"
                                         class="icon-btn copy-answer"
@@ -9335,7 +9720,10 @@ pub fn start() {
 
 #[cfg(test)]
 mod tests {
-    use super::{answer_clip, answer_clip_html, keypad_snap, slider_span, table_cells, TABS};
+    use super::{
+        answer_clip, answer_clip_html, error_line, install_error_renderer, keypad_snap,
+        sample_data_plot, slider_span, table_cells, Session, TABS,
+    };
 
     /// The table grammar (ADR-0014 amendment): a table block is rows of
     /// single-token cells separated by two-or-more-space runs; a
@@ -9503,6 +9891,124 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// Fluent wraps interpolated values in bidi isolating characters
+    /// (U+2068/69); strip them to assert on the visible text, the same
+    /// way the i18n catalogue tests and the TUI's error tests do.
+    fn strip_isolates(s: &str) -> String {
+        s.chars()
+            .filter(|c| *c != '\u{2068}' && *c != '\u{2069}')
+            .collect()
+    }
+
+    /// ADR-0098, the acceptance case: an unknown name submitted to a
+    /// German-running web session names the identifier in German. One
+    /// Yew crate serves the PWA and the desktop shell, so this session
+    /// seam covers both.
+    #[test]
+    fn an_unknown_name_renders_localised_in_the_web_session() {
+        let mut s = Session::new();
+        let localizer = epher_i18n::Localizer::resolve(Some("de"), &[]);
+        install_error_renderer(&mut s, &localizer);
+        assert_eq!(
+            strip_isolates(&s.submit("nosuch")),
+            "error: unbekannter Name: nosuch"
+        );
+    }
+
+    /// Ticket #331: a numeric Type message localises with zero web-side
+    /// work: the raise site carries the key and the typed argument,
+    /// and the same session renderer fills the catalogue message.
+    #[test]
+    fn a_promotion_error_renders_localised_in_the_web_session() {
+        let mut s = Session::new();
+        let localizer = epher_i18n::Localizer::resolve(Some("de"), &[]);
+        install_error_renderer(&mut s, &localizer);
+        assert_eq!(
+            strip_isolates(&s.submit("1e999 + dec(0.5)")),
+            "error: kann inf nicht zu einer Dezimalzahl befördern"
+        );
+    }
+
+    /// The interim is retired (ticket #334): every variant carries a
+    /// key, so the last prose carrier localises like the rest. The
+    /// Display fallback inside `error_line` stays as the renderer
+    /// contract's seam, pinned at the mechanism level in core.
+    #[test]
+    fn a_dimension_error_localises_through_the_catalogue() {
+        let mut s = Session::new();
+        let localizer = epher_i18n::Localizer::resolve(Some("de"), &[]);
+        install_error_renderer(&mut s, &localizer);
+        assert_eq!(
+            strip_isolates(&s.submit("5 m + 3 s")),
+            "error: kann 5 m und 3 s nicht addieren"
+        );
+    }
+
+    /// The renderer is reinstalled with the Localizer, so a language
+    /// switch localises later errors in the new language without a
+    /// reload.
+    #[test]
+    fn a_language_switch_relocalises_error_rendering() {
+        let mut s = Session::new();
+        let localizer = epher_i18n::Localizer::resolve(Some("de"), &[]);
+        install_error_renderer(&mut s, &localizer);
+        assert_eq!(
+            strip_isolates(&s.submit("nosuch")),
+            "error: unbekannter Name: nosuch"
+        );
+        let localizer = epher_i18n::Localizer::resolve(Some("fr"), &[]);
+        install_error_renderer(&mut s, &localizer);
+        assert_eq!(
+            strip_isolates(&s.submit("nosuch")),
+            "error: nom inconnu : nosuch"
+        );
+    }
+
+    /// Ticket #330: the structured errors render localised through the
+    /// session renderer; the web adds no per-variant code.
+    #[test]
+    fn the_structured_errors_render_localised_in_the_session() {
+        let mut s = Session::new();
+        let localizer = epher_i18n::Localizer::resolve(Some("de"), &[]);
+        install_error_renderer(&mut s, &localizer);
+        s.submit("const tax = 0.2");
+        assert_eq!(
+            strip_isolates(&s.submit("tax = 0.25")),
+            "error: Zuweisung an die Konstante tax ist nicht möglich"
+        );
+        assert_eq!(
+            strip_isolates(&s.submit("1/0")),
+            "error: Division durch null"
+        );
+        s.submit("const x = 1");
+        assert_eq!(
+            strip_isolates(&s.submit("const x = 2")),
+            "error: Konstante bereits definiert: x"
+        );
+        s.submit("n = 1");
+        assert_eq!(
+            strip_isolates(&s.submit("const n = 2")),
+            "error: Konstante n kann nicht definiert werden: der Name ist bereits eine Variable (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder wähle einen anderen Namen)"
+        );
+    }
+
+    /// The graph pane's direct sampling paths call the core samplers
+    /// with the session env, not through submit, so their errors go
+    /// through the same [`error_line`] helper the submit path gets
+    /// from the session renderer: an unknown name in a plotted
+    /// expression shows the localised message.
+    #[test]
+    fn a_graph_sampling_unknown_name_renders_localised() {
+        let localizer = epher_i18n::Localizer::resolve(Some("de"), &[]);
+        let err =
+            sample_data_plot("scatter({nosuch}, {1, 2, 3})", &epher_core::Env::default())
+                .unwrap_err();
+        assert_eq!(
+            strip_isolates(&error_line(&err, &localizer)),
+            "error: unbekannter Name: nosuch"
+        );
     }
 
     /// The keypad and the core catalog must agree on what is a function

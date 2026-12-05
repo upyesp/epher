@@ -5,6 +5,8 @@
 //! [`run`] is the ratatui event loop, a thin shell over both, exposed as a
 //! library function so the unified `epher` binary can host it (`epher tui`).
 
+use std::sync::{Arc, RwLock};
+
 use epher_core::astro::SolarScene;
 use epher_core::graph::{
     analyze, curve_frame, free_names, parse_graph_source, project_space_curve, project_surface,
@@ -120,6 +122,20 @@ pub struct Play {
     pub step: f64,
 }
 
+/// The error renderer's Localizer cell (ADR-0098): the closure
+/// installed on the session and [`App::set_error_localizer`] share one
+/// `Arc`, so a language switch reaches the already-installed renderer.
+/// `Default` resolves the default locale, so the derived
+/// `App::default()` needs no store or device knowledge.
+#[derive(Clone)]
+struct ErrorLocale(Arc<RwLock<Localizer>>);
+
+impl Default for ErrorLocale {
+    fn default() -> Self {
+        Self(Arc::new(RwLock::new(Localizer::resolve(None, &[]))))
+    }
+}
+
 /// The TUI's application state, the testable seam. Rendering is thin.
 #[derive(Default)]
 pub struct App {
@@ -131,6 +147,11 @@ pub struct App {
     cursor: usize,
     result: String,
     session: Session,
+    /// The error renderer's Localizer behind the shared cell
+    /// (ADR-0098): read on every rendered error, written by
+    /// [`App::set_error_localizer`], so resolution sites never
+    /// reinstall the renderer.
+    error_locale: ErrorLocale,
     graph: Vec<SampledCurve>,
     pois: Vec<InterestPoint>,
     surface: Vec<Surface>,
@@ -144,6 +165,13 @@ pub struct App {
     /// its time expression, for playback resampling.
     solar: Option<SolarScene>,
     solar_source: Option<String>,
+    /// The hidden bodies (issue #315, the ADR-0091 amendment): ids, not
+    /// dot indices, so the time knob's resampling (which rebuilds the
+    /// scene in place) keeps the set truthful.
+    solar_hidden: Vec<i64>,
+    /// The `v` body chooser's armed state (the quit guard's shape): a
+    /// digit toggles that numbered body, any other key disarms.
+    solar_toggle_armed: bool,
     /// The environment the current pane was drawn in (ADR-0090): a
     /// multi-statement submission is a script scope whose constants
     /// evaporate when it closes (ADR-0012 amendment), and the pane's
@@ -672,7 +700,8 @@ pub fn banks() -> &'static [(
 /// `key-hint-*` messages the web keypad's aria-labels and hint bar
 /// speak. `None` for the self-evident digit keys, whose labels speak
 /// for themselves. Shared by the key-help overlay and its tests, which
-/// assert every non-digit token in every bank maps to something.
+/// assert every non-digit token in every bank maps to a message that
+/// exists in `en.ftl`.
 pub fn keypad_hint_key(disp: &str) -> Option<&'static str> {
     let named = |key: &'static str| Some(key);
     match disp {
@@ -831,24 +860,24 @@ pub fn keypad_hint_key(disp: &str) -> Option<&'static str> {
         "chi2pdf" => named("key-hint-chi2pdf"),
         "invchi2" => named("key-hint-invchi2"),
         // finance
-        "tvm_n" => named("key-hint-tvm-n"),
-        "tvm_i" => named("key-hint-tvm-i"),
-        "tvm_pv" => named("key-hint-tvm-pv"),
-        "tvm_pmt" => named("key-hint-tvm-pmt"),
-        "tvm_fv" => named("key-hint-tvm-fv"),
+        "tvm_n" => named("key-hint-tvm_n"),
+        "tvm_i" => named("key-hint-tvm_i"),
+        "tvm_pv" => named("key-hint-tvm_pv"),
+        "tvm_pmt" => named("key-hint-tvm_pmt"),
+        "tvm_fv" => named("key-hint-tvm_fv"),
         "npv" => named("key-hint-npv"),
         "irr" => named("key-hint-irr"),
         "amort" => named("key-hint-amort"),
-        "compound_interest" => named("key-hint-compound-interest"),
-        "simple_interest" => named("key-hint-simple-interest"),
+        "compound_interest" => named("key-hint-compound_interest"),
+        "simple_interest" => named("key-hint-simple_interest"),
         // astronomy accessors that were web-only
         "dms2deg" => named("key-hint-dms2deg"),
         "deg2dms" => named("key-hint-deg2dms"),
         "jy2mag" => named("key-hint-jy2mag"),
-        "march_equinox" => named("key-hint-march-equinox"),
-        "june_solstice" => named("key-hint-june-solstice"),
-        "september_equinox" => named("key-hint-september-equinox"),
-        "december_solstice" => named("key-hint-december-solstice"),
+        "march_equinox" => named("key-hint-march_equinox"),
+        "june_solstice" => named("key-hint-june_solstice"),
+        "september_equinox" => named("key-hint-september_equinox"),
+        "december_solstice" => named("key-hint-december_solstice"),
         // astronomy constants (counts in natural units)
         "au" => named("key-hint-au"),
         "pc" => named("key-hint-pc"),
@@ -856,16 +885,16 @@ pub fn keypad_hint_key(disp: &str) -> Option<&'static str> {
         "c" => named("key-hint-c"),
         "g" => named("key-hint-g"),
         "h" => named("key-hint-h"),
-        "h_bar" => named("key-hint-h-bar"),
-        "k_b" => named("key-hint-k-b"),
-        "sigma_sb" => named("key-hint-sigma-sb"),
-        "m_sun" => named("key-hint-m-sun"),
-        "r_sun" => named("key-hint-r-sun"),
-        "l_sun" => named("key-hint-l-sun"),
-        "m_earth" => named("key-hint-m-earth"),
-        "r_earth" => named("key-hint-r-earth"),
-        "m_moon" => named("key-hint-m-moon"),
-        "r_moon" => named("key-hint-r-moon"),
+        "h_bar" => named("key-hint-h_bar"),
+        "k_b" => named("key-hint-k_b"),
+        "sigma_sb" => named("key-hint-sigma_sb"),
+        "m_sun" => named("key-hint-m_sun"),
+        "r_sun" => named("key-hint-r_sun"),
+        "l_sun" => named("key-hint-l_sun"),
+        "m_earth" => named("key-hint-m_earth"),
+        "r_earth" => named("key-hint-r_earth"),
+        "m_moon" => named("key-hint-m_moon"),
+        "r_moon" => named("key-hint-r_moon"),
         // unit suffixes (the dot marks the leading-space insert)
         "AU" => named("key-hint-u-au"),
         "pc\u{b7}" => named("key-hint-u-pc"),
@@ -929,6 +958,34 @@ impl App {
         let mut session = session;
         session.set_display(self.display);
         self.session = session;
+        // The replaced session carries no renderer: point the new one
+        // at the same shared Localizer cell (ADR-0098).
+        self.install_error_renderer();
+    }
+
+    /// Point the session's error renderer at the shared Localizer cell
+    /// (ADR-0098). Installed when the App is built and whenever the
+    /// session is replaced; the closure reads the cell on every render,
+    /// so language changes need no reinstall.
+    fn install_error_renderer(&mut self) {
+        let cell = Arc::clone(&self.error_locale.0);
+        self.session.set_error_renderer(Some(Box::new(move |e| {
+            let localizer = cell.read().unwrap();
+            error_line(e, &localizer)
+        })));
+    }
+
+    /// The one place the error renderer's Localizer changes (ADR-0098):
+    /// every Localizer-resolution site writes the shared cell, so a
+    /// missed site cannot silently revert errors to English.
+    pub fn set_error_localizer(&mut self, localizer: Localizer) {
+        *self.error_locale.0.write().unwrap() = localizer;
+    }
+
+    /// The session, for the seams that install session-level settings
+    /// from outside (the error line renderer, ADR-0098).
+    pub fn session_mut(&mut self) -> &mut Session {
+        &mut self.session
     }
 
     /// The result display preferences (ADR-0043); a change applies to
@@ -970,7 +1027,7 @@ impl App {
     }
 
     pub fn with_session(session: Session) -> Self {
-        Self {
+        let mut app = Self {
             input: String::new(),
             cursor: 0,
             result: String::new(),
@@ -982,6 +1039,8 @@ impl App {
             data: None,
             solar: None,
             solar_source: None,
+            solar_hidden: Vec::new(),
+            solar_toggle_armed: false,
             draw_env: None,
             view: View3D::default(),
             view_h: 0.0,
@@ -1024,7 +1083,13 @@ impl App {
             guide_query: String::new(),
             guide_hit_rows: Vec::new(),
             areas: Areas::default(),
-        }
+            error_locale: ErrorLocale::default(),
+        };
+        // Error lines localise through the session's renderer
+        // (ADR-0098), installed once at construction; later language
+        // changes only update the shared cell.
+        app.install_error_renderer();
+        app
     }
 
     // --- keypad mode (ADR-0016) ---
@@ -2472,7 +2537,7 @@ impl App {
                 self.result = localizer.lookup("graph-no-path");
                 return (None, false);
             }
-            let _ = self.submit_graph(source);
+            let _ = self.submit_graph(source, localizer);
             return (None, false);
         }
         if let Some(source) = piece.strip_prefix("graph3d ") {
@@ -2494,7 +2559,7 @@ impl App {
                 self.result = localizer.lookup("graph-no-path");
                 return (None, false);
             }
-            let _ = self.submit_surface(source);
+            let _ = self.submit_surface(source, localizer);
             return (None, false);
         }
         if let Some(source) = piece.strip_prefix("solar3d ") {
@@ -2516,7 +2581,7 @@ impl App {
                 self.result = localizer.lookup("graph-no-path");
                 return (None, false);
             }
-            let _ = self.submit_solar3d(source);
+            let _ = self.submit_solar3d(source, localizer);
             return (None, false);
         }
         if let Some(cmd) = classify(piece) {
@@ -2606,25 +2671,27 @@ impl App {
     /// evaluates to a Julian Date), build the scene, and show it - the
     /// pane shows one kind at a time, so curves and surfaces yield
     /// (ADR-0037).
-    pub fn submit_solar3d(&mut self, source: &str) -> Result<(), String> {
+    pub fn submit_solar3d(&mut self, source: &str, localizer: &Localizer) -> Result<(), String> {
         if source.trim() == "clear" {
             self.solar = None;
             self.solar_source = None;
+            self.solar_hidden.clear();
+            self.solar_toggle_armed = false;
             self.result.clear();
             return Ok(());
         }
         let jd = match epher_core::astro::eval_jd(source.trim(), self.session.env()) {
             Ok(jd) => jd,
             Err(e) => {
-                self.result = format!("error: {e}");
+                self.result = error_line(&e, localizer);
                 return Err(e.to_string());
             }
         };
-        let scene = match epher_core::astro::solar_scene(jd).map_err(|e| e.to_string()) {
+        let scene = match epher_core::astro::solar_scene(jd) {
             Ok(scene) => scene,
             Err(e) => {
-                self.result = format!("error: {e}");
-                return Err(e);
+                self.result = error_line(&e, localizer);
+                return Err(e.to_string());
             }
         };
         self.graph.clear();
@@ -2632,6 +2699,10 @@ impl App {
         self.surface.clear();
         self.data = None;
         self.solar = Some(scene);
+        // A fresh plot checks every body again (the web's rule, issue
+        // #315); the time knob's resampling below keeps the set.
+        self.solar_hidden.clear();
+        self.solar_toggle_armed = false;
         self.solar_source = Some(source.trim().to_string());
         self.capture_draw_env();
         self.view = self.solar.as_ref().expect("just set").default_view();
@@ -2640,7 +2711,7 @@ impl App {
         Ok(())
     }
 
-    pub fn submit_graph(&mut self, source: &str) -> Result<(), String> {
+    pub fn submit_graph(&mut self, source: &str, localizer: &Localizer) -> Result<(), String> {
         if source.trim() == "clear" {
             self.graph.clear();
             self.pois.clear();
@@ -2652,7 +2723,7 @@ impl App {
         // Data plots (ADR-0044): a scatter, histogram, or boxplot owns
         // the pane like a solar scene does.
         if epher_core::graph::is_data_plot_source(source) {
-            match sample_data_plot(source, self.session.env()).map_err(|e| e.to_string()) {
+            match sample_data_plot(source, self.session.env()) {
                 Ok(plot) => {
                     self.graph.clear();
                     self.pois.clear();
@@ -2664,31 +2735,31 @@ impl App {
                     Ok(())
                 }
                 Err(e) => {
-                    self.result = format!("error: {e}");
-                    Err(e)
+                    self.result = error_line(&e, localizer);
+                    Err(e.to_string())
                 }
             }
         } else {
-            self.submit_curve(source)
+            self.submit_curve(source, localizer)
         }
     }
 
     /// Parse `source` as a plain graph command (ADR-0014 grammar:
     /// cartesian, `param`, `polar`, domain bounds, `y <`/`y >` fills) and
     /// overlay it on the current plot.
-    fn submit_curve(&mut self, source: &str) -> Result<(), String> {
-        let spec = match parse_graph_source(source).map_err(|e| e.to_string()) {
+    fn submit_curve(&mut self, source: &str, localizer: &Localizer) -> Result<(), String> {
+        let spec = match parse_graph_source(source) {
             Ok(s) => s,
             Err(e) => {
-                self.result = format!("error: {e}");
-                return Err(e);
+                self.result = error_line(&e, localizer);
+                return Err(e.to_string());
             }
         };
-        let samples = match sample_spec(&spec, 120, self.session.env()).map_err(|e| e.to_string()) {
+        let samples = match sample_spec(&spec, 120, self.session.env()) {
             Ok(samples) => samples,
             Err(e) => {
-                self.result = format!("error: {e}");
-                return Err(e);
+                self.result = error_line(&e, localizer);
+                return Err(e.to_string());
             }
         };
         // The pane shows one kind at a time (ADR-0015 amendment): drawing
@@ -2717,7 +2788,7 @@ impl App {
     /// Parse `source` as a `graph3d` command (ADR-0015 grammar:
     /// `z = f(x, y)` over an optional square domain) and overlay it on the
     /// current surface set; `graph3d clear` empties it.
-    pub fn submit_surface(&mut self, source: &str) -> Result<(), String> {
+    pub fn submit_surface(&mut self, source: &str, localizer: &Localizer) -> Result<(), String> {
         if source.trim() == "clear" {
             self.surface.clear();
             self.curve3d.clear();
@@ -2728,13 +2799,11 @@ impl App {
         // a surface. Both own the pane alone.
         if source.trim_start().starts_with("param ") {
             let first = self.curve3d.is_empty();
-            let curve = match sample_space_curve(source, 240, self.session.env())
-                .map_err(|e| e.to_string())
-            {
+            let curve = match sample_space_curve(source, 240, self.session.env()) {
                 Ok(c) => c,
                 Err(e) => {
-                    self.result = format!("error: {e}");
-                    return Err(e);
+                    self.result = error_line(&e, localizer);
+                    return Err(e.to_string());
                 }
             };
             self.graph.clear();
@@ -2751,14 +2820,13 @@ impl App {
             return Ok(());
         }
         let first = self.surface.is_empty();
-        let surface =
-            match sample_surface(source, 40, self.session.env()).map_err(|e| e.to_string()) {
-                Ok(s) => s,
-                Err(e) => {
-                    self.result = format!("error: {e}");
-                    return Err(e);
-                }
-            };
+        let surface = match sample_surface(source, 40, self.session.env()) {
+            Ok(s) => s,
+            Err(e) => {
+                self.result = error_line(&e, localizer);
+                return Err(e.to_string());
+            }
+        };
         // The pane shows one kind at a time (ADR-0015 amendment): drawing
         // a surface clears any 2D curves and their points of interest.
         self.graph.clear();
@@ -2791,6 +2859,83 @@ impl App {
     /// The plotted solar system scene, if any (ADR-0037).
     pub fn solar(&self) -> Option<&SolarScene> {
         self.solar.as_ref()
+    }
+
+    /// The scene with the hidden bodies removed (issue #315, the
+    /// ADR-0091 amendment): orbits, trails and dots drop together, and
+    /// the legend row and the play span derive from this same visible
+    /// set. The stored scene stays complete, so showing a body again
+    /// restores exactly what was hidden, resampling included.
+    pub fn solar_visible(&self) -> Option<SolarScene> {
+        let scene = self.solar.as_ref()?;
+        if self.solar_hidden.is_empty() {
+            return Some(scene.clone());
+        }
+        Some(SolarScene {
+            jd: scene.jd,
+            orbits: scene
+                .orbits
+                .iter()
+                .filter(|p| !self.solar_hidden.contains(&p.body))
+                .cloned()
+                .collect(),
+            trails: scene
+                .trails
+                .iter()
+                .filter(|p| !self.solar_hidden.contains(&p.body))
+                .cloned()
+                .collect(),
+            dots: scene
+                .dots
+                .iter()
+                .filter(|d| !self.solar_hidden.contains(&d.body))
+                .cloned()
+                .collect(),
+        })
+    }
+
+    /// The hidden bodies, for the legend row and the tests.
+    pub fn solar_hidden(&self) -> &[i64] {
+        &self.solar_hidden
+    }
+
+    /// Toggle a body by its 1-based place in the scene's dot list, the
+    /// legend row's numbers. The place is fixed per scene, so hiding
+    /// one body never renumbers another. The keyboard maps 1-9, 0 and
+    /// - onto ordinals 1-11 (the scene's dots: Sun, the eight planets,
+    /// Pluto, Moon). `false` when the ordinal names no dot (or no pane
+    /// is open).
+    pub fn solar_toggle(&mut self, ordinal: usize) -> bool {
+        let Some(scene) = self.solar.as_ref() else {
+            return false;
+        };
+        let Some(dot) = scene.dots.get(ordinal.wrapping_sub(1)) else {
+            return false;
+        };
+        let body = dot.body;
+        if let Some(at) = self.solar_hidden.iter().position(|&b| b == body) {
+            self.solar_hidden.remove(at);
+        } else {
+            self.solar_hidden.push(body);
+        }
+        true
+    }
+
+    /// The `v` chooser arms (the quit guard's shape, issue #315): the
+    /// status tier explains, a digit toggles that numbered body, any
+    /// other key disarms and does its own work.
+    pub fn arm_solar_toggle(&mut self, status: &str) {
+        self.solar_toggle_armed = true;
+        self.set_status(status);
+    }
+
+    pub fn disarm_solar_toggle(&mut self) {
+        self.solar_toggle_armed = false;
+        self.status = None;
+    }
+
+    pub fn solar_toggle_armed(&self) -> bool {
+        self.solar_toggle_armed
     }
 
     pub fn surfaces(&self) -> &[Surface] {
@@ -2876,10 +3021,11 @@ impl App {
     /// play span, stepping a cycle per tick and wrapping around, the
     /// TUI's counterpart of the web sliders' play button (ADR-0015).
     /// The solar pane's time knob spans the outermost displayed orbit
-    /// (ADR-0091): the terminal shows every body, so one ~24 s cycle
-    /// completes Pluto's orbit; the ADR-0090 month remains the
-    /// nothing-displayed fallback. The web pane applies the same rule
-    /// per legend checkbox; here the displayed set is the whole scene.
+    /// (ADR-0091): one ~24 s cycle completes the outermost shown
+    /// body's orbit; the ADR-0090 month remains the nothing-displayed
+    /// fallback. The web pane applies the same rule per legend
+    /// checkbox; here the per-body toggles (issue #315) feed the same
+    /// rule through the visible scene.
     pub fn toggle_play(&mut self) -> bool {
         if self.play.is_some() {
             self.play = None;
@@ -2904,11 +3050,8 @@ impl App {
             })
             .unwrap_or(false);
         let (lo, hi, step) = if solar_owned {
-            let orbits = self
-                .solar
-                .as_ref()
-                .map(|s| s.orbits.as_slice())
-                .unwrap_or(&[]);
+            let visible = self.solar_visible();
+            let orbits = visible.as_ref().map(|s| s.orbits.as_slice()).unwrap_or(&[]);
             let (lo, hi) = epher_core::astro::solar_time_span_for(v, orbits);
             let step = (hi - lo) / 200.0; // 200 ticks at the 120 ms cadence, the web play cycle
             (lo, hi, step)
@@ -3233,6 +3376,21 @@ fn render_ascii3d_scene(
         .map(|row| row.into_iter().collect::<String>())
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+/// The solar legend row's entries (issue #315, the ADR-0091
+/// amendment): `n name` per visible body, `n` the body's fixed 1-based
+/// place in the scene's dot list, the same number the `v` toggle keys
+/// take, so the row is the checklist the keys address. Hidden bodies
+/// leave no entry; the numbering never shifts under them.
+pub fn solar_legend(scene: &SolarScene, hidden: &[i64]) -> Vec<String> {
+    scene
+        .dots
+        .iter()
+        .enumerate()
+        .filter(|(_, d)| !hidden.contains(&d.body))
+        .map(|(i, d)| format!("{} {}", i + 1, epher_core::astro::body_name(d.body)))
+        .collect()
 }
 
 /// Render the solar system scene as ASCII (ADR-0037 + the ADR-0015
@@ -3610,6 +3768,19 @@ fn poi_label(kind: InterestKind, localizer: &Localizer) -> String {
     })
 }
 
+/// The user-facing line for a core error (ADR-0098): an error with a
+/// message key goes through the shared catalogue helper with its typed
+/// arguments; anything without a key yet keeps the English Display
+/// line, which is also what logs and piped output read.
+fn error_line(e: &epher_core::EpherError, localizer: &Localizer) -> String {
+    epher_i18n::error_line(
+        localizer,
+        e.message_key(),
+        &e.message_args(),
+        &e.to_string(),
+    )
+}
+
 /// Run the interactive terminal UI (ratatui event loop). Blocks until the
 /// user quits (Ctrl+C, or `q` with empty input). The loop itself is a thin
 /// shell over [`App`]: it loads the shared store (ADR-0002), resolves the
@@ -3659,6 +3830,9 @@ pub fn reload_preferences(store: &DocStore<FsStore>, app: &mut App, localizer: &
     if let Some(pref) = load_language(store).unwrap_or(None) {
         if localizer.locale() != pref {
             *localizer = Localizer::resolve(Some(&pref), &[]);
+            // The renderer reads the shared cell (ADR-0098): the new
+            // language reaches it without a reinstall.
+            app.set_error_localizer(localizer.clone());
         }
     }
     if let Some(name) = load_theme(store).unwrap_or(None) {
@@ -3707,6 +3881,10 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
     // every result line; the defaults are exact fractions on, Auto
     // notation, no separators.
     app.set_display_prefs(load_display_prefs(&store));
+    // Error lines localise through the session's renderer (ADR-0098):
+    // installed once with the App, re-pointed through the shared cell
+    // at every language change below.
+    app.set_error_localizer(localizer.clone());
     // One step per 120 ms while playing, the same rate as the web
     // sliders' play button (ADR-0015). The poll below wakes at 50 ms so
     // key presses stay responsive; the step itself is paced here.
@@ -3788,6 +3966,39 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
                             return Ok(());
                         }
                         app.disarm_quit();
+                    }
+                    // The solar body chooser (issue #315, the ADR-0091
+                    // amendment) disarms with the quit guard's rule: a
+                    // digit toggles that numbered body and keeps the
+                    // chooser armed (bodies toggle independently), any
+                    // other key disarms and then does its own work.
+                    if app.solar_toggle_armed() {
+                        let digit = match key.code {
+                            KeyCode::Char(c)
+                                if (c.is_ascii_digit() || c == '-')
+                                    && !key.modifiers.intersects(
+                                        KeyModifiers::CONTROL
+                                            | KeyModifiers::ALT
+                                            | KeyModifiers::SHIFT,
+                                    ) =>
+                            {
+                                // The legend row's numbers, key for key:
+                                // 1-9 the first nine dots, 0 the tenth,
+                                // - the eleventh (Moon).
+                                Some(match c {
+                                    '0' => 10,
+                                    '-' => 11,
+                                    _ => c as usize - '0' as usize,
+                                })
+                            }
+                            _ => None,
+                        };
+                        if let Some(ordinal) = digit {
+                            if app.solar_toggle(ordinal) {
+                                continue;
+                            }
+                        }
+                        app.disarm_solar_toggle();
                     }
                     // The user guide view (ADR-0018) is modal: only scrolling
                     // and closing keys act; nothing reaches the calculator.
@@ -4014,6 +4225,20 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
                                 && app.menu_active().is_none() =>
                         {
                             app.arm_quit(&localizer.lookup("tui-quit-guard"));
+                        }
+                        // The solar body chooser (issue #315, the ADR-0091
+                        // amendment): `v` on an empty entry arms one key
+                        // deep when a solar pane is open; the status tier
+                        // explains and a digit toggles that numbered body.
+                        // Without the pane `v` types, as it always did.
+                        KeyCode::Char('v')
+                            if app.input().is_empty()
+                                && app.solar().is_some()
+                                && !app.keypad_focused()
+                                && app.prompt_active().is_none()
+                                && app.menu_active().is_none() =>
+                        {
+                            app.arm_solar_toggle(&localizer.lookup("tui-solar-guard"));
                         }
                         // The key-help overlay (ADR-0039): ? opens it when
                         // nothing else owns the key; the entry is empty
@@ -4355,6 +4580,7 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
                         let line = app.input().trim().to_string();
                         if let Some(code) = app.submit_line(&line, &store, &localizer) {
                             localizer = Localizer::resolve(Some(&code), &[]);
+                            app.set_error_localizer(localizer.clone());
                         }
                         // Every submit empties the line, including graph
                         // commands, whose path doesn't clear it itself, so a
@@ -4445,6 +4671,7 @@ fn perform_menu_action(
         }
         MenuAction::SetLanguage(code) => {
             *localizer = Localizer::resolve(Some(code), &[]);
+            app.set_error_localizer(localizer.clone());
             let _ = save_language(store, code);
         }
         MenuAction::TogglePois => {
@@ -4738,6 +4965,7 @@ fn handle_mouse(
                             let line = app.input().trim().to_string();
                             if let Some(code) = app.submit_line(&line, store, localizer) {
                                 *localizer = Localizer::resolve(Some(&code), &[]);
+                                app.set_error_localizer(localizer.clone());
                             }
                             app.clear_input();
                         } else {
@@ -5622,7 +5850,7 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
     let recallable =
         !app.history().is_empty() && (app.input().is_empty() || app.history_recall().is_some());
     let hint_text = format!(
-        "{}{}{}{}{}{}",
+        "{}{}{}{}{}{}{}",
         localizer.lookup("tui-hint-base-a"),
         if has_surface {
             localizer.lookup("tui-hint-rotate")
@@ -5631,6 +5859,11 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
         },
         if pan_2d {
             localizer.lookup("tui-hint-pan")
+        } else {
+            String::new()
+        },
+        if app.solar().is_some() {
+            localizer.lookup("tui-hint-solar")
         } else {
             String::new()
         },
@@ -6107,17 +6340,16 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
         ..graph_area
     };
     let curves = app.graph();
-    if let Some(scene) = app.solar() {
+    if let Some(scene) = app.solar_visible() {
         let _ = curves;
-        let legend: Vec<String> = scene
-            .dots
-            .iter()
-            .map(|d| epher_core::astro::body_name(d.body).to_string())
-            .collect();
+        // The legend row is the checklist the `v` toggles address (issue
+        // #315): each entry is `n name`, n the body's fixed place in the
+        // scene's dot list; a hidden body leaves no entry.
+        let legend = solar_legend(app.solar().expect("solar pane just matched"), app.solar_hidden());
         graph_text.push_str(&legend.join("   "));
         graph_text.push('\n');
         let (w, h) = graph_dims(plot_dims_area);
-        graph_text.push_str(&render_solar_ascii(scene, &app.effective_view(), w, h));
+        graph_text.push_str(&render_solar_ascii(&scene, &app.effective_view(), w, h));
     } else if let Some(data) = app.data() {
         let _ = curves;
         graph_text.push_str(data.source.trim());
@@ -6752,7 +6984,7 @@ mod draw_tests {
     #[test]
     fn a_transcript_renders_above_the_curves() {
         let mut app = App::default();
-        app.submit_graph("x").unwrap();
+        app.submit_graph("x", &Localizer::resolve(None, &[])).unwrap();
         let long = format!("= {}", "7".repeat(60));
         app.set_result(&long);
         let localizer = Localizer::resolve(None, &[]);
@@ -7216,7 +7448,7 @@ mod draw_tests {
     fn eighty_column_terminal_shows_history_and_graph_on_the_right() {
         let mut app = App::with_session(Session::with_history(vec!["2 + 2  = 4".to_string()]));
         app.set_result("= 4");
-        app.submit_graph("x").unwrap();
+        app.submit_graph("x", &Localizer::resolve(None, &[])).unwrap();
         let localizer = Localizer::resolve(None, &[]);
 
         let backend = TestBackend::new(80, 24);
@@ -7307,6 +7539,182 @@ mod draw_tests {
         }
         assert!(text.contains("Chemistry"), "tail groups: {text}");
         assert!(text.contains("n_a"), "Avogadro row near the end");
+    }
+
+    /// Fluent wraps interpolated values in bidi isolating characters
+    /// (U+2068/69); strip them to assert on the visible text, the same
+    /// way the i18n catalogue tests do.
+    fn strip_isolates(s: &str) -> String {
+        s.chars()
+            .filter(|c| *c != '\u{2068}' && *c != '\u{2069}')
+            .collect()
+    }
+
+    /// ADR-0098, the acceptance case: an unknown name evaluated at the
+    /// prompt of a German-running TUI names the identifier in German.
+    #[test]
+    fn an_unknown_name_renders_localised_in_a_german_tui() {
+        let mut app = App::default();
+        let localizer = Localizer::resolve(Some("de"), &[]);
+        app.set_error_localizer(localizer.clone());
+        app.install_error_renderer();
+        app.set_input("nosuch");
+        app.submit();
+        assert_eq!(
+            strip_isolates(app.result()),
+            "error: unbekannter Name: nosuch"
+        );
+    }
+
+    /// Ticket #331: a numeric Type message localises through the same
+    /// path with no frontend work: the raise site carries the key and
+    /// the typed argument, the renderer fills the catalogue message.
+    #[test]
+    fn a_promotion_error_renders_localised_in_a_german_tui() {
+        let mut app = App::default();
+        let localizer = Localizer::resolve(Some("de"), &[]);
+        app.set_error_localizer(localizer.clone());
+        app.install_error_renderer();
+        app.set_input("1e999 + dec(0.5)");
+        app.submit();
+        assert_eq!(
+            strip_isolates(app.result()),
+            "error: kann inf nicht zu einer Dezimalzahl befördern"
+        );
+    }
+
+    /// The interim is retired (ticket #334): every variant carries a
+    /// key, so the last prose carrier localises like the rest. The
+    /// Display fallback inside `error_line` stays as the renderer
+    /// contract's seam, pinned at the mechanism level in core.
+    #[test]
+    fn a_dimension_error_localises_through_the_catalogue() {
+        let mut app = App::default();
+        let localizer = Localizer::resolve(Some("de"), &[]);
+        app.set_error_localizer(localizer.clone());
+        app.install_error_renderer();
+        app.set_input("5 m + 3 s");
+        app.submit();
+        assert_eq!(
+            strip_isolates(app.result()),
+            "error: kann 5 m und 3 s nicht addieren"
+        );
+    }
+
+    /// The renderer reads the shared Localizer cell (ADR-0098), so a
+    /// language switch localises later errors in the new language
+    /// with no reinstall.
+    #[test]
+    fn a_language_switch_relocalises_error_rendering() {
+        let mut app = App::default();
+        let mut localizer = Localizer::resolve(Some("de"), &[]);
+        app.set_error_localizer(localizer.clone());
+        app.install_error_renderer();
+        app.set_input("nosuch");
+        app.submit();
+        assert_eq!(
+            strip_isolates(app.result()),
+            "error: unbekannter Name: nosuch"
+        );
+        localizer = Localizer::resolve(Some("fr"), &[]);
+        app.set_error_localizer(localizer.clone());
+        app.set_input("nosuch");
+        app.submit();
+        assert_eq!(strip_isolates(app.result()), "error: nom inconnu : nosuch");
+    }
+
+    /// The graph path renders through the Localizer too: a data plot's
+    /// argument expressions evaluate eagerly, so an unknown name in one
+    /// shows the localised message instead of the error's Display.
+    #[test]
+    fn a_graph_sampling_unknown_name_renders_localised() {
+        let mut app = App::default();
+        let localizer = Localizer::resolve(Some("de"), &[]);
+        app.set_error_localizer(localizer.clone());
+        app.install_error_renderer();
+        app.submit_graph("scatter({nosuch}, {1, 2, 3})", &localizer)
+            .unwrap_err();
+        assert_eq!(
+            strip_isolates(app.result()),
+            "error: unbekannter Name: nosuch"
+        );
+    }
+
+    /// Ticket #330: every structured error the session raises - the
+    /// assignment guards, the reserved unit names, the definition
+    /// guards with both their arguments, and the budget errors -
+    /// renders localised through the installed renderer, with zero
+    /// per-variant TUI code.
+    #[test]
+    fn the_structured_errors_render_localised() {
+        let mut app = App::default();
+        let localizer = Localizer::resolve(Some("de"), &[]);
+        app.set_error_localizer(localizer.clone());
+        app.install_error_renderer();
+        let mut submit = |app: &mut App, line: &str| {
+            app.set_input(line);
+            app.submit();
+            strip_isolates(app.result())
+        };
+        // the assignment guards (against this session's own bindings;
+        // builtin pi/sin resolve elsewhere and stay shadowable)
+        submit(&mut app, "const tax = 0.2");
+        assert_eq!(
+            submit(&mut app, "tax = 0.25"),
+            "error: Zuweisung an die Konstante tax ist nicht möglich"
+        );
+        submit(&mut app, "def sine(t) = t");
+        assert_eq!(
+            submit(&mut app, "sine = 5"),
+            "error: Zuweisung an die Funktion sine ist nicht möglich"
+        );
+        // the reserved unit names
+        assert_eq!(
+            submit(&mut app, "i = 3"),
+            "error: Zuweisung an i ist nicht möglich: dieser Name ist die imaginäre Einheit"
+        );
+        assert_eq!(
+            submit(&mut app, "j = 3"),
+            "error: Zuweisung an j ist nicht möglich: dieser Name ist die Quaternioneneinheit"
+        );
+        // already defined, the same session bound it
+        submit(&mut app, "const x = 1");
+        assert_eq!(
+            submit(&mut app, "const x = 2"),
+            "error: Konstante bereits definiert: x"
+        );
+        submit(&mut app, "def g(t) = t");
+        assert_eq!(
+            submit(&mut app, "def g(t) = t + 1"),
+            "error: Funktion bereits definiert: g"
+        );
+        // name taken: both the name and the existing kind appear
+        submit(&mut app, "n = 1");
+        assert_eq!(
+            submit(&mut app, "const n = 2"),
+            "error: Konstante n kann nicht definiert werden: der Name ist bereits eine Variable (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder wähle einen anderen Namen)"
+        );
+        submit(&mut app, "def f(t) = t");
+        assert_eq!(
+            submit(&mut app, "const f = 2"),
+            "error: Konstante f kann nicht definiert werden: der Name ist bereits eine Funktion (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder wähle einen anderen Namen)"
+        );
+        submit(&mut app, "m = 1");
+        assert_eq!(
+            submit(&mut app, "def m(u) = u"),
+            "error: Funktion m kann nicht definiert werden: der Name ist bereits eine Variable (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder benenne die Definition um)"
+        );
+        submit(&mut app, "const c = 1");
+        assert_eq!(
+            submit(&mut app, "def c(u) = u"),
+            "error: Funktion c kann nicht definiert werden: der Name ist bereits eine Konstante (diese Sitzung hat ihn bereits gebunden; `reset` startet eine neue Sitzung, oder benenne die Definition um)"
+        );
+        // the budget errors
+        assert_eq!(submit(&mut app, "1/0"), "error: Division durch null");
+        assert_eq!(
+            submit(&mut app, "while 1 == 1 do 1"),
+            "error: Schrittgrenze überschritten"
+        );
     }
 }
 

@@ -83,3 +83,25 @@ The displayed body set governs both the sweep and the frame.
   playback running on the new sweep, the frame narrowing and restoring
   with the outermost body, the month fallback, and the empty pane.
   Core unit tests pin Kepler's law against the sampled orbits.
+
+## Amendment (2026-12-04): the TUI's solar panes gain the same per-body toggles (issue #315)
+
+The web legend's checkboxes had no TUI counterpart: the terminal drew
+every body, always. The TUI now runs the same rule with a keyboard
+spelling: `v` on an empty entry arms a one-key-deep body chooser (the
+quit guard's shape, the status tier explains), and a digit toggles the
+numbered body - 1-9, then 0 and `-` for the tenth and eleventh, the
+scene's dots: Sun at the origin, Mercury through Neptune, Pluto, Moon.
+The legend row above the pane is the chooser's address list: each
+entry reads `n name`, `n` the body's fixed place in the scene's dot
+list, so hiding one body never renumbers another, and a hidden body
+leaves no entry. Hiding drops the orbit, the trail, the dot and its
+letter together, and the knob's span (this ADR's rule) follows the
+outermost still-displayed orbit through the same visible scene.
+
+The visible set resets when a new `solar3d` expression lands (the
+web's fresh-plot rule) and survives the time knob's resampling, which
+rebuilds the scene in place while the hidden set holds body ids, not
+dot copies. The stored scene stays complete; the display derives from
+a filtered view, so showing a body again restores exactly what was
+hidden.

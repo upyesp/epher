@@ -154,3 +154,21 @@ tails, so only the single-statement table changes behavior. The
 administrative commands (`save`, `language`, `theme`) keep leaving no
 entry, and the piped CLI keeps recording nothing (scripts are not
 interactive pasts).
+
+## Amendment (2026-12-04): the TUI's trace deferral becomes cannot-host (issue #314)
+
+"Iteration" is over: the TUI cannot host trace, and the reason is now
+recorded rather than deferred. The pane renders curves as braille dots,
+and at that resolution one cell aggregates many samples, so a walk
+cursor marks a cell, not a point. The web and desktop trace's contract
+(nearest sampled point highlighted, its coordinates announced, this
+ADR's trace section above) presumes point-accurate addressing; a TUI
+trace would announce coordinates while the pane shows only a
+stand-in cell, a caption floating free of a faithful anchor. Deciding
+against an approximation is the parity call ADR-0099 asks for: a
+frontend that can host only a weaker reading of a feature records
+cannot-host rather than shipping the weaker one.
+
+The TUI's own keyboard contract (the input line owns plain keys; armed
+modes like the quit guard and the solar chooser) stays as is. Trace
+remains web and desktop only.

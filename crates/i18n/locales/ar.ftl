@@ -80,6 +80,8 @@ menu-theme = السمة
 theme-light = فاتح
 theme-dark = داكن
 theme-night = ليلي
+# Machine-translated drafts; a native pass is owed.
+theme-system = النظام
 menu-language = اللغة
 theme-set = السمة: { $name }
 menu-loaded = تم تحميل الملف إلى الإدخال
@@ -447,3 +449,397 @@ key-hint-logreg = ملاءمة لوغاريتمية: logreg(xs, ys)
 key-hint-anova = تحليل تباين أحادي الاتجاه: anova(g1, g2, ...)
 key-hint-ttestpaired = اختبار t للعينات المقترنة: ttestpaired(before, after)
 tune-reset = إعادة تعيين { $name }
+
+# Evaluation errors (ADR-0098)
+# Machine-translated drafts; a native pass is owed.
+err-unknown-name = اسم غير معروف: { $name }
+err-zero-division = القسمة على صفر
+err-step-limit = تم تجاوز حد الخطوات
+err-assign-to-constant = لا يمكن الإسناد إلى الثابت { $name }
+err-assign-to-function = لا يمكن الإسناد إلى الدالة { $name }
+err-imaginary-reserved = لا يمكن الإسناد إلى i: هذا الاسم هو الوحدة التخيلية
+err-quaternion-unit-reserved = لا يمكن الإسناد إلى { $name }: هذا الاسم هو وحدة الكواتيرنيون
+err-constant-already-defined = الثابت معرف بالفعل: { $name }
+err-function-already-defined = الدالة معرفة بالفعل: { $name }
+err-constant-name-taken = { $kind ->
+    [variable] لا يمكن تعريف الثابت { $name }: الاسم هو بالفعل متغير (هذه الجلسة ربطته بالفعل؛ `reset` يبدأ جلسة جديدة، أو غيّر اسم الربط)
+    [function] لا يمكن تعريف الثابت { $name }: الاسم هو بالفعل دالة (هذه الجلسة ربطته بالفعل؛ `reset` يبدأ جلسة جديدة، أو غيّر اسم الربط)
+    [constant] لا يمكن تعريف الثابت { $name }: الاسم هو بالفعل ثابت (هذه الجلسة ربطته بالفعل؛ `reset` يبدأ جلسة جديدة، أو غيّر اسم الربط)
+   *[other] لا يمكن تعريف الثابت { $name }: الاسم هو بالفعل { $kind } (هذه الجلسة ربطته بالفعل؛ `reset` يبدأ جلسة جديدة، أو غيّر اسم الربط)
+}
+err-function-name-taken = { $kind ->
+    [variable] لا يمكن تعريف الدالة { $name }: الاسم هو بالفعل متغير (هذه الجلسة ربطته بالفعل؛ `reset` يبدأ جلسة جديدة، أو غيّر اسم التعريف)
+    [function] لا يمكن تعريف الدالة { $name }: الاسم هو بالفعل دالة (هذه الجلسة ربطته بالفعل؛ `reset` يبدأ جلسة جديدة، أو غيّر اسم التعريف)
+    [constant] لا يمكن تعريف الدالة { $name }: الاسم هو بالفعل ثابت (هذه الجلسة ربطته بالفعل؛ `reset` يبدأ جلسة جديدة، أو غيّر اسم التعريف)
+   *[other] لا يمكن تعريف الدالة { $name }: الاسم هو بالفعل { $kind } (هذه الجلسة ربطته بالفعل؛ `reset` يبدأ جلسة جديدة، أو غيّر اسم التعريف)
+}
+# Parse errors (ticket #333): the tokenizer, the expression parser,
+# and the graph/table/data-plot command parsers.
+
+err-parse-unexpected-trailing-input = مدخلات غير متوقعة في النهاية
+err-parse-unsupported-latex-command = أمر LaTeX غير مدعوم: \{ $cmd }
+err-parse-expected-brace-found = كان متوقعًا '{ "{" }'، وُجد: { $other }
+err-parse-expected-brace = كان متوقعًا '{ "{" }'
+err-parse-unbalanced-braces-latex = أقواس معقوفة غير متوازنة في LaTeX
+err-parse-expected-statement-separator = كان متوقعًا ';' أو سطر جديد بين العبارات
+err-parse-unterminated-block-comment = تعليق كتلي غير مكتمل: كان متوقعًا */
+err-parse-unknown-string-escape = تسلسل هروب \{ $other } غير معروف في سلسلة نصية: تسلسلات الهروب هي \n و \t و \r و \\
+err-parse-string-lone-backslash = سلسلة نصية تنتهي بشرطة مائلة معزولة
+err-parse-unterminated-string = سلسلة نصية غير مكتملة: النص الحرفي يحتاج علامة اقتباس الإغلاق
+err-parse-invalid-digit-after-prefix = الرقم { $ch } غير صالح بعد 0{ $marker }
+err-parse-expected-digits-after-prefix = كانت متوقعة أرقام بعد 0{ $marker }
+err-parse-invalid-number-prefix = رقم غير صالح: 0{ $marker }{ $digits }
+err-parse-invalid-number = رقم غير صالح: { $num }
+err-parse-unexpected-character = محرف غير متوقع: { $other }
+err-parse-expected-comma-or-paren = كان متوقعًا ',' أو ')'، وُجد: { $other }
+err-parse-unexpected-end-of-input = نهاية المدخلات غير متوقعة
+err-parse-unterminated-do-block = كتلة غير مكتملة: جسم `do` يحتاج `end` الخاص به
+err-parse-expected-separator-or-end = كان متوقعًا ';' أو 'end' في جسم do، وُجد: { $other }
+err-parse-destructuring-holds-names = نمط التفكيك يحتوي أسماء، وُجد: { $other }
+err-parse-unexpected-end-destructuring = نهاية المدخلات غير متوقعة في نمط التفكيك
+err-parse-expected-comma-or-brace-destructuring = كان متوقعًا ',' أو '{ "}" }' في نمط التفكيك، وُجد: { $other }
+err-parse-expected-token-found = كان متوقعًا { $what }، وُجد: { $other }
+err-parse-expected-keyword-found = كان متوقعًا '{ $kw }'، وُجد: { $other }
+err-parse-expected-unit-power = كانت متوقعة قوة صحيحة بعد الوحدة، وُجد: { $other }
+err-parse-expected-unit = كانت متوقعة وحدة بعد التحويل، وُجد: { $other }
+err-parse-unknown-unit = وحدة غير معروفة '{ $name }'
+err-parse-expected-unit-power-inner = كانت متوقعة قوة صحيحة داخل الوحدة، وُجد: { $other }
+err-parse-expected-paren-found = كان متوقعًا ')'، وُجد: { $other }
+err-parse-matrix-needs-rows = المصفوفة تحتاج صفوفًا: [[1, 2], [3, 4]]
+err-parse-matrix-row-empty = صف المصفوفة يحتاج عنصرًا واحدًا على الأقل
+err-parse-expected-comma-or-bracket-row = كان متوقعًا ',' أو ']' في الصف، وُجد: { $other }
+err-parse-expected-comma-or-bracket-rows = كان متوقعًا ',' أو ']' بين الصفوف، وُجد: { $other }
+err-parse-unexpected-end-list = نهاية المدخلات غير متوقعة في القائمة
+err-parse-expected-comma-or-brace-list = كان متوقعًا ',' أو '{ "}" }' في القائمة، وُجد: { $other }
+err-parse-expected-number-found = كان متوقعًا رقمًا، وُجد: { $other }
+err-parse-empty-graph-command = أمر graph فارغ
+err-parse-parametric-needs-two = الرسوم البارامترية تحتاج تعبيرين: `param <x(t)>, <y(t)>`
+err-parse-implicit-not-fillable = العلاقات الضمنية لا يمكن تعبئتها؛ احذف البادئة y < أو y >
+err-parse-graph-domain-order = يجب أن يمتد نطاق الرسم من الأدنى إلى الأعلى، ما وُجد: { $low } .. { $high }
+err-parse-expected-from-to = كان متوقعًا `from a to b` بعد التعبير
+err-parse-empty-table-command = أمر table فارغ
+err-parse-derivative-needs-expression = `derivative` يحتاج تعبيرًا بعده
+err-parse-points-whole-number = `points { $n }` يحتاج رقمًا صحيحًا
+err-parse-points-out-of-range = يجب أن يكون `points` بين 1 و { $max }
+err-parse-values-needs-list = `values` تحتاج قائمة بعدها: `table x^2 values d`
+err-parse-x-source-from-vs-values = اختر مصدرًا واحدًا لـ x: `from a to b` أو `values <list>`، وليس كليهما
+err-parse-x-source-points-vs-values = اختر مصدرًا واحدًا لـ x: `points n` أو `values <list>`، وليس كليهما
+err-parse-table-domain-order = يجب أن يمتد نطاق الجدول من الأدنى إلى الأعلى، ما وُجد: { $low } .. { $high }
+err-parse-data-plot-no-domain = مخططات البيانات تكيّف نافذتها على البيانات: `from a to b` لا ينطبق
+err-parse-unknown-scatter-model = نموذج scatter هو أحد linreg، quadreg، expreg، powreg، logreg
+err-parse-scatter-needs-two-lists = scatter يحتاج قائمتين: `scatter <xs>, <ys>`
+err-parse-histogram-usage = يأخذ histogram البيانات وعدد فئات اختياري: `histogram <data>[, <bins>]`
+err-parse-boxplot-usage = يأخذ boxplot قائمة واحدة: `boxplot <data>`
+err-parse-data-plots-usage = مخططات البيانات: `scatter <xs>, <ys>`، `histogram <data>[, <bins>]`، `boxplot <data>`
+err-parse-empty-graph3d-command = أمر graph3d فارغ
+err-parse-surface-domain-order = نطاق السطح يحتاج حدين مع الأصغر أولًا: `from a to b`
+err-parse-graph3d-param-spelling = المنحنيات البارامترية ثلاثية الأبعاد تكتب `graph3d param <x(t)>, <y(t)>, <z(t)>`
+err-parse-space-curve-needs-three = منحنيات الفضاء تحتاج ثلاثة تعبيرات: `param <x(t)>, <y(t)>, <z(t)>'
+
+err-type-cannot-negate = لا يمكن جعل { $value } سالبًا
+err-type-cannot-promote-rational = لا يمكن ترقية { $value } إلى عدد نسبي
+err-type-cannot-promote-decimal = لا يمكن ترقية { $value } إلى عدد عشري
+err-type-cannot-promote-big = لا يمكن ترقية { $value } إلى big
+err-type-cannot-convert-decimal = لا يمكن تحويل { $value } إلى عدد عشري
+err-type-cannot-convert-big = لا يمكن تحويل { $value } إلى big
+err-type-cannot-convert-unit = لا يمكن تحويل { $value } إلى { $unit }
+err-type-quaternion-no-order = الكواتيرنيونات بلا ترتيب؛ قارنها باستخدام == أو !=
+err-type-cannot-compare-quaternion = لا يمكن مقارنة كواتيرنيون مع { $value }: الكواتيرنيونات تُقارن بالكواتيرنيونات فقط
+err-type-cannot-compare-two = لا يمكن مقارنة { $left } و { $right }
+err-type-cannot-compare = لا يمكن مقارنة { $value }
+
+# Ticket #332: the remaining Type messages, machine-translated drafts.
+err-type-expects-arguments-got = { $name } يتوقع { $want } وسيطات، لكن حصل على { $got }
+err-type-expects-body-jd = يتوقع { $name } ‏(body, jd, ...): رقم جرم وتاريخ جولياني
+err-type-expects-body-jd-lat-lon-got-arguments = يتوقع { $name } ‏(body, jd, lat, lon)، لكن حصل على { $got } وسيطات
+err-type-expects-jd-lat-lon-got-arguments = يتوقع { $name } ‏(jd, lat, lon)، لكن حصل على { $got } وسيطات
+err-type-expects-planet-satellite-jd = يتوقع { $name } ‏(planet, satellite, jd): 5 Io..Callisto 1-4، 6 Mimas..Iapetus 1-8
+err-type-expects-1-argument-got-arguments = يتوقع { $name } وسيطًا واحدًا، لكن حصل على { $got }
+err-type-expects-1-number-got-arguments = يتوقع { $name } رقمًا واحدًا، لكن حصل على { $got } وسيطات
+err-type-expects-1-or-3-numbers-got-arguments = يتوقع { $name } رقمًا أو ثلاثة أرقام، لكن حصل على { $got } وسيطات
+err-type-expects-2-numbers-got-arguments = يتوقع { $name } رقمين، لكن حصل على { $got } وسيطات
+err-type-expects-3-numbers-got-arguments = يتوقع { $name } ثلاثة أرقام، لكن حصل على { $got } وسيطات
+err-type-expects-3-or-4-numbers-year-month-day = يتوقع { $name } ثلاثة أو أربعة أرقام (سنة، شهر، يوم [، ساعة])، لكن حصل على { $n }
+err-type-expects-4-arguments-plus-optional-timing-got = يتوقع { $name } أربع وسيطات (مع توقيت 0/1 اختياري)، لكن حصل على { $got }
+err-type-expects-4-numbers-got-arguments = يتوقع { $name } أربعة أرقام، لكن حصل على { $got } وسيطات
+err-type-expects-cash-flow-list-like-irr = يتوقع { $name } قائمة تدفقات نقدية، مثل irr({ "{" }-100, 60, 60{ "}" })
+err-type-expects-a-data-list-and-a-level-got = يتوقع { $name } قائمة بيانات ومستوى، لكن حصل على { $got } وسيطات
+err-type-expects-a-data-list-and-a-mean-got = يتوقع { $name } قائمة بيانات ومتوسطًا، لكن حصل على { $got } وسيطات
+err-type-expects-a-data-list-a-mean-and-sigma = يتوقع { $name } قائمة بيانات ومتوسطًا وسيغما، لكن حصل على { $got } وسيطات
+err-type-expects-a-data-list-got = يتوقع { $name } قائمة بيانات، لكن حصل على { $v }
+err-type-expects-a-data-list-got-arguments = يتوقع { $name } قائمة بيانات، لكن حصل على { $got } وسيطات
+err-type-expects-a-data-list-sigma-and-a-level = يتوقع { $name } قائمة بيانات وسيغما ومستوى، لكن حصل على { $got } وسيطات
+err-type-expects-a-list-and-a-whole-number-1-3-got = يتوقع { $name } قائمة وعددًا صحيحًا 1..3، لكن حصل على { $got } وسيطات
+err-type-expects-a-matrix = يتوقع { $name } مصفوفة
+err-type-expects-a-number-got = يتوقع { $name } رقمًا، لكن حصل على { $got }
+err-type-expects-a-quaternion-got = يتوقع { $name } كواتيرنيونًا، لكن حصل على { $v }
+err-type-expects-rate-and-cash-flow-list-like-npv = يتوقع { $name } معدلًا وقائمة تدفقات نقدية، مثل npv(0.1, { "{" }-100, 60, 60{ "}" })
+err-type-expects-a-string-got-arguments = يتوقع { $name } سلسلة، لكن حصل على { $got } وسيطات
+err-type-expects-a-vector-as-a-3-element-list = يتوقع { $name } متجهًا كقائمة من 3 عناصر، لكن حصل على { $v }
+err-type-expects-a-vector-of-3-numbers-got = يتوقع { $name } متجهًا من 3 أرقام، لكن حصل على { $v }
+err-type-expects-a-whole-number-1-3-got = يتوقع { $name } عددًا صحيحًا 1..3، لكن حصل على { $k }
+err-type-expects-a-whole-number-got = يتوقع { $name } عددًا صحيحًا، لكن حصل على { $v }
+err-type-expects-a-whole-number-body-got-non-integer = يتوقع { $name } جرمًا صحيحًا، لكن حصل على غير صحيح
+err-type-expects-a-whole-number-year-got = يتوقع { $name } سنة صحيحة، لكن حصل على { $y }
+err-type-expects-a-whole-number-year-month-and-day = يتوقع { $name } سنة وشهرًا ويومًا صحيحين، لكن حصل على { $y } و { $m } و { $d }
+err-type-expects-an-integer-got = يتوقع { $name } عددًا صحيحًا، لكن حصل على { $v }
+err-type-expects-at-least-1-number-got-0 = يتوقع { $name } رقمًا واحدًا على الأقل، لكن حصل على 0
+err-type-expects-cash-flows-as-numbers-got = يتوقع { $name } تدفقات نقدية كأرقام، لكن حصل على { $other }
+err-type-expects-integers-got = يتوقع { $name } أعدادًا صحيحة، لكن حصل على { $x }
+err-type-expects-integers-got-and = يتوقع { $name } أعدادًا صحيحة، لكن حصل على { $a } و { $b }
+err-type-expects-numbers-in-the-list-got = يتوقع { $name } أرقامًا في القائمة، لكن حصل على { $other }
+err-type-expects-numbers-got = يتوقع { $name } أرقامًا، لكن حصل على { $got }
+err-type-expects-two-same-length-lists-got-arguments = يتوقع { $name } قائمتين متساويتين في الطول، لكن حصل على { $got } وسيطات
+err-type-expects-two-same-length-non-empty-lists-got = يتوقع { $name } قائمتين غير فارغتين متساويتين في الطول، لكن حصل على { $got } وسيطات
+err-type-expects-whole-number-planet-and-satellite-got = يتوقع { $name } كوكبًا وقمرًا صناعيًا صحيحين، لكن حصل على { $got }
+err-type-argument-lists-have-different-lengths = قوائم { $name } مختلفة الطول: { $left } و { $right }
+err-type-regression-needs-at-least-min-points = يحتاج { $model } إلى { $min } نقاط على الأقل، لكن حصل على { $got }
+err-type-produced-no-value-end-with-expression-or-return = { $name } لم ينتج قيمة: أنهِ المتن بتعبير أو return
+err-type-takes-no-arguments-or-two-got = يقبل { $name } بلا وسيطات أو وسيطتين، لكن حصل على { $got }
+err-type-factorial-expects-integers-got = يتوقع ! أعدادًا صحيحة، لكن حصل على { $x }
+err-type-matrix-and-number-only-multiply-divide-or-power = المصفوفة والرقم تدعمان الضرب والقسمة والقوة فقط، وليس { $op }
+err-type-a-matrix-needs-at-least-one-row = تحتاج المصفوفة إلى صف واحد على الأقل
+err-type-matrix-only-scales-by-a-number-on-its-left = لـ * تُقاس المصفوفة فقط برقم على يسارها
+err-type-a-matrix-only-scales-by-a-number-got = تُقاس المصفوفة بالأرقام فقط، لكن حصل على { $other }
+err-type-matrix-power-needs-one-matrix-and-a-whole-number = قوة المصفوفة تحتاج مصفوفة وعددًا صحيحًا
+err-type-quantity-only-raised-to-a-whole-number-power = يمكن رفع الكمية إلى قوة صحيحة فقط، لكن حصل على { $b }
+err-type-a-unit-suffix-applies-to-a-number-got = لاحقة الوحدة تنطبق على رقم، لكن حصل على { $other }
+err-type-and-expects-booleans-got = يتوقع and قيمًا منطقية، لكن حصل على { $other }
+err-type-anova-needs-at-least-two-lists-got = يحتاج anova إلى قائمتين على الأقل، لكن حصل على { $got }
+err-type-big-expects-1-argument-got = يتوقع big وسيطًا واحدًا، لكن حصل على { $got }
+err-type-big-expects-a-number-got = يتوقع big رقمًا، لكن حصل على { $other }
+err-type-big-exponentiation-needs-an-integer-exponent = الرفع إلى قوة big يتطلب أسًا صحيحًا؛ استخدم الأعداد العائمة للقوى الكسرية
+err-type-bits-takes-0-or-1-arguments-got = يقبل bits صفرًا أو وسيطًا واحدًا، لكن حصل على { $got }
+err-type-boxplot-needs-data = يحتاج المخطط الصندوقي إلى بيانات
+err-type-break-outside-a-loop = لا يمكن استخدام break خارج حلقة
+err-type-cannot-combine-two-values = لا يمكن دمج { $lhs } و { $rhs }
+err-type-cannot-combine-two-values-elementwise = لا يمكن دمج { $x } و { $y } عنصرًا بعنصر
+err-type-cannot-combine-quaternion-with = لا يمكن دمج { $lhs } و { $rhs }: الكواتيرنيونات تُقترن بالأعداد والقيم المركبة والكواتيرنيونات الأخرى
+err-type-cannot-combine-elementwise = لا يمكن دمج { $v } عنصرًا بعنصر
+err-type-cannot-combine-a-list-with-other = لا يمكن دمج قائمة مع { $other }
+err-type-cannot-combine-a-matrix-with-other = لا يمكن دمج مصفوفة مع { $other }
+err-type-cannot-combine-a-matrix-with-that = لا يمكن دمج مصفوفة مع ذلك
+err-type-cannot-combine-quantities-with-other = لا يمكن دمج الكميات مع { $other }
+err-type-cannot-divide-by-a-matrix = لا يمكن القسمة على مصفوفة؛ اضرب في inv(M) بدلًا من ذلك
+err-type-cannot-raise-to-a-quantity = لا يمكن الرفع إلى كمية ({ $quantity })
+err-type-cannot-use-as-a-list-scalar = لا يمكن استخدام { $v } كعدد قياسي للقائمة
+err-type-continue-outside-a-loop = لا يمكن استخدام continue خارج حلقة
+err-type-data-plots-need-a-list-got = تحتاج رسوم البيانات إلى قائمة، لكن حصل على { $v }
+err-type-data-plots-need-numbers-got = تحتاج رسوم البيانات إلى أرقام، لكن حصل على { $other }
+err-type-dec-expects-1-argument-got = يتوقع dec وسيطًا واحدًا، لكن حصل على { $got }
+err-type-dec-expects-a-number-got = يتوقع dec رقمًا، لكن حصل على { $other }
+err-type-decimal-division-error = خطأ في قسمة العدد العشري
+err-type-decimal-exponent-too-large = أس العدد العشري كبير جدًا
+err-type-decimal-exponentiation-needs-an-integer-exponent = رفع العدد العشري إلى قوة يتطلب أسًا صحيحًا؛ استخدم الأعداد العائمة للقوى الكسرية
+err-type-decimal-overflow = تجاوز سعة العدد العشري
+err-type-derivative-expects-2-arguments-got = يتوقع derivative وسيطتين، لكن حصل على { $got }
+err-type-derivative-expects-a-number-at-the-point-got = يتوقع derivative رقمًا عند النقطة، لكن حصل على { $other }
+err-type-derivative-expects-a-real-valued-expression-got = يتوقع derivative تعبيرًا ذا قيم حقيقية، لكن حصل على { $other }
+err-type-destructuring-needs-a-list-to-take-apart-got = تحتاج التفكيك إلى قائمة لتفكيكها، لكن حصل على { $value }؛ جرّب { "{" }a, b{ "}" } = { "{" }1, 2{ "}" }
+err-type-find-expects-2-arguments-got = يتوقع find وسيطتين، لكن حصل على { $got }
+err-type-fixed-expects-a-number-and-a-digit-count = يتوقع fixed رقمًا وعددًا من الأرقام العشرية، لكن حصل على { $got } وسيطات
+err-type-for-needs-a-list-or-a-range-got = يحتاج for إلى قائمة أو نطاق، لكن حصل على { $other }؛ جرّب `for i in 1 to 5 do ...` أو `for x in d do ...`
+err-type-frac-expects-2-arguments-got = يتوقع frac وسيطتين، لكن حصل على { $got }
+err-type-frac-expects-integer-arguments-got-and = يتوقع frac وسيطتين صحيحتين، لكن حصل على { $n } و { $d }
+err-type-frac-expects-numbers-got-and = يتوقع frac رقمين، لكن حصل على { $n } و { $d }
+err-type-graph-domain-bounds-must-be-numbers = يجب أن تكون حدود مجال الرسم أرقامًا
+err-type-histogram-needs-data = يحتاج المدرج التكراري إلى بيانات
+err-type-if-condition-must-be-a-boolean-got = يجب أن تكون شرط if قيمة منطقية، لكن حصل على { $other }
+err-type-index-is-out-of-range-for-a-list = الفهرس { $i } خارج النطاق لقائمة من { $len } عنصرًا
+err-type-index-is-out-of-range-for-a-matrix = الفهرس { $i } خارج النطاق لمصفوفة من { $rows } صفوف
+err-type-index-is-out-of-range-for-a-string = الفهرس { $i } خارج النطاق لسلسلة من { $n } حرفًا
+err-type-indexing-needs-a-list-matrix-or-string-got = تحتاج الفهرسة إلى قائمة أو مصفوفة أو سلسلة، لكن حصل على { $other }
+err-type-integral-expects-3-arguments-got = يتوقع integral ثلاثة وسيطات، لكن حصل على { $got }
+err-type-integral-expects-a-real-valued-expression-got = يتوقع integral تعبيرًا ذا قيم حقيقية، لكن حصل على { $other }
+err-type-integral-expects-numbers-for-the-bounds-got-and = يتوقع integral أرقامًا للحدود، لكن حصل على { $other_a } و { $other_b }
+err-type-join-expects-2-arguments-got = يتوقع join وسيطتين، لكن حصل على { $got }
+err-type-join-expects-a-list-got = يتوقع join قائمة، لكن حصل على { $value }
+err-type-len-expects-a-list-or-string-got = يتوقع len قائمة أو سلسلة، لكن حصل على { $other }
+err-type-lists-have-different-lengths = القوائم مختلفة الطول: { $left } و { $right }
+err-type-lists-hold-numbers-and-strings-got = تحتفظ القوائم بالأرقام والسلاسل، لكن حصل على { $other }
+err-type-m2q-expects-1-matrix-got-arguments = يتوقع m2q مصفوفة واحدة، لكن حصل على { $got } وسيطات
+err-type-m2q-expects-a-3x3-rotation-matrix = يتوقع m2q مصفوفة دوران 3×3، لكن حصل على { $rows }×{ $cols }
+err-type-m2q-expects-a-matrix-got = يتوقع m2q مصفوفة، لكن حصل على { $value }
+err-type-matrices-hold-numbers-got = تحتفظ المصفوفات بالأرقام، لكن حصل على { $other }
+err-type-matrix-product-needs-matching-inner-dimensions = يحتاج ضرب المصفوفات إلى { $ca } أعمدة في A و { $rb } صفوف في B
+err-type-matrix-rows-must-have-the-same-length = يجب أن تكون صفوف المصفوفة متساوية الطول: { $left } و { $right }
+err-type-matrix-shapes-must-match = يجب أن تتطابق أشكال المصفوفات: { $ra }×{ $ca } و { $rb }×{ $cb }
+err-type-modpow-expects-3-arguments-got = يتوقع modpow ثلاثة وسيطات، لكن حصل على { $got }
+err-type-modpow-expects-integers-got = يتوقع modpow أعدادًا صحيحة، لكن حصل على { $b } و { $e } و { $m }
+err-type-modpow-expects-numbers-got = يتوقع modpow أرقامًا، لكن حصل على { $b } و { $e } و { $m }
+err-type-not-expects-a-boolean-got = يتوقع not قيمة منطقية، لكن حصل على { $other }
+err-type-now-expects-0-arguments-got = يتوقع now صفر وسيطات، لكن حصل على { $got }
+err-type-or-expects-booleans-got = يتوقع or قيمًا منطقية، لكن حصل على { $other }
+err-type-qrot-expects-q-v-got-arguments = يتوقع qrot الشكل (q, v)، لكن حصل على { $got } وسيطات
+err-type-qrot-expects-a-quaternion-got = يتوقع qrot كواتيرنيونًا، لكن حصل على { $q }
+err-type-qslerp-expects-q1-q2-t-got-arguments = يتوقع qslerp الشكل (q1, q2, t)، لكن حصل على { $got } وسيطات
+err-type-qslerp-expects-quaternions-got = يتوقع qslerp كواتيرنيونات، لكن حصل على { $got }
+err-type-quaternion-expects-4-real-numbers = يتوقع quaternion أربعة أعداد حقيقية (w, x, y, z)، لكن حصل على { $got }
+err-type-quaternion-part-must-be-a-real-number = يجب أن يكون جزء { $part } من الكواتيرنيون عددًا حقيقيًا، لكن حصل على { $other }
+err-type-rational-exponent-too-large = الأس النسبي كبير جدًا
+err-type-rational-exponentiation-needs-an-integer-exponent = رفع العدد النسبي إلى قوة يتطلب أسًا صحيحًا؛ استخدم الأعداد العائمة للقوى الكسرية
+err-type-replace-expects-3-arguments-got = يتوقع replace ثلاثة وسيطات، لكن حصل على { $got }
+err-type-return-outside-a-function = لا يمكن استخدام return خارج دالة
+err-type-scatter-lists-have-different-lengths = قوائم التشتت مختلفة الطول: { $left } و { $right }
+err-type-scatter-needs-at-least-one-point = يحتاج التشتت إلى نقطة واحدة على الأقل
+err-type-shift-amount-too-large = مقدار الإزاحة { $b } كبير جدًا
+err-type-solar3d-needs-a-julian-date-number = يحتاج solar3d إلى رقم (تاريخ جولياني)، لكن حصل على { $other }
+err-type-solve-found-no-variable-in-the-equation = لم يجد solve أي متغير في المعادلة
+err-type-solve-found-several-variables = وجد solve عدة متغيرات: { $variables }
+err-type-solve-needs-a-real-valued-equation = يحتاج solve معادلة ذات قيم حقيقية على المجال
+err-type-solve-needs-an-equation-in-one-bound-variable = يحتاج solve معادلة في متغير واحد؛ { $other } غير مرتبط، لذا { $variable } ليس المجهول الوحيد ({ $unknowns })
+err-type-solve-needs-an-equation-with-like-solve-x = يحتاج solve معادلة تحتوي ==، مثل solve x^2 == 9
+err-type-split-expects-2-arguments-got = يتوقع split وسيطتين، لكن حصل على { $got }
+err-type-str-expects-1-argument-got = يتوقع str وسيطًا واحدًا، لكن حصل على { $got }
+err-type-strings-only-support-concatenation = السلاسل تدعم فقط + (الدمج)
+err-type-substr-expects-a-string-a-start-and-an-optional-length = يتوقع substr سلسلة وبداية وطولًا اختياريًا، لكن حصل على { $got } وسيطات
+err-type-the-bin-count-must-be-a-whole-number = يجب أن يكون عدد الصناديق عددًا صحيحًا
+err-type-the-bin-count-must-be-a-whole-number-between = يجب أن يكون عدد الصناديق عددًا صحيحًا بين 1 و 50
+err-type-the-expression-uses-several-variables = يستخدم التعبير عدة متغيرات: { $variables }
+err-type-the-fit-needs-two-same-length-lists-got = يحتاج الملاءمة إلى قائمتين متساويتين في الطول، لكن حصل على { $left } و { $right }
+err-type-the-index-must-be-a-whole-number-got = يجب أن يكون الفهرس عددًا صحيحًا، لكن حصل على { $got }
+err-type-the-matrix-power-needs-a-square-matrix-got = تحتاج قوة المصفوفة إلى مصفوفة مربعة، لكن حصل على { $rows }×{ $cols }
+err-type-the-matrix-power-needs-a-whole-number-up-to-1024 = تحتاج قوة المصفوفة إلى عدد صحيح حتى 1024، لكن حصل على { $s }
+err-type-the-pattern-has-names-but-the-list-holds = للنمط { $want } أسماء لكن القائمة تحمل { $got } قيمًا
+err-type-the-range-end-must-be-a-number = يجب أن تكون نهاية النطاق رقمًا
+err-type-the-range-start-must-be-a-number = يجب أن تكون بداية النطاق رقمًا
+err-type-the-space-curve-needs-two-defined-points = تحتاج المنحنى الفضائي إلى نقطتين محددتين على الأقل
+err-type-the-step-must-be-a-number-got = يجب أن تكون الخطوة رقمًا، لكن حصل على { $other }
+err-type-the-values-argument-must-be-a-list = يجب أن تكون وسيطة القيم قائمة
+err-type-the-values-list-holds-numbers-got = تحتفظ قائمة القيم بالأرقام، لكن حصل على { $other }
+err-type-the-values-list-is-capped-at-1000-x-values = قائمة القيم محدودة بـ 1000 قيمة x، لكن حصل على { $got }
+err-type-the-values-list-needs-at-least-one-x = تحتاج قائمة القيم إلى x واحد على الأقل
+err-type-while-condition-must-be-a-boolean-got = يجب أن تكون شرط while قيمة منطقية، لكن حصل على { $other }
+
+# Domain errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
+err-domain-bits-expects = bits يتوقع 8 أو 16 أو 32 أو 64، لكن حصل على { $n }
+err-domain-random-needs-a-lt-b = random(a, b) يحتاج إلى a < b، لكن حصل على { $a } و { $b }
+err-domain-needs-sigma = يحتاج { $name } إلى sigma > 0، لكن حصل على { $sigma }
+err-domain-randint-needs-a-le-b = randint(a, b) يحتاج إلى a <= b، لكن حصل على { $a } و { $b }
+err-domain-linear-fit-needs-2-points = الملاءمة الخطية تحتاج إلى نقطتين على الأقل
+err-domain-linear-fit-needs-distinct-x = الملاءمة الخطية تحتاج إلى قيمتي x مختلفتين على الأقل
+err-domain-quadratic-fit-needs-3-points = الملاءمة التربيعية تحتاج إلى ثلاث نقاط على الأقل
+err-domain-quadratic-fit-needs-distinct-x = الملاءمة التربيعية تحتاج إلى ثلاث قيم x مختلفة على الأقل
+err-domain-exponential-fit-needs-2-points = الملاءمة الأسية تحتاج إلى نقطتين على الأقل
+err-domain-exponential-fit-needs-positive-y = الملاءمة الأسية تحتاج إلى y > 0 (النموذج هو y = a*e^(b*x))
+err-domain-exponential-fit-overflows = الملاءمة الأسية تفيض
+err-domain-power-fit-needs-2-points = ملاءمة القوة تحتاج إلى نقطتين على الأقل
+err-domain-power-fit-needs-positive-x-y = ملاءمة القوة تحتاج إلى x > 0 و y > 0 (النموذج هو y = a*x^b)
+err-domain-power-fit-overflows = ملاءمة القوة تفيض
+err-domain-logarithmic-fit-needs-2-points = الملاءمة اللوغاريتمية تحتاج إلى نقطتين على الأقل
+err-domain-logarithmic-fit-needs-positive-x = الملاءمة اللوغاريتمية تحتاج إلى x > 0 (النموذج هو y = a + b*ln(x))
+err-domain-expects-probability = يتوقع { $name } احتمالًا في 0..1، لكن حصل على { $v }
+err-domain-substr-start = بداية substr هي عدد صحيح من 1، لكن حصل على { $start }
+err-domain-substr-length = طول substr هو عدد صحيح من 0، لكن حصل على { $len }
+err-domain-of-an-empty-list = { $name } لقائمة فارغة
+err-domain-factorial-negative = مضروب العدد السالب { $n }
+err-domain-factorial-overflows = مضروب { $n } يفيض
+err-domain-payment-timing = توقيت الدفعة هو 0 (النهاية) أو 1 (البداية)، لكن حصل على { $begin }
+err-domain-no-solution-found = { $name }: لم يُعثر على حل بين { $lo } و { $hi }
+err-domain-needs-cash-flow = يحتاج { $name } إلى تدفق نقدي واحد على الأقل
+err-domain-needs-square-matrix = يتوقع { $name } مصفوفة مربعة، لكن حصل على { $rows }x{ $cols }
+err-domain-matrix-is-singular = المصفوفة مفردة
+err-domain-needs-nonzero-axis = يحتاج { $name } إلى محور غير صفري
+err-domain-qaxis-no-axis = qaxis لرباعية حقيقية: لا تسمي أي محور
+err-domain-qangle-of-zero = qangle للرباعية الصفرية غير معرّف
+err-domain-qrot-by-zero = qrot بالرباعية الصفرية غير معرّف
+err-domain-q2m-of-zero = q2m للرباعية الصفرية غير معرّف
+err-domain-qslerp-nonzero = يحتاج qslerp إلى رباعيتين غير صفريتين
+err-domain-qunit-of-zero = qunit للرباعية الصفرية غير معرّف
+err-domain-asin-range = asin لـ { $x } خارج -1..1
+err-domain-acos-range = acos لـ { $x } خارج -1..1
+err-domain-acosh-below-1 = acosh لـ { $x } أقل من 1
+err-domain-atanh-range = atanh لـ { $x } خارج -1..1
+err-domain-ln-of-zero-quaternion = ln للرباعية الصفرية
+err-domain-ln-non-positive = ln للعدد غير الموجب { $x }
+err-domain-log-of-zero-quaternion = log للرباعية الصفرية
+err-domain-log-non-positive = log للعدد غير الموجب { $x }
+err-domain-log2-non-positive = log2 للعدد غير الموجب { $x }
+err-domain-logb-non-positive = logb للعدد غير الموجب { $x }
+err-domain-logb-base = أساس logb‏ { $base } يجب أن يكون موجبًا وليس 1
+err-domain-root-order = رتبة الجذر { $n } يجب أن تكون عددًا صحيحًا غير صفري
+err-domain-even-root-negative = جذر زوجي للعدد السالب { $x }
+err-domain-sqrt-negative = sqrt للعدد السالب { $x }
+err-domain-needs-r-in-0-n = يحتاج { $name } إلى 0 <= r <= n، لكن حصل على n = { $n }, r = { $r }
+err-domain-npr-overflows = npr لـ { $n } و { $r } يفيض
+err-domain-no-prime-below = لا يوجد عدد أولي أقل من { $n }
+err-domain-modpow-exponent = أس modpow‏ { $e } يجب أن يكون >= 0
+err-domain-totient-positive = totient لـ { $n } يجب أن يكون عددًا صحيحًا موجبًا
+err-domain-ndivisors-positive = ndivisors لـ { $n } يجب أن يكون عددًا صحيحًا موجبًا
+err-domain-factors-positive = factors لـ { $n } يجب أن يكون عددًا صحيحًا موجبًا
+err-domain-split-nonempty-separator = يحتاج split إلى فاصل غير فارغ
+err-domain-find-nonempty-text = يحتاج find إلى نص غير فارغ للبحث عنه
+err-domain-replace-nonempty-text = يحتاج replace إلى نص غير فارغ للاستبدال
+err-domain-fixed-digits-range = يتوقع fixed عددًا صحيحًا من الأرقام من 0 إلى 15، لكن حصل على { $digits }
+err-domain-mode-empty-list = mode لقائمة فارغة
+err-domain-range-empty-list = range لقائمة فارغة
+err-domain-needs-list-and-k = يحتاج { $name } إلى قائمة غير فارغة و k في 1..3
+err-domain-needs-df = يحتاج { $name } إلى df > 0، لكن حصل على { $df }
+err-domain-of-a-negative-x = { $name } لـ x سالبة
+err-domain-needs-n-non-negative = يحتاج { $name } إلى n >= 0، لكن حصل على { $n }
+err-domain-needs-lambda = يحتاج { $name } إلى lambda >= 0، لكن حصل على { $lambda }
+err-domain-amort-periods = يحتاج amort إلى عدد صحيح من الفترات، لكن حصل على { $n }
+err-domain-amort-period-range = فترة amort‏ k يجب أن تكون بين 0 و { $n }، لكن حصل على { $k }
+err-domain-ztest-needs-points = يحتاج ztest إلى نقطتي بيانات على الأقل
+err-domain-ztest-needs-sigma = يحتاج ztest إلى sigma > 0، لكن حصل على { $sigma }
+err-domain-ttest-needs-points = يحتاج ttest إلى نقطتي بيانات على الأقل
+err-domain-ttestpaired-needs-pairs = يحتاج ttestpaired إلى زوجين على الأقل
+err-domain-anova-groups = يحتاج anova إلى مجموعات غير فارغة
+err-domain-anova-more-points = يحتاج anova إلى نقاط بيانات أكثر من المجموعات
+err-domain-zinterval-data = يحتاج zinterval إلى بيانات
+err-domain-tinterval-needs-points = يحتاج tinterval إلى نقطتي بيانات على الأقل
+err-domain-expected-counts-positive = التكرارات المتوقعة يجب أن تكون موجبة، لكن حصل على { $e }
+err-domain-step-nonzero = الخطوة يجب أن تكون عددًا غير صفري، لكن حصل على { $step }
+err-domain-for-iteration-limit = تشغّل for‏ { $max } تكرارًا على الأكثر، لكن حصل على { $count }
+err-domain-zero-quaternion-power = لا يمكن رفع الرباعية الصفرية إلى قوة
+err-domain-negative-base-power = قوة أساس سالب بأس غير صحيح؛ استخدم root(n, x) للجذور الحقيقية
+err-domain-month-out-of-range = الشهر { $m } خارج 1..12
+err-domain-day-out-of-range = اليوم { $d } خارج 1..{ $month_len } للشهر { $m } من { $y }
+err-domain-expects-julian-date = يتوقع { $name } تاريخًا جوليانيًا بقيمة 0 أو أكثر (العهدة، -4712 يناير 1.5)، لكن حصل على { $jd }
+err-domain-airmass-altitude = يحتاج airmass إلى ارتفاع في 0 < alt <= 90 درجة، لكن حصل على { $alt }
+err-domain-dawes-aperture = يحتاج dawes إلى فتحة موجبة بالملليمترات، لكن حصل على { $d }
+err-domain-needs-eccentricity = يحتاج { $name } إلى تفارق مركزي في 0..1، لكن حصل على { $e }
+err-domain-did-not-converge = { $name } لم يتقارب من أجل M = { $m }, e = { $e }
+err-domain-jy2mag-flux = يحتاج jy2mag إلى كثافة تدفق موجبة بالجانسكي، لكن حصل على { $jy }
+err-domain-unknown-body-number = جسم غير معروف { $number }: عطارد 1..نبتون 8، بلوتو 9، الشمس 10، القمر 11
+err-domain-earth-is-observer = الأرض هي المراقِب، وليست هدفًا: اختر جسمًا 1، 2، 4..11
+err-domain-snapshot-unreadable = لقطة النظام غير قابلة للقراءة: { $e }
+err-domain-snapshot-missing-key = تفتقد لقطة التقاويم الفلكية إلى { $key }
+err-domain-snapshot-no-entry = لا تحتوي لقطة التقاويم الفلكية على مدخل لـ { $body }
+err-domain-needs-latitude = يحتاج { $name } إلى خط عرض في -90..90 درجة، لكن حصل على { $lat }
+err-domain-never-on-that-day =
+{ $event ->
+    [rise] لا يشرق { $body } يومًا في ذلك اليوم المحلي عند ذلك الخط العرضي
+    [set] لا يغيب { $body } يومًا في ذلك اليوم المحلي عند ذلك الخط العرضي
+    *[other] { $body } لا يفعل { $event } يومًا في ذلك اليوم المحلي عند ذلك الخط العرضي
+}
+err-domain-no-magnitude = لا قدر ظاهري لـ { $body }
+err-domain-satellites-jupiter-saturn = يجدول { $name } أقمار المشتري (5) وزحل (6) فقط، لكن حصل على الجسم { $planet }
+err-domain-season-crossing = تغيّر الفصل لـ { $year } وقع خارج نافذة البحث
+err-domain-year-within-i32 = يحتاج { $name } إلى سنة داخل i32، لكن حصل على { $year }
+err-domain-jupiter-satellites = أقمار المشتري هي 1 آيو، 2 أوروبا، 3 غانيميد، 4 كاليستو
+err-domain-saturn-satellites = أقمار زحل هي 1 ميماس، 2 إنسيلادوس، 3 تيثيس، 4 ديون، 5 ريا، 6 تيتان، 7 هايبريون، 8 إيابيتوس
+err-domain-no-finite-surface-values = لا قيم منتهية للسطح: { $source }
+# Dimension errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
+err-dimension-cannot-convert = لا يمكن تحويل { $v } إلى { $unit }: الأبعاد لا تتطابق
+err-dimension-cannot-compare = لا يمكن مقارنة { $a } و { $b }
+err-dimension-cannot-sqrt = لا يمكن أخذ الجذر التربيعي لـ { $v }: الأبعاد لا تنقسم بالتساوي
+err-dimension-cannot-add-or-subtract =
+{ $op ->
+    [add] لا يمكن جمع { $a } و { $b }
+    [subtract] لا يمكن طرح { $a } و { $b }
+    *[other] لا يمكن { $op } { $a } و { $b }
+}
+err-dimension-overflow = الأبعاد تفيض
+# I/O errors (ADR-0098, ticket #334). Machine-translated drafts; a native pass is owed.
+err-io = { $error }
+
+# The web guard (ADR-0094 amendment, issue #316). Machine-translated drafts; a native pass is owed.
+web-guard-clear = مسح السجل: امسح مرة أخرى للتأكيد، وأي شيء آخر يلغي
+web-guard-reset = إعادة تعيين الجلسة: أعد التعيين مرة أخرى للتأكيد، وأي شيء آخر يلغي
+web-history-cleared = تم مسح السجل (التعريفات محفوظة) · المسح مرة أخرى يعيده
+web-history-restored = تمت استعادة السجل
+
+# The solar body chooser (issue #315). Machine-translated drafts; a native pass is owed.
+tui-hint-solar =  · v N إخفاء أو إظهار جرم
+tui-solar-guard = الرقم 1-9 أو 0 أو - يخفي أو يظهر جرماً · أي مفتاح آخر يلغي

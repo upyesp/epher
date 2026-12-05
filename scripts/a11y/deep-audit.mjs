@@ -13,7 +13,11 @@
 //     Contrast) keeps text and field boundaries visible
 //
 //   node scripts/a11y/deep-audit.mjs
+//   DEEP_SITE_ROOT=_site node scripts/a11y/deep-audit.mjs
 //
+// DEEP_SITE_ROOT points the guide-locale leg at a built site tree (CI's
+// _site artifact); the default is the repo's site/ directory, whose
+// guide builds exist only on a machine that has run the guide build.
 // Exit 0 only when every check passes.
 import { join } from 'node:path';
 import puppeteer from 'puppeteer';
@@ -32,7 +36,10 @@ const check = (name, ok, detail = '') => {
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const site = await startPwaServer({ root: join(import.meta.dirname, '..', '..', 'site'), mount: '/' });
+const site = await startPwaServer({
+  root: process.env.DEEP_SITE_ROOT ?? join(import.meta.dirname, '..', '..', 'site'),
+  mount: '/',
+});
 const pwa = await startPwaServer({ port: Number(process.env.A11Y_PORT ?? 8741) + 1 });
 const browser = await puppeteer.launch({
   headless: 'new', executablePath: findChrome(),

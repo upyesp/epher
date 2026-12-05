@@ -75,3 +75,65 @@ The web harnesses (`scripts/a11y/audit.mjs`, `site-audit.mjs`,
 native-surface leg (desktop GUI, TUI, REPL, CLI under VoiceOver)
 starts as a scripted manual walkthrough recorded in
 `docs/accessibility.md` until a harness for it lands.
+
+## Amendment (2026-12-04): the harnesses get homes - headless in CI, VoiceOver on the Mini (issue #323)
+
+Three harnesses were ADR-referenced but ran in no workflow. Decided
+per script:
+
+- `deep-audit.mjs` (1.4.10 per-locale reflow, 2.5.8, 1.4.12, 2.4.11,
+  forced colors) and `history-walk.mjs` (the ADR-0093 regression) run
+  in `a11y.yml` beside the standing suites, headless on the same
+  `ubuntu-latest` runner and the same `_site` artifact; a failure
+  blocks the deploy like the rest of the AA gate.
+- `voiceover-audit.mjs`, `native-desktop-vo.mjs` and
+  `native-terminals.mjs` need a logged-in macOS GUI with Terminal as
+  the TCC responsible process - a hosted runner has no such session.
+  They run via `vo-audit.yml` on the Mac Mini's self-hosted runner,
+  which starts the same `scripts/a11y/run-a11y.sh` unattended entry
+  point a human uses (Terminal hosts the run; the TCC reasoning is in
+  docs/accessibility.md). The job fires only on `workflow_dispatch`:
+  the suite takes the Mini's screen over for its whole run, so it is
+  never scheduled and never triggered by a push. `verdict.sh` decides
+  pass or fail from the run log, because `automation-run.sh` always
+  exits 0. A public-repo caution recorded with the decision: the
+  runner machine executes only this dispatch-only workflow, so fork
+  pull requests never reach it.
+
+## Amendment (2026-12-04): the desktop shell announces through the OS screen-reader channel (issue #345)
+
+The 2026-11-03 amendment made the macOS desktop shell carry the
+answer's announcement on focus, believing the shell's webview cannot
+announce live regions. The first dispatched vo-audit runs showed both
+halves of that mechanism are unreliable in practice: the webview's
+live-region announcements come up only sometimes (two dispatched runs
+silent, one speaking, same build and machine), and a programmatic
+focus change inside the webview never surfaces as an accessibility
+event through wry at all, so the focus fallback never announced
+anything.
+
+Decided:
+
+- The shell (crates/tauri-app) gains an `announce` command that posts
+  NSAccessibilityPostNotificationWithUserInfo with
+  AXAnnouncementRequested on macOS and is a no-op elsewhere. The page
+  calls it on the macOS shell when the answer lands; that native
+  channel is deterministic where the webview's is not.
+- In that same shell the answer region's live semantics are switched
+  off (`aria-live="off"`), so the user hears the answer once, not
+  twice. Browsers keep the live region: Safari announces it and the
+  browser audits pin the mechanism; Chromium's macOS live-region gap
+  stays an info in the PWA's screen-reader walkthrough.
+- The shell also forces the web accessibility tree up at webview
+  creation (the AXManualAccessibility key on WKWebView): the tree
+  otherwise depends on the system marking the app
+  accessibility-enhanced while it launches, a race an unattended
+  launch can lose, and losing it silences every webview notification,
+  not just live regions.
+- Divergence note, as required by the 2026-11-03 amendment: the native
+  announcement is macOS-only by nature; the Windows and Linux shells
+  run Chromium, whose live regions reach their screen readers, so they
+  need no replacement.
+
+Enforcement stays with vo-audit's desktop leg: on a dispatched run,
+the evaluated answer must be spoken after Enter.

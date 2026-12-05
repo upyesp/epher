@@ -454,42 +454,54 @@ pub enum SvgPalette {
     Night,
 }
 
+/// The export's seven colour slots for one theme, named after the
+/// stylesheet custom properties they mirror (ADR-0057, issue #325).
+/// One copy of the data lives here and the SVG export draws only from
+/// it; the live pane reads the stylesheet. Nothing structural keeps
+/// the two sides from drifting, so crates/web/tests/palette.rs parses
+/// the stylesheet and fails on any disagreement: a colour change in
+/// either place that skips the other breaks the build instead of
+/// silently dating the exports.
+pub struct SvgColors {
+    /// `--text`: plot text fills and the grid/axis strokes.
+    pub text: &'static str,
+    /// `--muted`: tick labels.
+    pub muted: &'static str,
+    /// `--bg`: the label halo behind plot text. Exports paint a
+    /// transparent canvas, so the background appears only as the halo.
+    pub background: &'static str,
+    /// `--accent`: also curve slot 0, in both copies.
+    pub accent: &'static str,
+    /// `--curve-0..3`, wrapping past four exactly like the CSS classes
+    /// the live pane uses.
+    pub curves: [&'static str; 4],
+}
+
 impl SvgPalette {
-    /// (curve-0..3, foreground for grid/axes, muted for ticks, the
-    /// label halo behind plot text) for one theme, mirroring
-    /// crates/web/index.html's `--accent`, `--curve-*`, `--text`, and
-    /// `--muted` variables with their recorded contrast ratios.
-    fn colors(
-        self,
-    ) -> (
-        &'static str,
-        &'static str,
-        &'static str,
-        &'static str,
-        [&'static str; 4],
-    ) {
+    /// The seven colour slots this theme's export draws with.
+    pub fn colors(self) -> SvgColors {
         match self {
-            SvgPalette::Dark => (
-                "#f5f6f7",
-                "#9a9ba2",
-                "#141416",
-                "#2dd4bf",
-                ["#2dd4bf", "#4da3ff", "#ffb340", "#c39dff"],
-            ),
-            SvgPalette::Light => (
-                "#1b1d1f",
-                "#565d63",
-                "#f7f8f8",
-                "#0e8074",
-                ["#0e8074", "#1e66c8", "#9a5b00", "#7a4bd6"],
-            ),
-            SvgPalette::Night => (
-                "#ffb3a8",
-                "#d98878",
-                "#0d0000",
-                "#ff6b5a",
-                ["#ff6b5a", "#ffb340", "#ff9e8a", "#e0483e"],
-            ),
+            SvgPalette::Dark => SvgColors {
+                text: "#f5f6f7",
+                muted: "#9a9ba2",
+                background: "#141416",
+                accent: "#2dd4bf",
+                curves: ["#2dd4bf", "#4da3ff", "#ffb340", "#c39dff"],
+            },
+            SvgPalette::Light => SvgColors {
+                text: "#1b1d1f",
+                muted: "#565d63",
+                background: "#f7f8f8",
+                accent: "#0e8074",
+                curves: ["#0e8074", "#1e66c8", "#9a5b00", "#7a4bd6"],
+            },
+            SvgPalette::Night => SvgColors {
+                text: "#ffb3a8",
+                muted: "#d98878",
+                background: "#0d0000",
+                accent: "#ff6b5a",
+                curves: ["#ff6b5a", "#ffb340", "#ff9e8a", "#e0483e"],
+            },
         }
     }
 }
@@ -497,7 +509,7 @@ impl SvgPalette {
 /// The palette color for curve index `i` (wraps past four, exactly
 /// like the CSS classes the live pane uses).
 pub fn palette_curve(palette: SvgPalette, i: usize) -> &'static str {
-    palette.colors().4[i % 4]
+    palette.colors().curves[i % 4]
 }
 
 /// One legend row in an exported document (ADR-0057): the swatch color
@@ -509,9 +521,11 @@ pub struct LegendEntry {
 }
 
 fn style_svg(stroke_width: f64, palette: SvgPalette) -> String {
-    let (fg, muted, halo, _accent, curves) = palette.colors();
-    let c0 = curves[0];
-    let (c1, c2, c3) = (curves[1], curves[2], curves[3]);
+    let c = palette.colors();
+    let fg = c.text;
+    let muted = c.muted;
+    let halo = c.background;
+    let (c0, c1, c2, c3) = (c.curves[0], c.curves[1], c.curves[2], c.curves[3]);
     format!(
         "<style>\
 .curve {{ stroke-width: {stroke_width:.2}; stroke-linejoin: round; stroke-linecap: round; fill: none; }}\
@@ -547,7 +561,7 @@ fn legend_band(legend: &[LegendEntry], palette: SvgPalette) -> (f64, String) {
     if legend.is_empty() {
         return (0.0, String::new());
     }
-    let (fg, _, _, _, _) = palette.colors();
+    let fg = palette.colors().text;
     let rows = legend.len().div_ceil(2);
     let mut out = String::new();
     for (k, e) in legend.iter().enumerate() {
@@ -1266,7 +1280,7 @@ fn letterboxed_3d_svg(
     let ty = (HEIGHT - h * scale) / 2.0 - y * scale;
     let (band, legend_svg) = legend_band(legend, palette);
     let height = HEIGHT + band;
-    let (fg, _, _, _, _) = palette.colors();
+    let fg = palette.colors().text;
     let mut svg = String::new();
     svg.push_str(&format!(
         "<svg viewBox=\"0 0 {WIDTH} {height}\" width=\"{WIDTH}\" height=\"{height}\" role=\"img\" aria-label=\"3D graph\" xmlns=\"http://www.w3.org/2000/svg\">"

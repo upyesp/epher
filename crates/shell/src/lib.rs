@@ -15,7 +15,7 @@ pub mod plots;
 
 pub use history::{history_step, HistoryStep};
 
-use epher_core::Session;
+use epher_core::{KeyedMessage, Session};
 use epher_i18n::Localizer;
 use epher_store::persist;
 use epher_store::{DocStore, Storage};
@@ -324,8 +324,11 @@ pub fn prepare(
                         return Err(format!(
                             "error: {}",
                             epher_core::EpherError::Type(
-                                "the values argument must be a list".to_string()
-                            )
+                                KeyedMessage::new(
+                                    "err-type-the-values-argument-must-be-a-list",
+                                    "the values argument must be a list",
+                                    vec![],
+                                ))
                         ));
                     };
                     let mut xs = Vec::with_capacity(items.len());
@@ -335,9 +338,12 @@ pub fn prepare(
                             other => {
                                 return Err(format!(
                                     "error: {}",
-                                    epher_core::EpherError::Type(format!(
-                                        "the values list holds numbers, got {other:?}"
-                                    ))
+                                    epher_core::EpherError::Type(
+                                        KeyedMessage::new(
+                                            "err-type-the-values-list-holds-numbers-got",
+                                            "the values list holds numbers, got {other}",
+                                            vec![("other", format!("{:?}", other))],
+                                        ))
                                 ));
                             }
                         }
