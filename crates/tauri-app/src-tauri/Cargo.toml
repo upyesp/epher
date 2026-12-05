@@ -66,7 +66,10 @@ tempfile = "3"
 # interchangeable.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", features = ["NSAccessibilityConstants"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "NSAccessibilityConstants",
+] }
 objc2-foundation = { version = "0.3", features = ["NSDictionary", "NSObjCRuntime", "NSString"] }
 
 # The Linux GUI startup holds stderr aside while the driver stack probes
