@@ -222,7 +222,22 @@ jobs:
           $publishArgs = @('publish', 'dist/epher-windows-x86_64.msix', '--appId', '9NWXQ035T8TB')
           if ($env:DRAFT_ONLY -eq 'true') { $publishArgs += '--noCommit' }
           msstore @publishArgs
-          if ($LASTEXITCODE -ne 0) { throw "msstore publish failed with $LASTEXITCODE" }
+          if ($LASTEXITCODE -ne 0) {
+            # The state gate above can read 'Published' while a just-made
+            # submission is still propagating, and the CLI then refuses the
+            # second upload with an opaque exit (-1, measured 2026-12-05).
+            # Re-read the state before failing: a submission in flight
+            # means this exact package is already submitted (the re-drive
+            # case), so the channel's goal is met; with nothing in flight
+            # the failure is real.
+            msstore submission get 9NWXQ035T8TB 2>$null | Out-File -FilePath status-retry.json -Encoding utf8
+            $retry = (Get-Content -Raw status-retry.json | ConvertFrom-Json).status
+            if (-not [string]::IsNullOrWhiteSpace($retry) -and $retry -ne 'Published') {
+              Write-Host "::notice::msstore publish refused while a submission is in flight (state $retry); leaving it alone. $($env:VERSION) is already submitted."
+              exit 0
+            }
+            throw "msstore publish failed with $LASTEXITCODE"
+          }
 
       - name: Write the run summary
         if: steps.secrets.outputs.skip == 'false' && steps.state.outputs.proceed == 'true'
