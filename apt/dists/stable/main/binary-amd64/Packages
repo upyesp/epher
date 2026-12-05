@@ -7,10 +7,10 @@ Installed-Size: 23408
 Depends: libwebkit2gtk-4.1-0, libgtk-3-0
 Filename: pool/main/e/epher/epher_0.9.32_amd64.deb
 Size: 8326692
-MD5sum: 04c0b61ad7b275f90d74fe95b1d8a474
-SHA1: d9547dabd6fbc0786fe61a1075a2460eae0ce4e7
-SHA256: 777baca742d26b3f9065f8b1a9248f6286ebf00fd876aec315eb042d021dd7b5
-SHA512: d76e32d23edbb7bafa215238dde0c16fd488bfb6b95aa88f0c60c443ca919ef54d8e0c497b915be6fc69cc2523ba1261bd032665d13aa8267db690321b827420
+MD5sum: c525047ad4e7bd5a2c669ef43674423e
+SHA1: 67a743f9ea693caf822823137f7f365c3f30c5dc
+SHA256: 056ef7dc00bb3317f493ead480b52667f16d06f47f7f7aa9b95dadfede4e3765
+SHA512: 2c8f4e5e0d93db5ec3d30596dc6749da9568b476e512c611fae4e06883009f5d05f3aa749c5b71caafe815290885f8c0bc660d41c3e1c2b18fd97d838b5342a3
 Description: epher: a programmable, scriptable calculator, the unified desktop binary
  (none)
 
