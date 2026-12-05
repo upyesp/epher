@@ -22,7 +22,7 @@ use epher_core::{
 };
 use epher_i18n::Localizer;
 use epher_shell::{classify, message, prepare};
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 use wasm_bindgen::prelude::*;
@@ -1185,16 +1185,34 @@ pub fn guard_outcome(
     }
 }
 
-/// Record the armed action and wake the render: the Cell is the truth
+/// The destructive gesture a submitted line spells, if any: the typed
+/// spellings of the guard's gestures. Any other line cancels a pending
+/// arm through the submit path.
+fn line_gesture(cmd: &epher_shell::Command) -> Option<DestructiveGesture> {
+    if matches!(cmd, epher_shell::Command::ClearHistory) {
+        Some(DestructiveGesture::ClearHistory)
+    } else if matches!(cmd, epher_shell::Command::Reset) {
+        Some(DestructiveGesture::Reset)
+    } else {
+        None
+    }
+}
+
+/// Record the armed action and wake the render: the slot is the truth
 /// the document-level disarmer reads from outside Yew's callbacks,
 /// and the tick state exists only to make Yew re-render when the
-/// listener changes it.
+/// listener changes the slot. The slot itself is the `Rc<RefCell>` a
+/// `use_state` holds and never replaces: a render-local `Cell` would
+/// be re-created on every render, so the arm would vanish before the
+/// confirming activation arrived and nothing would ever perform (the
+/// history delete looked dead on the web). The handle derefs to the
+/// slot, so callers read it with `.borrow()` and never `.set()` it.
 fn set_armed(
-    armed: &Cell<Option<DestructiveGesture>>,
+    armed: &yew::UseStateHandle<Rc<RefCell<Option<DestructiveGesture>>>>,
     tick: &yew::UseStateHandle<u32>,
     value: Option<DestructiveGesture>,
 ) {
-    armed.set(value);
+    *armed.borrow_mut() = value;
     tick.set(tick.wrapping_add(1));
 }
 
@@ -3863,10 +3881,15 @@ fn epher_app() -> Html {
     // definitions, constants, and plotted curves untouched.
     // ===== the destructive guard (ADR-0094 amendment, issue #316) =====
     //
-    // The armed action lives in a Cell the document-level disarmer
-    // reads from outside Yew's callbacks; the tick exists only to make
-    // Yew re-render when the listener changes the Cell.
-    let armed_destructive = Rc::new(Cell::new(None::<DestructiveGesture>));
+    // The armed action lives in a render-stable `Rc<RefCell>` slot the
+    // document-level disarmer reads from outside Yew's callbacks; the
+    // tick exists only to make Yew re-render when the listener changes
+    // the slot. The slot is created once and never `.set()`, so every
+    // handle and closure clone shares it; a plain render-local `Cell`
+    // would be re-created on every render and the arm would not survive
+    // to the confirming activation (the live_apply cell at the session
+    // loop learned the same lesson).
+    let armed_destructive = use_state(|| Rc::new(RefCell::new(None::<DestructiveGesture>)));
     let armed_tick = use_state(|| 0u32);
     // The cleared history's one slot (ADR-0094): the activation right
     // after a confirmed clear brings the entries back, however the
@@ -3876,10 +3899,13 @@ fn epher_app() -> Html {
     // Any interaction that is not itself an activation of the armed
     // gesture cancels it: one capture-phase pair sees clicks and keys
     // before the app's own handlers, so no handler has to remember to
-    // disarm. The entry is exempt only for Enter (that keydown is the
-    // typed confirmation, and the submit path decides); the trash is
-    // exempt because its click is the pointer confirmation and its
-    // callback decides.
+    // disarm. The trash is exempt because its click is the pointer
+    // confirmation and its callback decides. Keys in the entry are the
+    // composition of the typed confirmation, not a cancelling
+    // interaction - exempting only Enter left no reachable typed
+    // confirm, because the command's own letters cancelled the arm
+    // before the Enter could carry it - so composition stays exempt and
+    // the submit path decides; Escape anywhere is an explicit cancel.
     {
         let armed = armed_destructive.clone();
         let armed_tick = armed_tick.clone();
@@ -3892,7 +3918,7 @@ fn epher_app() -> Html {
                     .and_then(|t| t.dyn_ref::<Element>().cloned())
                     .and_then(|el| el.closest("button.clear-history").ok().flatten())
                     .is_some();
-                if !exempt && armed_click.get().is_some() {
+                if !exempt && armed_click.borrow().is_some() {
                     set_armed(&armed_click, &tick_click, None);
                 }
             }) as Box<dyn FnMut(web_sys::MouseEvent)>);
@@ -3903,8 +3929,8 @@ fn epher_app() -> Html {
                     .target()
                     .and_then(|t| t.dyn_ref::<HtmlTextAreaElement>().cloned())
                     .is_some();
-                let exempt = in_entry && e.key() == "Enter";
-                if !exempt && armed_key.get().is_some() {
+                let exempt = in_entry && e.key() != "Escape";
+                if !exempt && armed_key.borrow().is_some() {
                     set_armed(&armed_key, &tick_key, None);
                 }
             }) as Box<dyn FnMut(web_sys::KeyboardEvent)>);
@@ -3933,6 +3959,7 @@ fn epher_app() -> Html {
     // gesture cancels without performing.
     let guard_clear_history: Rc<dyn Fn()> = {
         let session = session.clone();
+        let session_live = session_live.clone();
         let result = result.clone();
         let recall = recall.clone();
         let cleared_history = cleared_history.clone();
@@ -3947,7 +3974,12 @@ fn epher_app() -> Html {
                 s.restore_history(entries);
                 let json = json_string(&s.history());
                 let restored = s.history().to_vec();
-                session.set(s);
+                // Both slots publish: the render reads the state, the
+                // next submit starts from the live cell. A state
+                // handle derefs to the LAST RENDER's value inside a
+                // callback, so the live cell copies `s` itself.
+                session.set(s.clone());
+                *session_live.borrow_mut() = s;
                 bridge.save_history(&restored);
                 if let Some(store) =
                     web_sys::window().and_then(|w| w.local_storage().ok().flatten())
@@ -3960,7 +3992,11 @@ fn epher_app() -> Html {
                 recall.set(None);
                 return;
             }
-            match guard_outcome(armed.get(), DestructiveGesture::ClearHistory) {
+            // The borrowed option is bound before the match: an
+            // edition-2021 match holds scrutinee temporaries through the
+            // arms, and the arms call `set_armed`'s `borrow_mut`.
+            let armed_now = *armed.borrow();
+            match guard_outcome(armed_now, DestructiveGesture::ClearHistory) {
                 GuardOutcome::Arm => {
                     set_armed(&armed, &armed_tick, Some(DestructiveGesture::ClearHistory))
                 }
@@ -3971,6 +4007,7 @@ fn epher_app() -> Html {
                     cleared_history.set(Some(s.history().to_vec()));
                     s.clear_history();
                     session.set(s.clone());
+                    *session_live.borrow_mut() = s;
                     bridge.save_history(&[]);
                     if let Some(store) =
                         web_sys::window().and_then(|w| w.local_storage().ok().flatten())
@@ -5113,6 +5150,11 @@ fn epher_app() -> Html {
             // The output of the last evaluation, for the combined
             // history entry of a multi-statement script.
             let mut last_eval_output: Option<String> = None;
+            // A guard line (typed `clear history` / `reset`) publishes
+            // its own session state and persistence (ADR-0094
+            // amendment); the epilogue must not republish the pre-loop
+            // snapshot over it.
+            let mut guard_published = false;
             // A multi-piece submission is a script scope (ADR-0012
             // amendment): its definitions are its own, so re-running a
             // guide example never collides with what earlier scripts
@@ -5124,6 +5166,19 @@ fn epher_app() -> Html {
                 let piece = piece.trim();
                 last_eval_output = None;
                 last_was_eval = false;
+
+                // A submitted piece that is not the armed gesture is the
+                // interaction that cancels it (ADR-0094 amendment): the
+                // armed gesture's own command reaches its branch below
+                // with the arm intact and guard_outcome decides; every
+                // other piece - an evaluation or another command - just
+                // disarms. Composition stays exempt (the keydown rule),
+                // so the confirming submit arrives armed.
+                let armed_gesture = *armed.borrow();
+                let submitting = classify(piece).as_ref().and_then(line_gesture);
+                if armed_gesture.is_some() && submitting != armed_gesture {
+                    set_armed(&armed, &armed_tick, None);
+                }
 
                 // The keypad's command keys (ADR-0038): `clear` empties
                 // the plot like the Clear graph button; `history`
@@ -5457,15 +5512,17 @@ fn epher_app() -> Html {
                     }
                     // `clear history` (ADR-0096), the typed spelling of the
                     // clear button: the same session mutation and the same
-                    // persistence, handle for handle. The arm ends in
-                    // `continue` past the epilogue that publishes and saves
-                    // per line, so the cleared state is published here, the
-                    // way `on_clear_history` does; definitions, constants,
-                    // and plotted curves stay untouched.
+                    // persistence, handle for handle. The branch publishes
+                    // the cleared state itself, the way `on_clear_history`
+                    // does, and marks the submission guard-published so
+                    // the epilogue below cannot republish the pre-loop
+                    // snapshot over it; definitions, constants, and
+                    // plotted curves stay untouched.
                     if matches!(cmd, epher_shell::Command::ClearHistory) {
                         guard_clear_history();
                         input.set(String::new());
                         recall.set(None);
+                        guard_published = true;
                         continue;
                     }
                     // `reset` (ADR-0094 amendment): the same two-step
@@ -5475,7 +5532,8 @@ fn epher_app() -> Html {
                     // session mutation and nothing else (ADR-0012
                     // amendment: not a store write).
                     if matches!(cmd, epher_shell::Command::Reset) {
-                        match guard_outcome(armed.get(), DestructiveGesture::Reset) {
+                        let armed_now = *armed.borrow();
+                        match guard_outcome(armed_now, DestructiveGesture::Reset) {
                             GuardOutcome::Arm => {
                                 set_armed(&armed, &armed_tick, Some(DestructiveGesture::Reset))
                             }
@@ -5484,12 +5542,17 @@ fn epher_app() -> Html {
                                 set_armed(&armed, &armed_tick, None);
                                 let mut s = (*session).clone();
                                 s.reset();
-                                session.set(s);
+                                // Both slots publish (see the clear's
+                                // note): the state for the render, the
+                                // live cell for the next submit.
+                                session.set(s.clone());
+                                *session_live.borrow_mut() = s;
                                 result.set(localizer.lookup("reset-ok"));
                             }
                         }
                         input.set(String::new());
                         recall.set(None);
+                        guard_published = true;
                         continue;
                     }
                     // `theme system` (issue #317): the shell's catalogue
@@ -5695,31 +5758,37 @@ fn epher_app() -> Html {
                 !surfaces.is_empty() || !curve3ds_local.is_empty() || solar_handle.is_some();
             pois.set(labels);
             trace.set(None);
-            session.set(s.clone());
-            *session_live.borrow_mut() = s.clone();
-            input.set(String::new());
-            // The list grew: the walk, if any, is over.
-            recall.set(None);
-            if cleared {
-                scroll_pane.emit("calc-pane");
-            }
-            // Desktop apps are killed, not exited: persist per line (ADR-0010).
-            if bridge == Bridge::Tauri {
-                bridge.save_history(s.history());
-                // The shared session snapshot travels with it: `ans` and
-                // user assignments survive into the next frontend.
-                bridge.save_session_state(s.bindings());
-            } else if let Some(store) =
-                web_sys::window().and_then(|w| w.local_storage().ok().flatten())
-            {
-                // The PWA's recent activity (ADR-0057): history, bindings,
-                // and the answer on screen, saved per line like the
-                // desktop store.
-                if let Some(json) = json_string(&s.history()) {
-                    let _ = store.set_item("epher-history", &json);
+            // A guard line published its own session state and live
+            // cell (ADR-0094 amendment): republishing the pre-loop
+            // snapshot here would resurrect exactly what the guard
+            // removed.
+            if !guard_published {
+                session.set(s.clone());
+                *session_live.borrow_mut() = s.clone();
+                input.set(String::new());
+                // The list grew: the walk, if any, is over.
+                recall.set(None);
+                if cleared {
+                    scroll_pane.emit("calc-pane");
                 }
-                if let Some(json) = json_string(&s.bindings()) {
-                    let _ = store.set_item("epher-bindings", &json);
+                // Desktop apps are killed, not exited: persist per line (ADR-0010).
+                if bridge == Bridge::Tauri {
+                    bridge.save_history(s.history());
+                    // The shared session snapshot travels with it: `ans` and
+                    // user assignments survive into the next frontend.
+                    bridge.save_session_state(s.bindings());
+                } else if let Some(store) =
+                    web_sys::window().and_then(|w| w.local_storage().ok().flatten())
+                {
+                    // The PWA's recent activity (ADR-0057): history, bindings,
+                    // and the answer on screen, saved per line like the
+                    // desktop store.
+                    if let Some(json) = json_string(&s.history()) {
+                        let _ = store.set_item("epher-history", &json);
+                    }
+                    if let Some(json) = json_string(&s.bindings()) {
+                        let _ = store.set_item("epher-bindings", &json);
+                    }
                 }
             }
         })
@@ -8368,7 +8437,7 @@ fn epher_app() -> Html {
                                 // the armed action, and any interaction
                                 // but the confirmation cancels it and
                                 // brings the previous answer back.
-                                if let Some(gesture) = armed_destructive.get() {
+                                if let Some(gesture) = *armed_destructive.borrow() {
                                     html! { <p class="guard-line">{ match gesture {
                                         DestructiveGesture::ClearHistory => localizer.lookup("web-guard-clear"),
                                         DestructiveGesture::Reset => localizer.lookup("web-guard-reset"),
