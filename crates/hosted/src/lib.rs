@@ -79,6 +79,7 @@ const WHOLE_DOCUMENT: Range = Range {
 /// equal to `VERSION`. The payload does not carry it; the plugin pins
 /// the engine build when it vendors the wasm, and this answers a smoke
 /// test's "is the loaded build the pinned one?".
+#[wasm_bindgen]
 pub fn engine_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
 }
