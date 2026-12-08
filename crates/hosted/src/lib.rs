@@ -7,7 +7,7 @@
 //! # The payload
 //!
 //! ```json
-//! {"version":"0.9.33","fences":[
+//! {"fences":[
 //!   {"content":"x = 6 * 7",
 //!    "values":[{"line":0,"character":9,"label":"= 42"}],
 //!    "diagnostics":[],"graphs":[]}
@@ -33,6 +33,10 @@
 //!   curves. A failed statement is left out even though its snapshot
 //!   still holds the earlier curves, and a note that plots nothing
 //!   never runs the shell.
+//!
+//! The payload carries no engine version: the plugin records the pinned
+//! engine build when it vendors the wasm, and [`engine_version`] answers
+//! the compiler's own version for a smoke test.
 //!
 //! Every line and character is 0-based, counted in UTF-16 code units as
 //! the protocol counts them, and relative to the fence's first content
@@ -71,8 +75,10 @@ const WHOLE_DOCUMENT: Range = Range {
     },
 };
 
-/// The engine version the payload carries: the crate's own version,
-/// which the train keeps equal to `VERSION`.
+/// The engine version: the crate's own version, which the train keeps
+/// equal to `VERSION`. The payload does not carry it; the plugin pins
+/// the engine build when it vendors the wasm, and this answers a smoke
+/// test's "is the loaded build the pinned one?".
 pub fn engine_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
 }
@@ -80,7 +86,6 @@ pub fn engine_version() -> String {
 /// The JSON contract's top level.
 #[derive(Serialize)]
 struct Payload {
-    version: String,
     fences: Vec<FencePayload>,
 }
 
@@ -172,10 +177,7 @@ fn payload(markdown: &str) -> Payload {
         }
     }
 
-    Payload {
-        version: engine_version(),
-        fences: out,
-    }
+    Payload { fences: out }
 }
 
 /// Whether the script has a statement the shells dispatch as a plot:

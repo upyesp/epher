@@ -10,12 +10,24 @@ fn analyze(markdown: &str) -> Value {
 }
 
 #[test]
-fn the_payload_names_the_engine_version() {
+fn the_engine_version_is_the_crate_version() {
     assert_eq!(epher_hosted::engine_version(), env!("CARGO_PKG_VERSION"));
-    assert_eq!(
-        analyze("just prose")["version"],
-        epher_hosted::engine_version()
+    assert!(
+        !epher_hosted::engine_version().is_empty(),
+        "the smoke test has a version to compare against"
     );
+}
+
+#[test]
+fn the_payload_carries_no_engine_version() {
+    // The plugin pins the engine build when it vendors the wasm; a
+    // version inside the payload would only move the fixtures on every
+    // train bump.
+    let payload = analyze("```epher\nx = 1\n```\n");
+    assert!(!payload
+        .as_object()
+        .expect("an object")
+        .contains_key("version"));
 }
 
 #[test]
@@ -41,7 +53,7 @@ fn the_payload_keeps_the_contract_shape() {
     let payload = analyze(
         "```epher\nx = 6 * 7\n```\n\n```epher\n1 / 0\n```\n\n```epher\ngraph sin(x) from 0 to 1\n```\n",
     );
-    assert_eq!(keys(&payload), ["fences", "version"]);
+    assert_eq!(keys(&payload), ["fences"]);
     let fences = payload["fences"].as_array().expect("fences");
     assert_eq!(
         keys(&fences[0]),

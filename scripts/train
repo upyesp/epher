@@ -89,8 +89,6 @@ def main() -> int:
         return 1
     print("run scripts/check-version-lock to confirm the lock, and "
           "`cargo metadata --offline` for the workspace")
-    print("regenerate the hosted fixtures so their payloads carry the new "
-          "version: cargo run -p epher-hosted --example write_fixtures")
     return 0
 
 
