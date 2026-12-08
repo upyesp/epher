@@ -507,6 +507,7 @@ pub fn reconstruct_run(text: &str, outcomes: &[StatementOutcome]) -> Option<Vec<
                 source: trimmed.to_string(),
                 display: None,
                 error: false,
+                svgs: Vec::new(),
             });
             continue;
         }
@@ -532,6 +533,7 @@ pub fn reconstruct_run(text: &str, outcomes: &[StatementOutcome]) -> Option<Vec<
                 Some(parts.join("\n"))
             },
             error: errored,
+            svgs: Vec::new(),
         });
     }
     // Every outcome must have landed in some piece; anything else

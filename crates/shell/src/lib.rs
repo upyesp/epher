@@ -575,12 +575,16 @@ pub fn run_command<S: Storage>(
 /// calculator's own rendering (None: the statement produced no value,
 /// like a `def`); `error` marks the failing statement, whose message
 /// arrives without the CLI's `error: ` voice (the pane styles it).
-/// `line` is the 0-based source line the statement starts on.
+/// `line` is the 0-based source line the statement starts on. `svgs`
+/// is the plot state at the end of this statement, captured only for
+/// graph statements (ADR-0100): a note can put each graph under the
+/// statement that produced it.
 pub struct ScriptLine {
     pub line: u32,
     pub source: String,
     pub display: Option<String>,
     pub error: bool,
+    pub svgs: Vec<String>,
 }
 
 /// A finished script run (ADR-0069): the per-statement lines plus the
@@ -672,11 +676,15 @@ pub fn run_script(text: &str, localizer: &Localizer) -> ScriptRun {
             None
         };
         if let Some(out) = plot {
+            // The plot state as it stands after this statement, exactly
+            // as the results pane would render it: cumulative by design,
+            // so a second graph draws both curves.
             lines.push(ScriptLine {
                 line,
                 source: piece.to_string(),
                 display: Some(out.message),
                 error: out.error,
+                svgs: plots.svg_documents(true, session.env(), localizer),
             });
             continue;
         }
@@ -692,12 +700,14 @@ pub fn run_script(text: &str, localizer: &Localizer) -> ScriptRun {
                         source: piece.to_string(),
                         display: Some(message(&prepared, localizer)),
                         error: false,
+                        svgs: Vec::new(),
                     }),
                     Err(msg) => lines.push(ScriptLine {
                         line,
                         source: piece.to_string(),
                         display: Some(msg),
                         error: true,
+                        svgs: Vec::new(),
                     }),
                 }
             } else {
@@ -706,6 +716,7 @@ pub fn run_script(text: &str, localizer: &Localizer) -> ScriptRun {
                     source: piece.to_string(),
                     display: None,
                     error: false,
+                    svgs: Vec::new(),
                 });
             }
             continue;
@@ -721,6 +732,7 @@ pub fn run_script(text: &str, localizer: &Localizer) -> ScriptRun {
                 Some(out.strip_prefix("error: ").unwrap_or(&out).to_string())
             },
             error,
+            svgs: Vec::new(),
         });
     }
     ScriptRun {

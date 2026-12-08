@@ -2,7 +2,12 @@
 //! evaluator; the language server masks exactly these (ADR-0069
 //! command lines).
 
-use epher_shell::{dispatched_piece_ranges, is_dispatched_piece, run_script};
+use epher_shell::{dispatched_piece_ranges, is_dispatched_piece, run_script, ScriptRun};
+
+fn run(text: &str) -> ScriptRun {
+    let localizer = epher_i18n::Localizer::resolve(None, &[]);
+    run_script(text, &localizer)
+}
 
 #[test]
 fn dispatch_table() {
@@ -36,6 +41,62 @@ fn bare_solar3d_plots_the_default_scene() {
     assert_eq!(run.lines.len(), 1);
     assert!(!run.lines[0].error, "bare solar3d must plot, not error");
     assert!(!run.svgs.is_empty(), "the default scene renders an svg");
+}
+
+#[test]
+fn a_graph_statement_keeps_its_own_snapshot() {
+    let run = run("x = 1\ngraph sin(x) from 0 to 6");
+    assert_eq!(run.lines.len(), 2);
+    assert!(run.lines[0].svgs.is_empty(), "an assignment draws nothing");
+    assert_eq!(
+        run.lines[1].svgs.len(),
+        1,
+        "the graph statement draws one document"
+    );
+    assert!(run.lines[1].svgs[0].contains("<svg"), "an SVG document");
+    assert_eq!(
+        run.lines[1].svgs, run.svgs,
+        "the run's aggregate is the final snapshot"
+    );
+}
+
+#[test]
+fn two_graph_statements_snapshot_cumulatively() {
+    let run = run("graph sin(x) from 0 to 6\ngraph cos(x) from 0 to 6");
+    assert_eq!(run.lines.len(), 2);
+    let first = &run.lines[0].svgs;
+    let second = &run.lines[1].svgs;
+    assert_eq!(first.len(), 1);
+    assert_eq!(second.len(), 1);
+    assert!(first[0].contains("sin(x)"), "the first keeps its curve");
+    assert!(
+        !first[0].contains("cos(x)"),
+        "the first snapshot predates the second curve"
+    );
+    assert!(
+        second[0].contains("sin(x)") && second[0].contains("cos(x)"),
+        "the second snapshot carries both curves"
+    );
+    assert_eq!(run.svgs, *second, "the aggregate is the final state");
+}
+
+#[test]
+fn a_run_without_graph_statements_has_no_snapshots() {
+    let run = run("x = 1\ny = x + 1\ntable sin(x) from 0 to 3");
+    assert!(run.lines.iter().all(|line| line.svgs.is_empty()));
+    assert!(run.svgs.is_empty());
+}
+
+#[test]
+fn the_other_plot_prefixes_snapshot_too() {
+    let run = run("graph3d sin(x)*cos(y)\nsolar3d");
+    assert_eq!(run.lines.len(), 2);
+    assert!(!run.lines[0].svgs.is_empty(), "graph3d draws a surface");
+    assert!(!run.lines[1].svgs.is_empty(), "solar3d draws the scene");
+    assert!(
+        run.lines[1].svgs.len() > run.lines[0].svgs.len(),
+        "the second snapshot holds the surface and the solar scene"
+    );
 }
 
 #[test]
