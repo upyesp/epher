@@ -70,11 +70,10 @@ masking travels with them.
   target already hosts a wasm build, but it hosts the server and still
   speaks the protocol to it; this one links the analysis and skips the
   wire.
-- `main.js` grows by about 1 MB of base64 at the measured size
-  profile (the spike's core-only build was 0.89 MB; the projection and
-  its types add to that). It stays inside Obsidian Sync Standard's
-  5 MB per-file limit and far below the 12.2 MB listing the directory
-  already accepts.
+- `main.js` grows by about 1.3 MB of base64: the facade's wasm is
+  2,586,338 bytes raw and 974,995 gzipped, 1,299,996 once inlined. It
+  stays inside Obsidian Sync Standard's 5 MB per-file limit and far
+  below the 12.2 MB listing the directory already accepts.
 - The plugin replaces the code block's rendering, so it owns syntax
   highlighting. Its Prism grammar lives in `clients/shared/` beside the
   TextMate grammar and is vendored into the plugin like the wasm.
