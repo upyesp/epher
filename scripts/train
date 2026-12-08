@@ -45,6 +45,8 @@ def main() -> int:
          'version = "%s"', 1),
         ("crates/projection/Cargo.toml", r'^version = "%s"' % re.escape(old),
          'version = "%s"', 1),
+        ("crates/hosted/Cargo.toml", r'^version = "%s"' % re.escape(old),
+         'version = "%s"', 1),
         ("clients/jetbrains/src/main/kotlin/io/epher/jetbrains/EpherServerDownloader.kt",
          'DEFAULT_VERSION = "%s"' % re.escape(old),
          'DEFAULT_VERSION = "%s"', 1),
@@ -57,6 +59,8 @@ def main() -> int:
         ("Cargo.lock", r'(name = "epher-lsp"\nversion = ")%s(")' % re.escape(old),
          r'\g<1>%s\g<2>', 1),
         ("Cargo.lock", r'(name = "epher-projection"\nversion = ")%s(")' % re.escape(old),
+         r'\g<1>%s\g<2>', 1),
+        ("Cargo.lock", r'(name = "epher-hosted"\nversion = ")%s(")' % re.escape(old),
          r'\g<1>%s\g<2>', 1),
     ]
 
@@ -85,6 +89,8 @@ def main() -> int:
         return 1
     print("run scripts/check-version-lock to confirm the lock, and "
           "`cargo metadata --offline` for the workspace")
+    print("regenerate the hosted fixtures so their payloads carry the new "
+          "version: cargo run -p epher-hosted --example write_fixtures")
     return 0
 
 

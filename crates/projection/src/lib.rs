@@ -7,3 +7,9 @@
 
 pub mod analysis;
 pub mod markdown;
+
+/// The LSP wire types the analysis speaks: positions, ranges, inlay
+/// hints and diagnostics. Re-exported so a hosted caller can read the
+/// analysis without a second, separately pinned copy of the protocol
+/// crate (ADR-0100).
+pub use lsp_types;
