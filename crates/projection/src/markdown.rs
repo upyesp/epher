@@ -8,6 +8,8 @@
 //! the wire truth: client positions map in with [`Projection::offset_in`]
 //! (nothing outside a fence maps), and every span the analysis produces
 //! maps out with [`Projection::position_out`].
+//!
+//! Shared by the language server and hosted Extensions (ADR-0100).
 
 use lsp_types::Position;
 

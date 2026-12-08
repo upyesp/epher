@@ -1,5 +1,5 @@
-//! The document model: what the server knows about one open file, and
-//! the analysis pass that keeps it current (ADR-0066).
+//! The document model: what one open file looks like to the analysis,
+//! and the pass that keeps it current (ADR-0066, ADR-0100).
 //!
 //! Every change re-runs the whole file on a fresh [`Session`] through
 //! [`evaluation_trace`]: evaluation is deterministic and step-bounded,
