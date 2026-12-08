@@ -11,6 +11,7 @@
     "audit:a11y": "node scripts/a11y/audit.mjs",
     "lint:scripts": "node scripts/lint-scripts.mjs",
     "audit:vo": "node scripts/a11y/voiceover-audit.mjs --vo",
+    "test:prism": "node --test clients/shared/epher.prism.test.mjs",
     "build:pwa": "cd crates/web && trunk build"
   },
   "dependencies": {
@@ -19,6 +20,7 @@
   "devDependencies": {
     "@guidepup/guidepup": "0.37.0",
     "axe-core": "4.13.0",
+    "prismjs": "^1.30.0",
     "puppeteer": "25.9.0"
   }
 }
