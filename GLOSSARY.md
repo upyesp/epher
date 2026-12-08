@@ -238,12 +238,30 @@ per platform and every extension shares it.
 _Avoid_: LSP plugin, linter, bundled REPL
 
 **Extension**:
-A thin editor package (VS Code, JetBrains, Zed, and the rest): manifest,
-shared grammar, snippets, and glue that obtains the Language server on
-first run. An Extension carries no epher code of its own. (JetBrains
-calls its packages plugins; the glossary term for the shared idea is
-Extension.)
+An editor package (VS Code, JetBrains, Zed, and the rest): manifest,
+shared grammar, snippets, and the glue that delivers the Language
+server. A spawned Extension runs the server as a separate process; a
+hosted Extension runs the same engine in-process, for hosts where no
+process can start (an editor's web target, Obsidian on mobile). What an
+Extension carries is a build of the engine, never a second copy of the
+language. (JetBrains calls its packages plugins; the glossary term for
+the shared idea is Extension.)
 _Avoid_: add-on, integration
+
+**Fence**:
+An `epher` fenced code block inside a markdown document: the info
+string's first word names epher, and the content runs to a closing run of
+the same character at least as long (ADR-0088). The Projection lists the
+fences it projected, in document order, each with its verbatim content
+and the markdown lines it occupies; a fence with no content contributes
+nothing to the script, so it is not listed (ADR-0100).
+_Avoid_: code block, snippet, example block
+
+**Projection**:
+The script a markdown document's epher code blocks concatenate into, in
+document order, with every span mapped back to the markdown the reader
+wrote; one **Evaluation trace** covers it (ADR-0088).
+_Avoid_: virtual script, synthetic document, extraction
 
 **Inline result**:
 The value of a statement, shown in the editor beside the statement as it

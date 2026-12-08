@@ -1,5 +1,5 @@
-//! The document model: what the server knows about one open file, and
-//! the analysis pass that keeps it current (ADR-0066).
+//! The document model: what one open file looks like to the analysis,
+//! and the pass that keeps it current (ADR-0066, ADR-0100).
 //!
 //! Every change re-runs the whole file on a fresh [`Session`] through
 //! [`evaluation_trace`]: evaluation is deterministic and step-bounded,
@@ -507,6 +507,7 @@ pub fn reconstruct_run(text: &str, outcomes: &[StatementOutcome]) -> Option<Vec<
                 source: trimmed.to_string(),
                 display: None,
                 error: false,
+                svgs: Vec::new(),
             });
             continue;
         }
@@ -532,6 +533,7 @@ pub fn reconstruct_run(text: &str, outcomes: &[StatementOutcome]) -> Option<Vec<
                 Some(parts.join("\n"))
             },
             error: errored,
+            svgs: Vec::new(),
         });
     }
     // Every outcome must have landed in some piece; anything else

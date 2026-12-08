@@ -47,7 +47,7 @@ side panel, no print statements: the editor *is* the calculator.
   server to the built-in markdown mode; Zed's extension API cannot,
   so a `.md` file stays plain markdown in Zed while every `.epher`
   feature above works as before. The fence scanner to mirror is the
-  server's own (crates/lsp/src/markdown.rs), so the client-side work
+  server's own (crates/projection/src/markdown.rs), so the client-side work
   is ready when the platform is.
 
 ## Quick start

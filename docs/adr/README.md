@@ -90,7 +90,7 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0063 | A for loop scopes its variable | 2026-09-09 | accepted |
 | 0064 | Statement bodies, control flow, destructuring, and the string library | 2026-09-17 | accepted |
 | 0065 | The imaginary unit is reserved | 2026-09-17 | accepted |
-| 0066 | IDE extensions speak one LSP server | 2026-09-17 | accepted |
+| 0066 | IDE extensions speak one LSP server (amended: ADR-0100 hosts the engine in-process for Obsidian) | 2026-09-17 | accepted |
 | 0067 | Stage five brings the editors beyond VS Code | 2026-09-17 | accepted |
 | 0068 | Every editor gets a download, and the last two families ship | 2026-09-18 | accepted |
 | 0069 | The language server runs scripts, and every editor shows the results (amended 2026-09-21: every VS Code start is the same start; amended 2026-09-21: milestone two; JetBrains, Visual Studio, and Neovim run scripts, Zed documented to its limits) | 2026-09-19 | accepted |
@@ -124,6 +124,7 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0097 | A history entry records what was typed and what came back, not a display string | 2026-11-26 | accepted (implemented the same day) |
 | 0098 | An error carries a stable message key and typed arguments beside its English Display (amended: the prose carriers hold keyed messages) | 2026-12-04 | accepted (implemented the same day) |
 | 0099 | The SVG export wears core's palette, and a web test keeps the stylesheet honest | 2026-12-04 | accepted (implemented the same day) |
+| 0100 | The Obsidian Extension hosts the engine in-process | 2026-12-08 | accepted |
 
 ## Decision chains
 
@@ -254,7 +255,11 @@ at the end of the chain.
   Studio a Tools-menu command whose results open beside the script,
   Neovim `:EpherRun` with a results window and system-viewer graphs;
   Zed's API has no pane to fill, documented in its README; Vim,
-  Emacs, Sublime, and Eclipse follow)**.
+  Emacs, Sublime, and Eclipse follow)** → **0100 (Obsidian joins as a
+  hosted Extension: the engine compiles to wasm inside `main.js`,
+  `crates/projection` is shared with the server, and ADR-0088's
+  one-script rule still governs a note; sideloaded until a directory
+  submission is asked for)**.
 - **Script files** - 0013 (`epher -` pipes) → **0040 (`epher file.es`
   runs a script file; the REPL's `load` runs a file or a saved script;
   `save script name` still stores one)**.

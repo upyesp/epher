@@ -1,0 +1,1 @@
+{"fences":[{"content":"width = 6 * 7\nheight = width / 2\nwidth * height","startLine":5,"values":[{"line":0,"character":13,"label":"= 42"},{"line":1,"character":18,"label":"= 21"},{"line":2,"character":14,"label":"= 882"}],"diagnostics":[],"graphs":[]}]}

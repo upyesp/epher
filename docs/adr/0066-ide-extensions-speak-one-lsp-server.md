@@ -5,7 +5,8 @@ Date: 2026-09-17
 Status: Accepted. Decided in a grilling session with the user
 (seventeen questions over three rounds); this record is the outcome.
 Resolves how the language reaches editors; changes nothing about the
-language itself.
+language itself. Amended by ADR-0100: the Obsidian Extension hosts the
+engine in-process instead of downloading and spawning the server.
 
 ## Context
 

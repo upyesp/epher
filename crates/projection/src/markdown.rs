@@ -8,6 +8,8 @@
 //! the wire truth: client positions map in with [`Projection::offset_in`]
 //! (nothing outside a fence maps), and every span the analysis produces
 //! maps out with [`Projection::position_out`].
+//!
+//! Shared by the language server and hosted Extensions (ADR-0100).
 
 use lsp_types::Position;
 
@@ -20,6 +22,52 @@ struct Block {
     script_end: usize,
     md_start: usize,
     md_end: usize,
+}
+
+/// One projected fence: its verbatim content and the markdown lines
+/// that content occupies (ADR-0100). Lines are 0-based, the first
+/// content line inclusive and the line after the last content line
+/// exclusive, so `lines().len()` is the number of content lines.
+///
+/// Only fences that project appear here: an empty fence (or one whose
+/// content is a single blank line) contributes nothing to the script,
+/// so [`Projection::fences`] never lists it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Fence<'a> {
+    content: &'a str,
+    lines: std::ops::Range<u32>,
+}
+
+impl<'a> Fence<'a> {
+    /// The fence's content, byte for byte as the markdown holds it.
+    pub fn content(&self) -> &'a str {
+        self.content
+    }
+
+    /// The markdown line range the content occupies: first content
+    /// line inclusive, the line after the last content line exclusive.
+    pub fn lines(&self) -> std::ops::Range<u32> {
+        self.lines.clone()
+    }
+
+    /// The UTF-16 length of the content line at `offset` (0-based
+    /// within the content), or `None` when the offset is past the last
+    /// line. A CRLF line keeps its `\r` in the content, but the line
+    /// terminator is not part of a line's length, so it is not
+    /// counted. The length uses the same conversion as every other
+    /// character coordinate the analysis answers in.
+    pub fn line_length(&self, offset: u32) -> Option<u32> {
+        let line = self.content.split('\n').nth(offset as usize)?;
+        let line = line.strip_suffix('\r').unwrap_or(line);
+        Some(utf16_len(line))
+    }
+
+    /// The UTF-16 length of the content's last line: where a range
+    /// clamped to the fence's boundary stops (ADR-0100).
+    pub fn last_line_length(&self) -> u32 {
+        self.line_length(self.lines.end - self.lines.start - 1)
+            .unwrap_or(0)
+    }
 }
 
 /// The projection of one markdown document onto its epher script.
@@ -166,6 +214,35 @@ impl Projection {
         } else {
             (lo, hi)
         }
+    }
+
+    /// The projected fences, in document order (ADR-0100): each one's
+    /// verbatim content and the markdown lines it occupies, relative
+    /// to the document. Only fences that project are listed: an empty
+    /// fence contributes nothing to the script, so it does not appear
+    /// here. A hosted Extension anchors its values, diagnostics and
+    /// graphs through this listing.
+    pub fn fences(&self) -> Vec<Fence<'_>> {
+        self.blocks
+            .iter()
+            .map(|block| {
+                let first = position_at(&self.text, &self.line_starts, block.md_start).line;
+                // `md_end` is exclusive and past the last content byte,
+                // so the content's own last byte names its last line;
+                // a trailing newline stays on the line it terminates.
+                // Step back to a character boundary first: the last
+                // byte sits inside a multi-byte character.
+                let mut last_byte = block.md_end - 1;
+                while !self.text.is_char_boundary(last_byte) {
+                    last_byte -= 1;
+                }
+                let last = position_at(&self.text, &self.line_starts, last_byte).line;
+                Fence {
+                    content: &self.text[block.md_start..block.md_end],
+                    lines: first..last + 1,
+                }
+            })
+            .collect()
     }
 
     /// The block whose script span contains `offset`, or the last
@@ -332,6 +409,62 @@ mod tests {
     #[test]
     fn indented_fences_up_to_three_spaces_work() {
         assert_eq!(project("   ```epher\n   1\n   ```").script(), "   1");
+    }
+
+    #[test]
+    fn fences_list_one_projected_fence() {
+        let p = project("# Note\n\n```epher\nx = 6\n```\n\n");
+        let fences = p.fences();
+        assert_eq!(fences.len(), 1);
+        assert_eq!(fences[0].content(), "x = 6");
+        assert_eq!(fences[0].lines(), 3..4);
+    }
+
+    #[test]
+    fn fences_list_each_projected_fence_in_document_order() {
+        let p = project("# Note\n\n```epher\nx = 6\n```\n\n```epher\ny = 7\n```\n");
+        let fences = p.fences();
+        assert_eq!(fences.len(), 2);
+        assert_eq!(fences[0].content(), "x = 6");
+        assert_eq!(fences[0].lines(), 3..4);
+        assert_eq!(fences[1].content(), "y = 7");
+        assert_eq!(fences[1].lines(), 7..8);
+    }
+
+    #[test]
+    fn an_unclosed_fence_lists_to_the_end_of_the_file() {
+        let p = project("```epher\n1 / 0\nno closing fence");
+        let fences = p.fences();
+        assert_eq!(fences.len(), 1);
+        assert_eq!(fences[0].content(), "1 / 0\nno closing fence");
+        assert_eq!(fences[0].lines(), 1..3);
+    }
+
+    #[test]
+    fn a_fence_reports_its_last_line_length_in_utf16_units() {
+        let p = project("```epher\nx = 1\ncaf\u{e9}\n```");
+        let fences = p.fences();
+        assert_eq!(fences[0].content(), "x = 1\ncaf\u{e9}");
+        assert_eq!(fences[0].lines(), 1..3);
+        assert_eq!(fences[0].line_length(0), Some(5));
+        assert_eq!(fences[0].line_length(1), Some(4));
+        assert_eq!(fences[0].line_length(2), None);
+        assert_eq!(fences[0].last_line_length(), 4);
+        let crlf = project("```epher\nx = 1\r\n```");
+        assert_eq!(
+            crlf.fences()[0].last_line_length(),
+            5,
+            "the \\r is no column"
+        );
+    }
+
+    #[test]
+    fn empty_fences_are_not_listed() {
+        let p = project("```epher\n```\n```epher\n\n```\n```epher\nx = 1\n```");
+        let fences = p.fences();
+        assert_eq!(fences.len(), 1);
+        assert_eq!(fences[0].content(), "x = 1");
+        assert_eq!(fences[0].lines(), 6..7);
     }
 
     #[test]

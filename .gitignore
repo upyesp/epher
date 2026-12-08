@@ -6,6 +6,11 @@
 /dist
 /web-dist
 
+# wasm-bindgen output for the hosted facade (scripts/build-hosted-wasm.sh);
+# the Obsidian plugin vendors it with a version and a sha256, it is not
+# committed here (ADR-0100)
+/crates/hosted/pkg/
+
 # Tauri generated
 **/gen/schemas
 
