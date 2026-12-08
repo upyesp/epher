@@ -4,10 +4,11 @@
 // imports nothing, so a host passes it to Prism itself.
 //
 // When epher.tmLanguage.json changes, re-check here: the keyword lists
-// (control, declaration, word operators, solve, the statement
-// commands), the escape set, the number forms (decimal, scientific,
-// based 0b/0o/0x, imaginary i/j/k, leading-dot decimal), the unit rule
-// and its exclusions, and the call adjacency.
+// (control, including the for-loop stride step, declaration, word
+// operators, solve, the statement commands), the escape set, the
+// number forms (decimal, scientific, based 0b/0o/0x, imaginary i/j/k,
+// leading-dot decimal), the unit rule and its exclusions, and the call
+// adjacency.
 //
 // Prism applies token types in definition order over the whole text,
 // where TextMate takes the leftmost match. Comments and strings are
@@ -31,7 +32,7 @@ const UNIT_NUMBER = String.raw`(?:${BASED}(?![0-9a-fA-F])|(?!0[bBoOxX])${DECIMAL
 
 // Words that are never a unit: the keywords and the imaginary units.
 // This is the TextMate grammar's exclusion list.
-const UNIT_EXCLUSIONS = String.raw`and|or|not|xor|if|then|else|for|to|in|do|while|end|return|break|continue|def|const|share|solve|i|j|k`;
+const UNIT_EXCLUSIONS = String.raw`and|or|not|xor|if|then|else|for|to|in|do|while|end|return|break|continue|step|def|const|share|solve|i|j|k`;
 
 const grammar = {
   // TextMate: comment.block, comment.line.double-slash,
@@ -72,7 +73,7 @@ const grammar = {
   // The statement pattern is greedy so ^ means a real line start, not
   // the start of the plain text left after an earlier token.
   keyword: [
-    /\b(?:if|then|else|for|to|in|do|while|end|return|break|continue)\b/,
+    /\b(?:if|then|else|for|to|in|do|while|end|return|break|continue|step)\b/,
     /\b(?:def|const|share)\b/,
     /\bsolve\b/,
     {

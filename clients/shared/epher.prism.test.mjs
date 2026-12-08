@@ -77,9 +77,9 @@ test('def name: the name being defined is a function', () => {
   assert.deepEqual(tokensOf(source, 'keyword'), ['def']);
 });
 
-test('keywords: control', () => {
+test('keywords: control, including the for-loop stride step', () => {
   const source =
-    'if a then b else c for d to e in f do g while h end\nreturn i\nbreak\ncontinue';
+    'if a then b else c for d to e in f step 2 do g while h end\nreturn i\nbreak\ncontinue';
 
   assert.deepEqual(tokensOf(source, 'keyword'), [
     'if',
@@ -88,6 +88,7 @@ test('keywords: control', () => {
     'for',
     'to',
     'in',
+    'step',
     'do',
     'while',
     'end',
@@ -95,6 +96,13 @@ test('keywords: control', () => {
     'break',
     'continue',
   ]);
+});
+
+test('keywords: step is a control keyword and never a unit', () => {
+  const source = 'for i in 1 to 5 step 2 do f';
+
+  assert.deepEqual(tokensOf(source, 'keyword'), ['for', 'in', 'to', 'step', 'do']);
+  assert.deepEqual(tokensOf(source, 'unit'), []);
 });
 
 test('keywords: declaration', () => {
