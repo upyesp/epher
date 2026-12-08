@@ -1,1 +1,1 @@
-{"fences":[{"content":"x = 2 + 2","values":[{"line":0,"character":9,"label":"= 4"}],"diagnostics":[],"graphs":[]}]}
+{"fences":[{"content":"x = 2 + 2","startLine":3,"values":[{"line":0,"character":9,"label":"= 4"}],"diagnostics":[],"graphs":[]}]}

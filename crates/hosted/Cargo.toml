@@ -9,7 +9,6 @@ description = "The hosted facade an in-process Extension calls: one note's markd
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-epher-core = { path = "../core" }
 epher-projection = { path = "../projection" }
 epher-shell = { path = "../shell" }
 epher-i18n = { path = "../i18n" }

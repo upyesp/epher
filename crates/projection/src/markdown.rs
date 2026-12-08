@@ -49,6 +49,25 @@ impl<'a> Fence<'a> {
     pub fn lines(&self) -> std::ops::Range<u32> {
         self.lines.clone()
     }
+
+    /// The UTF-16 length of the content line at `offset` (0-based
+    /// within the content), or `None` when the offset is past the last
+    /// line. A CRLF line keeps its `\r` in the content, but the line
+    /// terminator is not part of a line's length, so it is not
+    /// counted. The length uses the same conversion as every other
+    /// character coordinate the analysis answers in.
+    pub fn line_length(&self, offset: u32) -> Option<u32> {
+        let line = self.content.split('\n').nth(offset as usize)?;
+        let line = line.strip_suffix('\r').unwrap_or(line);
+        Some(utf16_len(line))
+    }
+
+    /// The UTF-16 length of the content's last line: where a range
+    /// clamped to the fence's boundary stops (ADR-0100).
+    pub fn last_line_length(&self) -> u32 {
+        self.line_length(self.lines.end - self.lines.start - 1)
+            .unwrap_or(0)
+    }
 }
 
 /// The projection of one markdown document onto its epher script.
@@ -211,7 +230,13 @@ impl Projection {
                 // `md_end` is exclusive and past the last content byte,
                 // so the content's own last byte names its last line;
                 // a trailing newline stays on the line it terminates.
-                let last = position_at(&self.text, &self.line_starts, block.md_end - 1).line;
+                // Step back to a character boundary first: the last
+                // byte sits inside a multi-byte character.
+                let mut last_byte = block.md_end - 1;
+                while !self.text.is_char_boundary(last_byte) {
+                    last_byte -= 1;
+                }
+                let last = position_at(&self.text, &self.line_starts, last_byte).line;
                 Fence {
                     content: &self.text[block.md_start..block.md_end],
                     lines: first..last + 1,
@@ -413,6 +438,24 @@ mod tests {
         assert_eq!(fences.len(), 1);
         assert_eq!(fences[0].content(), "1 / 0\nno closing fence");
         assert_eq!(fences[0].lines(), 1..3);
+    }
+
+    #[test]
+    fn a_fence_reports_its_last_line_length_in_utf16_units() {
+        let p = project("```epher\nx = 1\ncaf\u{e9}\n```");
+        let fences = p.fences();
+        assert_eq!(fences[0].content(), "x = 1\ncaf\u{e9}");
+        assert_eq!(fences[0].lines(), 1..3);
+        assert_eq!(fences[0].line_length(0), Some(5));
+        assert_eq!(fences[0].line_length(1), Some(4));
+        assert_eq!(fences[0].line_length(2), None);
+        assert_eq!(fences[0].last_line_length(), 4);
+        let crlf = project("```epher\nx = 1\r\n```");
+        assert_eq!(
+            crlf.fences()[0].last_line_length(),
+            5,
+            "the \\r is no column"
+        );
     }
 
     #[test]

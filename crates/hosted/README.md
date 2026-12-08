@@ -17,6 +17,24 @@ keeps equal to `VERSION`; the payload deliberately carries no version.
 The contract's shape and semantics are documented in `src/lib.rs` and
 pinned by `tests/analysis.rs` against `fixtures/*.md`.
 
+## The caps and the identity line
+
+`analyze` refuses a note before evaluating it when its projected script
+carries more than 200 statements or more than 131,072 bytes of script.
+The payload then carries `capped` with the counts and the two limits,
+and every fence entry lists only `content` and `startLine`. Statements
+are counted with the shell's own splitter
+(`epher_shell::statement_count`), so the cap sees exactly what a run
+would execute.
+
+`startLine` is the 0-based markdown line of the fence's first content
+line, and it is the payload's one absolute coordinate. It is there for
+identity, not rendering: Obsidian hands the plugin each rendered
+section's line range, and two identical fences in one note can only be
+told apart by where they sit. The values, diagnostics and graphs stay
+fence-relative, so rendering still needs neither the document text nor
+section information.
+
 ## The artifact
 
 `scripts/build-hosted-wasm.sh`, from the repository root, builds the
@@ -29,7 +47,7 @@ over it and writes `pkg/`:
 | `epher_hosted.js` | the generated ESM glue, explicit `initSync` |
 | `epher_hosted.d.ts` | the glue's types, for the plugin's TypeScript |
 | `epher_hosted_bg.wasm.d.ts` | the wasm exports' types |
-| `package.json` | `{"type":"module"}`, so Node reads the glue as ESM |
+| `package.json` | `{"type":"module","private":true}` (ESM for Node, never published) |
 
 ```sh
 scripts/build-hosted-wasm.sh                 # build, report sizes, smoke test
@@ -117,7 +135,7 @@ and a sha256 with the files it vendors.
 Measured at 0.9.33 with the default release profile:
 
 ```
-epher_hosted_bg.wasm   2586338 raw   974995 gzipped
-epher_hosted.js           7759 raw     2345 gzipped
-inlined into main.js               1299996 bytes (gzip + base64)
+epher_hosted_bg.wasm   2602787 raw   981131 gzipped
+epher_hosted.js           7848 raw     2389 gzipped
+inlined into main.js               1308176 bytes (gzip + base64)
 ```
