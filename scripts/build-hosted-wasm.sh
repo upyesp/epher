@@ -133,13 +133,13 @@ WASM_GZ="$(gzip_size "$OUT_DIR/${ARTIFACT}_bg.wasm")"
 GLUE_RAW="$(file_size "$OUT_DIR/$ARTIFACT.js")"
 GLUE_GZ="$(gzip_size "$OUT_DIR/$ARTIFACT.js")"
 # gzip + base64 is what the plugin puts into main.js (ADR-0100).
-INLINE=$((4 * ((WASM_GZ + 2) / 3)))
+INLINE_BYTES=$((4 * ((WASM_GZ + 2) / 3)))
 
 echo
 echo "== sizes =="
 printf '  %-24s %9s raw %9s gzipped\n' "$ARTIFACT" "$WASM_RAW" "$WASM_GZ"
 printf '  %-24s %9s raw %9s gzipped\n' "$ARTIFACT.js" "$GLUE_RAW" "$GLUE_GZ"
-printf '  %-24s %9s bytes (wasm, gzip, base64)\n' "added to main.js" "$INLINE"
+printf '  %-24s %9s bytes (wasm, gzip, base64)\n' "added to main.js" "$INLINE_BYTES"
 
 echo
 # What the plugin records when it vendors a build (ADR-0100).

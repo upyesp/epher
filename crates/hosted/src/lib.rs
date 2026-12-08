@@ -22,17 +22,24 @@
 //!   (`= 42`), unfiltered and unformatted, anchored where the
 //!   statement's evaluation ends: its last line for a multi-line
 //!   statement.
-//! - `diagnostics` are the server's own squiggles: a fence-relative
-//!   range, the protocol severity number (1 error, 2 warning,
-//!   3 information, 4 hint) and the message. A diagnostic outside
-//!   every fence has no fence to belong to and is dropped.
+//! - `diagnostics` are the server's own squiggles plus the run's: a
+//!   fence-relative range, the protocol severity number (1 error,
+//!   2 warning, 3 information, 4 hint) and the message. The run
+//!   carries on past errors where the analysis stops, so its own error
+//!   covers a failure the analysis never saw: a masked statement (a
+//!   plot, or a shell command), or a statement after the analysis's
+//!   first error. Its range starts at the statement's first line and
+//!   ends at the end of its last source line. A failure the analysis
+//!   already reported with the same message is not repeated. A
+//!   diagnostic outside every fence has no fence to belong to and is
+//!   dropped.
 //! - `graphs` holds one entry per successful `graph`, `graph3d` or
 //!   `solar3d` statement: the plot state as it stands after that
 //!   statement, rendered exactly as the results pane renders it. Two
 //!   graph statements give two snapshots, the second holding both
 //!   curves. A failed statement is left out even though its snapshot
-//!   still holds the earlier curves, and a note that plots nothing
-//!   never runs the shell.
+//!   still holds the earlier curves; its error arrives as a diagnostic.
+//!   A note that plots nothing never runs the shell.
 //!
 //! The payload carries no engine version: the plugin records the pinned
 //! engine build when it vendors the wasm, and [`engine_version`] answers
@@ -57,8 +64,9 @@
 //! which is drawn as of now.
 
 use epher_projection::analysis::Document;
-use epher_projection::lsp_types::{InlayHintLabel, Position, Range};
+use epher_projection::lsp_types::{DiagnosticSeverity, InlayHintLabel, Position, Range};
 use epher_projection::markdown::Fence;
+use epher_shell::{is_plot_piece, split_statements};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
@@ -105,7 +113,7 @@ fn payload(markdown: &str) -> Payload {
     // values cannot drift from the editors'.
     let document = Document::open(markdown.to_string(), 0, true);
     let projection = document.projection().expect("markdown always projects");
-    let fences = projection.fences();
+    let fences = FenceIndex::new(projection.fences());
     let mut out: Vec<FencePayload> = fences
         .iter()
         .map(|fence| FencePayload {
@@ -119,7 +127,7 @@ fn payload(markdown: &str) -> Payload {
     // Values: the editors' own inline results, anchored where the
     // statement's evaluation ends.
     for hint in document.inlay_hints(WHOLE_DOCUMENT) {
-        let Some(index) = fence_at(&fences, hint.position.line) else {
+        let Some(index) = fences.at(hint.position.line) else {
             continue;
         };
         let InlayHintLabel::String(label) = hint.label else {
@@ -136,39 +144,90 @@ fn payload(markdown: &str) -> Payload {
     // ranges. A range that starts outside every fence has no fence to
     // belong to, so it is dropped.
     for diagnostic in document.diagnostics() {
-        let Some(index) = fence_at(&fences, diagnostic.range.start.line) else {
+        let Some(index) = fences.at(diagnostic.range.start.line) else {
             continue;
         };
         let first = fences[index].lines().start;
         // A statement can straddle two fences (the projection joins
         // them with one newline), so the end is clipped to the fence
-        // the range starts in.
+        // the range starts in. The original end column then belongs to
+        // another fence's line and would underline past this line's
+        // end, so the range stops at the line's own length instead.
         let last = fences[index].lines().end - 1;
+        let end_line = diagnostic.range.end.line.clamp(first, last);
+        let end_character = if end_line == diagnostic.range.end.line {
+            diagnostic.range.end.character
+        } else {
+            fences[index].last_line_length()
+        };
         out[index].diagnostics.push(DiagnosticPayload {
             line: diagnostic.range.start.line - first,
             character: diagnostic.range.start.character,
-            end_line: diagnostic.range.end.line.clamp(first, last) - first,
-            end_character: diagnostic.range.end.character,
+            end_line: end_line - first,
+            end_character,
             severity: severity_number(diagnostic.severity),
             message: diagnostic.message,
         });
     }
 
-    // Graphs: one shell run of the projected script, only when the
-    // script plots something. Each graph statement carries the plot
-    // state as it stands at that point (ADR-0100), exactly as the
-    // results pane renders it; a statement that failed is left out
-    // even though its snapshot still holds the earlier curves.
+    // The shell run: graphs, and the failures the analysis cannot see.
+    // It runs only when the script plots something (ADR-0100).
     let script = projection.script();
-    if plots_something(script) {
+    if has_plot_statement(script) {
         let localizer = epher_i18n::Localizer::resolve(None, &[]);
         let run = epher_shell::run_script(script, &localizer);
-        for line in run.lines.iter().filter(|line| !line.error) {
+        for line in &run.lines {
+            if line.error {
+                // The run carries on past errors where the analysis
+                // stops (it is fail-fast), so its error covers a
+                // failure the analysis never saw: a masked plot or
+                // shell command, or a statement after the analysis's
+                // first error. A failure the analysis already reported
+                // with the same message is not repeated.
+                let Some(message) = &line.display else {
+                    continue;
+                };
+                let markdown_line = projection.line_out(line.line);
+                let Some(index) = fences.at(markdown_line) else {
+                    continue;
+                };
+                let first = fences[index].lines().start;
+                if out[index]
+                    .diagnostics
+                    .iter()
+                    .any(|d| d.line == markdown_line - first && d.message == *message)
+                {
+                    continue;
+                }
+                let last = fences[index].lines().end - 1;
+                // The run names the statement's first source line;
+                // its newlines say how many more it covers.
+                let statement_end = markdown_line + line.source.matches('\n').count() as u32;
+                let (end_line, end_character) = if statement_end > last {
+                    (last, fences[index].last_line_length())
+                } else {
+                    // The line in the fence, indentation included, not
+                    // the run's trimmed copy of the statement.
+                    let length = fences[index]
+                        .line_length(statement_end - first)
+                        .unwrap_or(0);
+                    (statement_end, length)
+                };
+                out[index].diagnostics.push(DiagnosticPayload {
+                    line: markdown_line - first,
+                    character: 0,
+                    end_line: end_line - first,
+                    end_character,
+                    severity: severity_number(Some(DiagnosticSeverity::ERROR)),
+                    message: message.clone(),
+                });
+                continue;
+            }
             if line.svgs.is_empty() {
                 continue;
             }
             let markdown_line = projection.line_out(line.line);
-            let Some(index) = fence_at(&fences, markdown_line) else {
+            let Some(index) = fences.at(markdown_line) else {
                 continue;
             };
             out[index].graphs.push(GraphPayload {
@@ -178,41 +237,81 @@ fn payload(markdown: &str) -> Payload {
         }
     }
 
+    // Statement order, whichever source a diagnostic came from: the
+    // analysis is fail-fast, so its diagnostics and the run's can
+    // interleave.
+    for fence in &mut out {
+        fence
+            .diagnostics
+            .sort_by_key(|d| (d.line, d.character, d.end_line, d.end_character));
+    }
+
     Payload { fences: out }
 }
 
 /// Whether the script has a statement the shells dispatch as a plot:
 /// `graph <source>`, `graph3d <source>`, or `solar3d` with or without
-/// one. The prefixes match `epher_shell::run_script`'s dispatch.
-fn plots_something(script: &str) -> bool {
-    epher_shell::split_statements(script)
-        .into_iter()
-        .any(|piece| {
-            let piece = piece.trim();
-            piece.starts_with("graph ")
-                || piece.starts_with("graph3d ")
-                || piece == "solar3d"
-                || piece.starts_with("solar3d ")
-        })
+/// one. The prefixes come from `epher_shell`, so the run below and this
+/// gate cannot disagree.
+fn has_plot_statement(script: &str) -> bool {
+    split_statements(script).into_iter().any(is_plot_piece)
 }
 
 /// The protocol number for a diagnostic severity: 1 error, 2 warning,
 /// 3 information, 4 hint. `DiagnosticSeverity` is a transparent
-/// newtype with no accessor, so its serialized form is the number; a
-/// diagnostic without one counts as an error, like the server's.
-fn severity_number(severity: Option<epher_projection::lsp_types::DiagnosticSeverity>) -> u8 {
-    severity
-        .and_then(|severity| serde_json::to_value(severity).ok())
-        .and_then(|value| value.as_u64())
-        .unwrap_or(1) as u8
+/// newtype with no accessor, so its constants are compared directly; a
+/// diagnostic without one counts as an error, like the server's, and so
+/// does a number the protocol does not define.
+fn severity_number(severity: Option<DiagnosticSeverity>) -> u8 {
+    let Some(severity) = severity else {
+        return 1;
+    };
+    if severity == DiagnosticSeverity::WARNING {
+        2
+    } else if severity == DiagnosticSeverity::INFORMATION {
+        3
+    } else if severity == DiagnosticSeverity::HINT {
+        4
+    } else {
+        1
+    }
 }
 
-/// The fence a markdown line belongs to, if any: an empty fence never
-/// projects, so a line outside every listed fence has no owner.
-fn fence_at(fences: &[Fence], line: u32) -> Option<usize> {
-    fences
-        .iter()
-        .position(|fence| fence.lines().contains(&line))
+/// The projection's fences, indexed by their first line so "which fence
+/// holds this line?" is a binary search instead of a scan. Values,
+/// diagnostics and graphs each ask once per item, so scanning the fence
+/// list per item made the payload quadratic in the fence count.
+struct FenceIndex<'a> {
+    fences: Vec<Fence<'a>>,
+    /// The first line of each fence, ascending, parallel to `fences`.
+    starts: Vec<u32>,
+}
+
+impl<'a> FenceIndex<'a> {
+    fn new(fences: Vec<Fence<'a>>) -> Self {
+        let starts = fences.iter().map(|fence| fence.lines().start).collect();
+        FenceIndex { fences, starts }
+    }
+
+    /// The fence holding `line`, if any: the last fence starting at or
+    /// before the line, when that fence still covers it.
+    fn at(&self, line: u32) -> Option<usize> {
+        let index = self.starts.partition_point(|&start| start <= line);
+        let index = index.checked_sub(1)?;
+        self.fences[index].lines().contains(&line).then_some(index)
+    }
+
+    fn iter(&self) -> impl Iterator<Item = &Fence<'a>> {
+        self.fences.iter()
+    }
+}
+
+impl<'a> std::ops::Index<usize> for FenceIndex<'a> {
+    type Output = Fence<'a>;
+
+    fn index(&self, index: usize) -> &Self::Output {
+        &self.fences[index]
+    }
 }
 
 /// One fence's entry in the payload.

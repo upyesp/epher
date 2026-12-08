@@ -184,7 +184,7 @@ answers as inlay hints, hover, and completion."
 ;; document are a script. The language server owns the understanding
 ;; it scans the client's text for epher-tagged fences, projects
 ;; them to one virtual script, and serves every feature in markdown
-;; coordinates (crates/lsp/src/markdown.rs). What stays local is the
+;; coordinates (crates/projection/src/markdown.rs). What stays local is the
 ;; activation gate: eglot attaches to markdown buffers only when the
 ;; user asks, and only when an epher fence with content is in the
 ;; buffer, so prose-only markdown stays untouched.
@@ -234,7 +234,7 @@ same character, at least as long, and nothing else on the line."
 (defun epher--markdown-has-epher-fence-p ()
   "Whether the buffer carries one epher fence with content.
 Mirrors the server's fence grammar exactly (a deliberate copy,
-crates/lsp/src/markdown.rs): up to three leading spaces, three or
+crates/projection/src/markdown.rs): up to three leading spaces, three or
 more of one fence character, the info string's first word equal to
 `epher' case-insensitively, a closing fence the same character at
 least as long with nothing else on the line, and an unclosed fence

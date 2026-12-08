@@ -1175,7 +1175,6 @@ version = "0.5.50"
 name = "epher-hosted"
 version = "0.9.33"
 dependencies = [
- "epher-core",
  "epher-i18n",
  "epher-projection",
  "epher-shell",

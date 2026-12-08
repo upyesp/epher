@@ -209,7 +209,7 @@ def _is_epher_view(view: sublime.View) -> bool:
 
 # The markdown gate (ADR-0088): a markdown view is runnable when it
 # carries one epher fence with content. The fence grammar mirrors the
-# server's exactly (a deliberate copy, crates/lsp/src/markdown.rs):
+# server's exactly (a deliberate copy, crates/projection/src/markdown.rs):
 # up to three leading spaces, three or more of one fence character,
 # the info string's first word equal to "epher" case-insensitively, a
 # backtick info string may not contain a backtick, a closing fence is

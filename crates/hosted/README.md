@@ -29,7 +29,7 @@ over it and writes `pkg/`:
 | `epher_hosted.js` | the generated ESM glue, explicit `initSync` |
 | `epher_hosted.d.ts` | the glue's types, for the plugin's TypeScript |
 | `epher_hosted_bg.wasm.d.ts` | the wasm exports' types |
-| `package.json` | `{"type":"module"}`, so Node reads the glue as ESM |
+| `package.json` | `{"type":"module","private":true}` (ESM for Node, never published) |
 
 ```sh
 scripts/build-hosted-wasm.sh                 # build, report sizes, smoke test
@@ -117,7 +117,7 @@ and a sha256 with the files it vendors.
 Measured at 0.9.33 with the default release profile:
 
 ```
-epher_hosted_bg.wasm   2586338 raw   974995 gzipped
+epher_hosted_bg.wasm   2599078 raw   979926 gzipped
 epher_hosted.js           7759 raw     2345 gzipped
-inlined into main.js               1299996 bytes (gzip + base64)
+inlined into main.js               1306568 bytes (gzip + base64)
 ```

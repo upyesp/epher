@@ -2,7 +2,10 @@
 //! evaluator; the language server masks exactly these (ADR-0069
 //! command lines).
 
-use epher_shell::{dispatched_piece_ranges, is_dispatched_piece, run_script, ScriptRun};
+use epher_shell::{
+    dispatched_piece_ranges, is_dispatched_piece, is_plot_piece, plot_kind, run_script, PlotKind,
+    ScriptRun,
+};
 
 fn run(text: &str) -> ScriptRun {
     let localizer = epher_i18n::Localizer::resolve(None, &[]);
@@ -24,6 +27,54 @@ fn dispatch_table() {
     assert!(is_dispatched_piece("graph = 42"));
     assert!(!is_dispatched_piece("x = graph"));
     assert!(!is_dispatched_piece("speed in km/hr"));
+}
+
+#[test]
+fn the_plot_predicate_covers_every_prefix_and_the_bare_form() {
+    assert!(is_plot_piece("graph sin(x) from 0 to 6"));
+    assert!(is_plot_piece("graph3d sin(x)*cos(y)"));
+    assert!(is_plot_piece("solar3d"), "the bare form plots too");
+    assert!(is_plot_piece("solar3d 2 days"));
+    assert!(!is_plot_piece("graph"), "a keyword alone is no statement");
+    assert!(!is_plot_piece("graph3d"));
+    assert!(!is_plot_piece("x = graph"));
+    assert!(!is_plot_piece("graphed = 42"));
+}
+
+#[test]
+fn plot_kind_names_the_prefix_and_carries_the_source() {
+    assert_eq!(plot_kind("graph sin(x)"), Some(PlotKind::Graph("sin(x)")));
+    assert_eq!(
+        plot_kind("graph3d sin(x)*cos(y)"),
+        Some(PlotKind::Surface("sin(x)*cos(y)"))
+    );
+    assert_eq!(
+        plot_kind("solar3d"),
+        Some(PlotKind::Solar3d("now()")),
+        "the bare form plots the system as of now"
+    );
+    assert_eq!(
+        plot_kind("solar3d 2 days"),
+        Some(PlotKind::Solar3d("2 days"))
+    );
+    assert_eq!(plot_kind("x = 1"), None);
+}
+
+#[test]
+fn dispatched_pieces_are_plots_plus_store_commands() {
+    for plot in [
+        "graph sin(x)",
+        "graph3d sin(x)",
+        "solar3d",
+        "solar3d 2 days",
+    ] {
+        assert!(is_plot_piece(plot), "{plot} is a plot");
+        assert!(is_dispatched_piece(plot), "{plot} is dispatched");
+    }
+    for command in ["save radius", "language en", "theme dark", "reset"] {
+        assert!(!is_plot_piece(command), "{command} is not a plot");
+        assert!(is_dispatched_piece(command), "{command} is dispatched");
+    }
 }
 
 #[test]

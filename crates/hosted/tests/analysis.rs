@@ -176,16 +176,121 @@ fn two_graph_statements_each_carry_the_plot_state_at_that_point() {
 }
 
 #[test]
-fn a_failed_graph_statement_is_left_out_even_with_a_snapshot() {
-    // `graph save` names no path, so the statement fails; its snapshot
-    // still holds the first curve, and the payload leaves it out. The
-    // statement is shell-dispatched, so it draws no diagnostic either.
-    let payload = analyze("```epher\ngraph sin(x) from 0 to 3\ngraph save\n```\n");
+fn a_failed_graph_statement_carries_its_error_as_a_diagnostic() {
+    // `graph3d sn(x)` names an unknown function, so the run fails it.
+    // The statement is shell-dispatched and therefore masked from the
+    // analysis, so the run's own error is the only report of it; its
+    // snapshot is left out of the graphs.
+    let payload = analyze("```epher\ngraph sin(x) from 0 to 3\ngraph3d sn(x)\n```\n");
     let fence = &payload["fences"][0];
-    assert_eq!(fence["diagnostics"], serde_json::json!([]));
+    let diagnostics = fence["diagnostics"].as_array().expect("diagnostics");
+    assert_eq!(diagnostics.len(), 1);
+    let diagnostic = &diagnostics[0];
+    assert_eq!(diagnostic["line"], 1);
+    assert_eq!(diagnostic["character"], 0);
+    assert_eq!(diagnostic["endLine"], 1);
+    assert_eq!(
+        diagnostic["endCharacter"], 13,
+        "the end of the statement's last source line"
+    );
+    assert_eq!(diagnostic["severity"], 1, "an error");
+    assert_eq!(diagnostic["message"], "unknown name: sn");
     let graphs = fence["graphs"].as_array().expect("graphs");
     assert_eq!(graphs.len(), 1, "only the successful statement");
     assert_eq!(graphs[0]["line"], 0);
+}
+
+#[test]
+fn a_failure_after_the_analysis_stopped_is_still_reported() {
+    // The analysis is fail-fast, so it never saw `foo()`; the run did,
+    // and its error joins the payload in statement order.
+    let payload = analyze("```epher\ngraph sin(x) from 0 to 3\n1 / 0\nfoo()\n```\n");
+    let diagnostics = payload["fences"][0]["diagnostics"]
+        .as_array()
+        .expect("diagnostics");
+    assert_eq!(diagnostics.len(), 2);
+    assert_eq!(diagnostics[0]["line"], 1);
+    assert_eq!(diagnostics[0]["message"], "division by zero");
+    assert_eq!(diagnostics[1]["line"], 2);
+    assert_eq!(diagnostics[1]["endCharacter"], 5);
+    assert_eq!(diagnostics[1]["message"], "unknown name: foo");
+}
+
+#[test]
+fn a_failed_graph_in_an_indented_fence_spans_the_whole_line() {
+    // The run hands back a trimmed statement; the range still covers
+    // the fence's line, indentation included.
+    let payload = analyze("intro\n\n   ```epher\n   graph3d sn(x)\n   ```\n");
+    let diagnostic = &payload["fences"][0]["diagnostics"][0];
+    assert_eq!(diagnostic["line"], 0);
+    assert_eq!(diagnostic["character"], 0);
+    assert_eq!(diagnostic["endLine"], 0);
+    assert_eq!(diagnostic["endCharacter"], 16);
+    assert_eq!(diagnostic["message"], "unknown name: sn");
+}
+
+#[test]
+fn a_failed_graph_after_an_analysis_error_still_reports_in_order() {
+    // The analysis is fail-fast, so `1 / 0` stops it; the run carries
+    // on, and the later plot's failure still reaches the payload. The
+    // diagnostics are listed in statement order whatever order the two
+    // sources produced them in.
+    let payload = analyze("```epher\n1 / 0\ngraph sin(x) from 0 to 3\ngraph3d sn(x)\n```\n");
+    let diagnostics = payload["fences"][0]["diagnostics"]
+        .as_array()
+        .expect("diagnostics");
+    assert_eq!(diagnostics.len(), 2);
+    assert_eq!(diagnostics[0]["line"], 0);
+    assert_eq!(diagnostics[0]["message"], "division by zero");
+    assert_eq!(diagnostics[1]["line"], 2);
+    assert_eq!(diagnostics[1]["message"], "unknown name: sn");
+}
+
+#[test]
+fn an_analysis_error_is_not_reported_twice_by_the_run() {
+    // The run fails `1 / 0` too, but the analysis already squiggled
+    // the statement; a second diagnostic would repeat it.
+    let payload = analyze("```epher\ngraph sin(x) from 0 to 3\n1 / 0\n```\n");
+    let diagnostics = payload["fences"][0]["diagnostics"]
+        .as_array()
+        .expect("diagnostics");
+    assert_eq!(diagnostics.len(), 1);
+    assert_eq!(diagnostics[0]["message"], "division by zero");
+}
+
+#[test]
+fn a_diagnostic_clamped_to_its_fence_stops_at_the_line_end() {
+    // A block comment carries the statement across two fences, so its
+    // range starts in the first fence and the end is clamped there.
+    // The first fence's line is "1 / /* caf\u{e9}" (11 UTF-16 units);
+    // the second fence's longer line must not set the column.
+    let payload = analyze("```epher\n1 / /* caf\u{e9}\n```\n\n```epher\n*/ 0 + 123456789\n```\n");
+    let diagnostic = &payload["fences"][0]["diagnostics"][0];
+    assert_eq!(diagnostic["line"], 0);
+    assert_eq!(diagnostic["character"], 0);
+    assert_eq!(diagnostic["endLine"], 0);
+    assert_eq!(diagnostic["endCharacter"], 11);
+    assert_eq!(diagnostic["message"], "division by zero");
+}
+
+#[test]
+fn every_fence_keeps_its_own_coordinates_across_many_fences() {
+    // The payload asks "which fence holds this line?" once per value,
+    // diagnostic and graph. The lookup is indexed, so a long note
+    // stays linear, and every value still lands in its own fence.
+    let mut markdown = String::new();
+    for i in 0..300 {
+        markdown.push_str(&format!("```epher\nx = {i}\n```\n\nprose\n\n"));
+    }
+    let payload = analyze(&markdown);
+    let fences = payload["fences"].as_array().expect("fences");
+    assert_eq!(fences.len(), 300);
+    for (i, fence) in fences.iter().enumerate() {
+        assert_eq!(fence["values"][0]["label"], format!("= {i}"), "fence {i}");
+        assert_eq!(fence["values"][0]["line"], 0);
+        assert_eq!(fence["diagnostics"], serde_json::json!([]));
+        assert_eq!(fence["graphs"], serde_json::json!([]));
+    }
 }
 
 #[test]
@@ -202,7 +307,7 @@ fn a_definition_in_one_fence_serves_a_later_fence() {
 }
 
 #[test]
-fn shell_dispatched_statements_draw_no_diagnostic() {
+fn a_successful_dispatched_statement_draws_no_diagnostic() {
     let payload = analyze("```epher\ngraph sin(x) from 0 to 3\nsave answer\n```\n");
     assert_eq!(
         payload["fences"][0]["diagnostics"],
@@ -310,6 +415,7 @@ fn every_required_fixture_note_is_committed() {
         "empty-fence.md",
         "no-fences.md",
         "identical-fences.md",
+        "graph-unknown-name.md",
     ] {
         assert!(names.contains(&required.to_string()), "missing {required}");
     }

@@ -52,9 +52,8 @@ masking travels with them.
 2. **One implementation of the fence grammar.** `markdown.rs` and
    `analysis.rs` move to a new `crates/projection` that both
    `epher-lsp` and the facade depend on. The server keeps the
-   transport; the plugin gets the projection, the diagnostics, the
-   inline values and the hover without a second grammar to keep in
-   step.
+   transport; the plugin gets the projection, the diagnostics and the
+   inline values without a second grammar to keep in step.
 3. **ADR-0088 still governs the semantics.** Every fence in one note
    concatenates into one script with one `Session`; the plugin keeps a
    per-file registry so a changed fence re-renders its siblings, which
@@ -71,7 +70,7 @@ masking travels with them.
   speaks the protocol to it; this one links the analysis and skips the
   wire.
 - `main.js` grows by about 1.3 MB of base64: the facade's wasm is
-  2,586,338 bytes raw and 974,995 gzipped, 1,299,996 once inlined. It
+  2,599,078 bytes raw and 979,926 gzipped, 1,306,568 once inlined. It
   stays inside Obsidian Sync Standard's 5 MB per-file limit and far
   below the 12.2 MB listing the directory already accepts.
 - The plugin replaces the code block's rendering, so it owns syntax

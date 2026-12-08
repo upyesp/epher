@@ -578,7 +578,11 @@ pub fn run_command<S: Storage>(
 /// `line` is the 0-based source line the statement starts on. `svgs`
 /// is the plot state at the end of this statement, captured only for
 /// graph statements (ADR-0100): a note can put each graph under the
-/// statement that produced it.
+/// statement that produced it. A line rebuilt from an analysis pass
+/// (`epher_projection::analysis::reconstruct_run`) always carries an
+/// empty list: reconstruction refuses a script with any dispatched
+/// piece, and plots are dispatched, so it never rebuilds a graph
+/// statement and never renders a plot.
 pub struct ScriptLine {
     pub line: u32,
     pub source: String,
@@ -596,25 +600,51 @@ pub struct ScriptRun {
     pub svgs: Vec<String>,
 }
 
-/// Run `text` as a script (ADR-0069): one live session across the
-/// statements, a function defined early is available later,
-/// `graph`/`graph3d`/`solar3d` lines plot into the run's plot state,
-/// and errors do not stop the pass — the same loop
-/// `epher file.es` uses, with the output captured instead of printed.
-/// Store-backed shell commands (`save`, `language`, `theme`) are inert
-/// here: the run is hermetic, so they are skipped rather than faked.
-/// True when the shells dispatch this statement piece themselves and
-/// the evaluator never sees it: a plot prefix (`graph ` with a source,
-/// `graph3d ` with a source, `solar3d` with or without one) or a
-/// store-backed command (`save`, `language`, `theme`), which a hermetic
-/// run skips rather than fakes.
-pub fn is_dispatched_piece(piece: &str) -> bool {
+/// What a plot statement's prefix asks the shell to draw, with the
+/// text that follows the prefix. The bare `solar3d` carries `now()`,
+/// the scene as of now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlotKind<'a> {
+    Graph(&'a str),
+    Surface(&'a str),
+    Solar3d(&'a str),
+}
+
+/// The plot statement this piece asks for, or `None` when it is no
+/// plot. One grammar for the run's dispatch ([`run_script`]) and for
+/// the list the analysis masks ([`is_dispatched_piece`]), so a new
+/// plot prefix cannot be dispatched by one and missed by the other.
+pub fn plot_kind(piece: &str) -> Option<PlotKind<'_>> {
     let piece = piece.trim();
-    piece.starts_with("graph ")
-        || piece.starts_with("graph3d ")
-        || piece == "solar3d"
-        || piece.starts_with("solar3d ")
-        || classify(piece).is_some()
+    if let Some(source) = piece.strip_prefix("graph ") {
+        Some(PlotKind::Graph(source))
+    } else if let Some(source) = piece.strip_prefix("graph3d ") {
+        Some(PlotKind::Surface(source))
+    } else if let Some(source) = piece.strip_prefix("solar3d ") {
+        Some(PlotKind::Solar3d(source))
+    } else if piece == "solar3d" {
+        // Bare `solar3d` plots the solar system as of now: the hover
+        // hint promises exactly that, and `now()` is the catalog's
+        // current-Julian-Date builtin.
+        Some(PlotKind::Solar3d("now()"))
+    } else {
+        None
+    }
+}
+
+/// True when the shells dispatch this piece as a plot statement
+/// (ADR-0014 command lines): `graph ` or `graph3d ` with a source, or
+/// `solar3d` with or without one.
+pub fn is_plot_piece(piece: &str) -> bool {
+    plot_kind(piece).is_some()
+}
+
+/// True when the shells dispatch this statement piece themselves and
+/// the evaluator never sees it: a plot piece ([`is_plot_piece`]) or a
+/// store-backed command (`save`, `language`, `theme`, `table`, `reset`,
+/// `clear history`), which a hermetic run skips rather than fakes.
+pub fn is_dispatched_piece(piece: &str) -> bool {
+    is_plot_piece(piece) || classify(piece.trim()).is_some()
 }
 
 /// Byte ranges of the pieces [`is_dispatched_piece`] accepts, in
@@ -635,6 +665,13 @@ pub fn dispatched_piece_ranges(text: &str) -> Vec<std::ops::Range<usize>> {
         .collect()
 }
 
+/// Run `text` as a script (ADR-0069): one live session across the
+/// statements, a function defined early is available later,
+/// `graph`/`graph3d`/`solar3d` lines plot into the run's plot state,
+/// and errors do not stop the pass; the same loop
+/// `epher file.es` uses, with the output captured instead of printed.
+/// Store-backed shell commands (`save`, `language`, `theme`) are inert
+/// here: the run is hermetic, so they are skipped rather than faked.
 pub fn run_script(text: &str, localizer: &Localizer) -> ScriptRun {
     let mut session = Session::default();
     let mut plots = plots::Plots::new();
@@ -661,19 +698,17 @@ pub fn run_script(text: &str, localizer: &Localizer) -> ScriptRun {
 
         // The plot grammar dispatches on the line prefix, exactly as
         // the CLI's entries do.
-        let plot = if let Some(source) = piece.strip_prefix("graph ") {
-            Some(plots.submit_graph(source, session.env(), localizer))
-        } else if let Some(source) = piece.strip_prefix("graph3d ") {
-            Some(plots.submit_surface(source, session.env(), localizer))
-        } else if let Some(source) = piece.strip_prefix("solar3d ") {
-            Some(plots.submit_solar3d(source, session.env(), localizer))
-        } else if piece == "solar3d" {
-            // Bare `solar3d` plots the solar system as of now: the
-            // hover hint promises exactly that, and `now()` is the
-            // catalog's current-Julian-Date builtin.
-            Some(plots.submit_solar3d("now()", session.env(), localizer))
-        } else {
-            None
+        let plot = match plot_kind(piece) {
+            Some(PlotKind::Graph(source)) => {
+                Some(plots.submit_graph(source, session.env(), localizer))
+            }
+            Some(PlotKind::Surface(source)) => {
+                Some(plots.submit_surface(source, session.env(), localizer))
+            }
+            Some(PlotKind::Solar3d(source)) => {
+                Some(plots.submit_solar3d(source, session.env(), localizer))
+            }
+            None => None,
         };
         if let Some(out) = plot {
             // The plot state as it stands after this statement, exactly
