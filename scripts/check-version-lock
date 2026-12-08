@@ -37,6 +37,7 @@ check "zed Cargo.toml"             clients/zed/Cargo.toml "^version = \"$VERSION
 check "zed extension.toml"         clients/zed/extension.toml "^version = \"$VERSION\""
 check "epher-cli Cargo.toml"       crates/cli/Cargo.toml "^version = \"$VERSION\""
 check "epher-lsp Cargo.toml"       crates/lsp/Cargo.toml "^version = \"$VERSION\""
+check "epher-hosted Cargo.toml"    crates/hosted/Cargo.toml "^version = \"$VERSION\""
 check "jetbrains fallback"         clients/jetbrains/src/main/kotlin/io/epher/jetbrains/EpherServerDownloader.kt "DEFAULT_VERSION = \"$VERSION\""
 check "sublime placeholder"        clients/sublime/plugin.py "_SERVER_VERSION = \"$VERSION\""
 check "emacs client Version"       clients/emacs/epher.el "^;; Version: $VERSION\$"
@@ -51,6 +52,7 @@ lock_entry() {
 }
 lock_entry epher-cli
 lock_entry epher-lsp
+lock_entry epher-hosted
 
 if [ "$status" -ne 0 ]; then
   echo "fix with: scripts/train <the version> (ADR-0073)"

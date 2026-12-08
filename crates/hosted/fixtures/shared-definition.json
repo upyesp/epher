@@ -1,0 +1,1 @@
+{"fences":[{"content":"def twice(x) do\n  x * 2\nend\nconst base = 21","values":[],"diagnostics":[],"graphs":[]},{"content":"twice(base)","values":[{"line":0,"character":11,"label":"= 42"}],"diagnostics":[],"graphs":[]}]}

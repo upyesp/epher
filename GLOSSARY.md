@@ -248,6 +248,15 @@ language. (JetBrains calls its packages plugins; the glossary term for
 the shared idea is Extension.)
 _Avoid_: add-on, integration
 
+**Fence**:
+An `epher` fenced code block inside a markdown document: the info
+string's first word names epher, and the content runs to a closing run of
+the same character at least as long (ADR-0088). The Projection lists the
+fences it projected, in document order, each with its verbatim content
+and the markdown lines it occupies; a fence with no content contributes
+nothing to the script, so it is not listed (ADR-0100).
+_Avoid_: code block, snippet, example block
+
 **Projection**:
 The script a markdown document's epher code blocks concatenate into, in
 document order, with every span mapped back to the markdown the reader

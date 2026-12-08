@@ -1172,6 +1172,19 @@ name = "epher-guide"
 version = "0.5.50"
 
 [[package]]
+name = "epher-hosted"
+version = "0.9.33"
+dependencies = [
+ "epher-core",
+ "epher-i18n",
+ "epher-projection",
+ "epher-shell",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "epher-i18n"
 version = "0.5.50"
 dependencies = [
