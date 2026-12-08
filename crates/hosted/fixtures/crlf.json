@@ -1,1 +1,1 @@
-{"fences":[{"content":"x = 6 * 7\r","values":[{"line":0,"character":9,"label":"= 42"}],"diagnostics":[],"graphs":[]}]}
+{"fences":[{"content":"x = 6 * 7\r","startLine":5,"values":[{"line":0,"character":9,"label":"= 42"}],"diagnostics":[],"graphs":[]}]}

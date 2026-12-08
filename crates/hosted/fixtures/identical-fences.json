@@ -1,1 +1,1 @@
-{"fences":[{"content":"x = 1","values":[{"line":0,"character":5,"label":"= 1"}],"diagnostics":[],"graphs":[]},{"content":"x = 1","values":[{"line":0,"character":5,"label":"= 1"}],"diagnostics":[],"graphs":[]}]}
+{"fences":[{"content":"x = 1","startLine":3,"values":[{"line":0,"character":5,"label":"= 1"}],"diagnostics":[],"graphs":[]},{"content":"x = 1","startLine":9,"values":[{"line":0,"character":5,"label":"= 1"}],"diagnostics":[],"graphs":[]}]}

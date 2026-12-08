@@ -190,6 +190,14 @@ fn push_piece<'a>(pieces: &mut Vec<&'a str>, text: &'a str, from: usize, to: usi
     }
 }
 
+/// The number of statements [`split_statements`] sees in a script:
+/// trimmed, non-empty pieces, split at `;` and newline outside strings
+/// and block comments. A hosted facade bounds a note with this, so its
+/// count is exactly what a run would execute (ADR-0100).
+pub fn statement_count(text: &str) -> usize {
+    split_statements(text).len()
+}
+
 /// Recognize a shell command in an input line. Anything else (including
 /// `save` or `language` without an argument) is `None`: the caller
 /// evaluates it, exactly as the CLI always has.

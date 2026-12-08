@@ -70,7 +70,7 @@ masking travels with them.
   speaks the protocol to it; this one links the analysis and skips the
   wire.
 - `main.js` grows by about 1.3 MB of base64: the facade's wasm is
-  2,599,078 bytes raw and 979,926 gzipped, 1,306,568 once inlined. It
+  2,602,787 bytes raw and 981,131 gzipped, 1,308,176 once inlined. It
   stays inside Obsidian Sync Standard's 5 MB per-file limit and far
   below the 12.2 MB listing the directory already accepts.
 - The plugin replaces the code block's rendering, so it owns syntax
