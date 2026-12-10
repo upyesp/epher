@@ -52,7 +52,7 @@ window.EPHER_I18N["de"] = {
   "lede-lang": ", die Sie schreiben und ausführen, direkt in einer",
   "lede-lang-link": "Sprache",
   "lede-lang-pre": "Mathe als Code (MaC), eine mathematische ",
-  "lede-lang-tail": "",
+  "lede-lang-tail": ".",
   "lede-link": "IDE",
   "lede-engine": "Eine Rechen-Engine, viele Wege sie zu nutzen: Kommandozeile, interaktives REPL, vollwertige TUI-Oberfläche, Desktop-App, Web-App, mobile Web-App und in Ihrer IDE.",
   "lede-c": "Tippen Sie Ausdrücke, erstellen und speichern Sie Skripte, zeichnen Sie Ergebnisse in 2D oder 3D und behalten Sie den Verlauf über Sitzungen und Oberflächen hinweg. Kein Konto, keine Cloud: Ihre Arbeit bleibt auf Ihrem Gerät. Erhältlich als native Apps für Windows, macOS und Linux sowie im Browser.",

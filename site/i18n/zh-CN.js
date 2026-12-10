@@ -52,7 +52,7 @@ window.EPHER_I18N["zh-CN"] = {
   "lede-lang": "，可以在一款",
   "lede-lang-link": "语言",
   "lede-lang-pre": "代码化的数学（MaC），一门数学",
-  "lede-lang-tail": "中编写和执行",
+  "lede-lang-tail": "中编写和执行。",
   "lede-link": "IDE",
   "lede-engine": "一种计算引擎，多种使用方式：命令行、交互式 REPL、完整 TUI 界面、桌面应用、Web 应用、移动版 Web 应用，以及在 IDE 中。",
   "lede-c": "输入表达式，创建并保存脚本，用 2D 或 3D 绘制结果图表，并在会话与用户界面之间保留历史记录。无需账户，无需云端：您的工作始终保存在您的设备上。提供适用于 Windows、macOS、Linux 的原生应用，以及浏览器版本。",

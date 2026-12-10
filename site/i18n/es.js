@@ -52,7 +52,7 @@ window.EPHER_I18N["es"] = {
   "lede-lang": " matemático que escribes y ejecutas en un",
   "lede-lang-link": "lenguaje",
   "lede-lang-pre": "matemáticas como código (MaC), un ",
-  "lede-lang-tail": "",
+  "lede-lang-tail": ".",
   "lede-link": "IDE",
   "lede-engine": "Un motor de cálculo, muchas formas de usarlo: línea de comandos, REPL interactivo, interfaz TUI completa, aplicación de escritorio, aplicación web, aplicación web para móviles y dentro de tu IDE.",
   "lede-c": "Escribe expresiones, crea y guarda scripts, dibuja los resultados en 2D o 3D y conserva el historial entre sesiones e interfaces. Sin cuenta, sin nube: tu trabajo se queda en tu dispositivo. Disponible como aplicaciones nativas para Windows, macOS y Linux, y en el navegador.",
