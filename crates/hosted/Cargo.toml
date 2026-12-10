@@ -1,6 +1,6 @@
 [package]
 name = "epher-hosted"
-version = "0.9.33"
+version = "0.9.36"
 edition = "2021"
 license = "MIT"
 description = "The hosted facade an in-process Extension calls: one note's markdown in, one JSON payload out (ADR-0100)."
