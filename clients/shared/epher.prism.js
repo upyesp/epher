@@ -107,13 +107,13 @@ const grammar = {
   // operators lead so they win over their first character.
   operator: [
     /\b(?:and|or|not|xor)\b/,
-    /<<|>>|<=|>=|==|!=|->|[-+*\/^%<>=!&|~]/,
+    /<<|>>|<=|>=|==|!=|->|[-+*/^%<>=!&|~]/,
   ],
 
   // punctuation.separator and meta.bracket. Bracket tokens carry the
   // punctuation alias so a stock Prism theme colours them.
   punctuation: /[,;:]/,
-  bracket: { pattern: /[()\[\]{}]/, alias: 'punctuation' },
+  bracket: { pattern: /[()[\]{}]/, alias: 'punctuation' },
 };
 
 export default grammar;
