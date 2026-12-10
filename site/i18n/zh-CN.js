@@ -50,7 +50,7 @@ window.EPHER_I18N["zh-CN"] = {
   "lede-lang-link": "数学语言",
   "lede-lang": "，可以在 ",
   "lede-link": "IDE",
-  "lede-scripts-pre": "中编写，或从",
+  "lede-scripts-pre": " 中编写，或从",
   "lede-scripts-link": "可复用的示例脚本",
   "lede-lang-end": "中运行。",
   "lede-notes-pre": "嵌入在 Markdown 笔记中的实时、可运行的数学片段，包括在 ",
