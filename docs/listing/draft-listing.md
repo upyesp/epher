@@ -73,8 +73,8 @@ editable later).
   > appears beside it, graphs draw under the line that made them, and mistakes
   > point at the line that caused them. Every fence in a note compiles into
   > one script, so a definition serves every later fence. The math engine is
-  > WebAssembly inside the plugin: no network, no accounts, runs offline,
-  > built for desktop and mobile.
+  > WebAssembly inside the plugin: no network, no accounts, works offline
+  > on desktop and mobile.
 
 - **Payment type**: Free (no payments of any kind; `fundingUrl` stays absent,
   the documented-correct choice when a plugin takes no donations).
@@ -114,7 +114,7 @@ place: values beside their statements, graphs under theirs, diagnostics on the
 line that caused them. Every fence in a note shares one script, so a
 definition in one fence serves every later fence. The engine is WebAssembly
 inlined in the plugin itself (no network, no process, no per-platform binary),
-so it runs offline, built for desktop and mobile.
+so it works offline on desktop and mobile.
 
 ## Values beside every statement
 
@@ -164,11 +164,11 @@ Every `epher` fence in a note compiles into a single script. Define a function
 or a constant in one fence, use it in the next. Editing a note re-evaluates
 its fences together, so changing a definition refreshes its siblings.
 
-## Offline, built for desktop and mobile
+## Offline on desktop and mobile
 
 The math engine is a WebAssembly build of [epher](https://epher.org) inlined
 into the plugin. Evaluation happens inside Obsidian: there is no network call,
-no helper process, and no binary to download per platform. Built for desktop
+no helper process, and no binary to download per platform. Runs on desktop
 and mobile, in light and dark themes:
 
 ![The graphs note in Obsidian's dark theme](screenshots/epher-dark-theme.png)
@@ -221,9 +221,10 @@ macOS, 1200×800, ready for "Edit listing" upload and README use.
 | `screenshots/epher-live-preview.png` | "Live Preview", editor, light | rendered results inline in Live Preview, caret outside the edited fence |
 | `screenshots/epher-dark-theme.png` | "Graphs", Reading view, dark | dark-theme rendering of fence and plot |
 
-Optional under the softened mobile claim: the five mobile screenshots
-(900×1600), captured from a phone or tablet; add them once the mobile
-checklist passes, if you want a mobile set.
+Optional: the five mobile screenshots (900×1600), captured from a phone or
+tablet. The mobile pass is recorded (Android, Obsidian 1.15.1, 2026-12-10,
+0.9.35); the capture has not been done, so the listing carries the desktop
+set only.
 
 ## 5. Compliance check against the official rules
 
@@ -252,9 +253,10 @@ All eight open decisions from the first draft were answered:
    bump.
 3. **Live Preview**: the section stays, gated on releasing 0.9.34 (PR #2)
    before submission.
-4. **Mobile claims**: wording softened to "built for desktop and mobile"
-   until the mobile checklist passes on a device; the manifest keeps
-   `isDesktopOnly: false`.
+4. **Mobile claims**: softened to "built for desktop and mobile" until the
+   mobile checklist passed on a device, then raised to "works offline on
+   desktop and mobile" (Android, Obsidian 1.15.1, 2026-12-10, 0.9.35). The
+   manifest keeps `isDesktopOnly: false`.
 5. **Icon**: the decision was to upload the epher mark. The form had no
    upload slot, so the mark became a brand asset only and the listing uses
    the Lucide `sigma` glyph.
@@ -280,8 +282,9 @@ All eight open decisions from the first draft were answered:
 
 Still open:
 
-- [ ] Mobile checklist on a device (#6), which gates restoring the strong
-      mobile claim.
+- [x] Mobile checklist on a device (#6): 0.9.35 on Android with Obsidian
+      1.15.1, installed from the Community plugins browser, every section 14
+      check green. The strong mobile claim is back.
 - [ ] Optional: five mobile screenshots (900×1600).
 - [ ] Review warnings kept as a follow-up: `createEl` instead of
       `document.createElement`, the settings-search API, the vendored Prism
