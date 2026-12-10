@@ -1,0 +1,67 @@
+# The hosted facade's artifact (ADR-0100, tickets #357/#358): build the
+# wasm32-unknown-unknown cdylib and its glue, then prove the artifact by
+# running the committed fixtures through it in plain Node. The same job
+# runs the Prism grammar's test, so the two halves a hosted Extension
+# links (the engine and the highlighter) are checked together.
+#
+# wasm-bindgen is the prebuilt musl tarball, not `cargo install`: the
+# CLI is pinned to the version Cargo.lock resolves (0.2.127), and a
+# compiled CLI would cost minutes of runner time on every pull request.
+# scripts/build-hosted-wasm.sh checks the installed version against the
+# lock, so a bump that forgets this file fails here with the mismatch.
+name: hosted
+
+on:
+  pull_request:
+    branches: [staging, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  artifact:
+    name: wasm artifact and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # The build script ends with the Node smoke test, so Node is
+      # pinned before the script runs, not after it.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install wasm-bindgen 0.2.127
+        run: |
+          set -euo pipefail
+          version=0.2.127
+          target=x86_64-unknown-linux-musl
+          tarball="wasm-bindgen-${version}-${target}.tar.gz"
+          curl --fail --silent --show-error --location \
+            --output "$RUNNER_TEMP/$tarball" \
+            "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/${tarball}"
+          tar --extract --gzip --file "$RUNNER_TEMP/$tarball" --directory "$RUNNER_TEMP"
+          # GITHUB_PATH applies to later steps; check this one by path.
+          "$RUNNER_TEMP/wasm-bindgen-${version}-${target}/wasm-bindgen" --version
+          echo "$RUNNER_TEMP/wasm-bindgen-${version}-${target}" >> "$GITHUB_PATH"
+
+      - name: Build the artifact and run the Node smoke test
+        run: scripts/build-hosted-wasm.sh
+
+      - name: Install the test tooling
+        run: npm ci --no-audit --no-fund
+        env:
+          # The Prism test needs no browser; puppeteer's download is
+          # the only network install here and it is skipped.
+          PUPPETEER_SKIP_DOWNLOAD: "1"
+
+      - name: Test the Prism grammar
+        run: npm run test:prism

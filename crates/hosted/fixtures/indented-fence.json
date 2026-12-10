@@ -1,0 +1,1 @@
+{"fences":[{"content":"   x = 1\n   y = x + 1","startLine":5,"values":[{"line":0,"character":8,"label":"= 1"},{"line":1,"character":12,"label":"= 2"}],"diagnostics":[],"graphs":[]}]}

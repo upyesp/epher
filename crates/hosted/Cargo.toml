@@ -1,0 +1,17 @@
+[package]
+name = "epher-hosted"
+version = "0.9.33"
+edition = "2021"
+license = "MIT"
+description = "The hosted facade an in-process Extension calls: one note's markdown in, one JSON payload out (ADR-0100)."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+epher-projection = { path = "../projection" }
+epher-shell = { path = "../shell" }
+epher-i18n = { path = "../i18n" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wasm-bindgen = "0.2"

@@ -2,7 +2,7 @@
 // document are a script. The language server owns the understanding:
 // it scans the client's text for `epher`-tagged fences, projects them
 // to one virtual script, and serves every feature in markdown
-// coordinates (crates/lsp/src/markdown.rs). This file only answers
+// coordinates (crates/projection/src/markdown.rs). This file only answers
 // the activation questions the editor side cannot delegate: should
 // the run command light up over this buffer, and what languageId
 // names the document's kind on the wire.

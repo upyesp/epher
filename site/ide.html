@@ -1,17 +1,17 @@
 <!DOCTYPE html>
 <!--
-  epher IDE Extension page: the editor story (ADR-0066). One shared
-  language server (epher-lsp) per platform, thin extensions on top;
-  today the VS Code pilot, with the release assets linked for any LSP
-  client. Chrome and i18n like features.html; the strings are the
-  nav-ide / ide-* catalog keys.
+  epher IDE Extension page: the editor story (ADR-0066) and the
+  Obsidian plugin. One shared language server (epher-lsp) per platform,
+  thin extensions on top; today the VS Code pilot, with the release
+  assets linked for any LSP client. Chrome and i18n like features.html;
+  the strings are the nav-ide / ide-* catalog keys.
 -->
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>IDE Extension: epher</title>
-  <meta name="description" content="epher in your editor: the shared epher-lsp language server brings live diagnostics, inline answers, hover signatures, completion, snippets, and unit-aware coloring to VS Code and any LSP client." />
+  <meta name="description" content="epher in your editor and notes: the Obsidian plugin puts live math inside markdown notes, and the shared epher-lsp language server brings live diagnostics, inline answers, hover signatures, completion, snippets, and unit-aware coloring to VS Code and any LSP client." />
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141416" />
   <link rel="icon" href="icon.svg?v=3" type="image/svg+xml" />
@@ -149,7 +149,6 @@
       </p>
       <pre class="path-cmd">```epher
 solve x^2 == 5*x + 6
-graph sin(x)
 ```</pre>
       <p data-i18n="ide-markdown-desc-tail">
         Also, run it, to see answers with line numbers pointing into the
@@ -163,6 +162,17 @@ graph sin(x)
           height="1197"
           loading="lazy"
           decoding="async" />
+      </p>
+
+      <h2><img class="ide-logo" src="ide-logos/obsidian.svg" alt="" width="24" height="24" loading="lazy" /><span data-i18n="ide-obsidian-title">Obsidian</span></h2>
+      <p data-i18n="ide-obsidian-p1">
+        The epher plugin for Obsidian turns math code blocks into live math
+        inside your notes. Every statement's value appears beside it, graphs
+        draw under the line that made them, and mistakes point at the line
+        that caused them.
+      </p>
+      <p>
+        <a href="https://community.obsidian.md/plugins/epher" data-i18n="ide-obsidian-link">find epher on the Obsidian Community Plugin Directory</a>
       </p>
 
       <h2><img class="ide-logo" src="ide-logos/vscode.svg" alt="" width="24" height="24" loading="lazy" /><span data-i18n="ide-vscode-title">VS Code</span></h2>

@@ -92,7 +92,7 @@ visible above. It is a real terminal run, not a mock pane.
    Same trick applies to editor.png: park the cursor on `graph sin(x)`,
    which produces no answer, so every answered line is visible.
 3. **Completion docs arrive as LSP `detail` strings** (see
-   crates/lsp/src/analysis.rs; `detail: signature + description`), so
+   crates/projection/src/analysis.rs; `detail: signature + description`), so
    Zed renders them truncated in the menu rows and shows no separate docs
    pane. The popup in completion.png is exactly what a user gets; do not
    wait for a docs pane.

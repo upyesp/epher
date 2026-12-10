@@ -11,14 +11,13 @@
 //! first open analyzes immediately, so an opened file shows its
 //! answers at once.
 
-pub mod analysis;
-pub mod markdown;
+pub use epher_projection::{analysis, markdown};
 
 use std::collections::HashMap;
 use std::error::Error;
 use std::time::{Duration, Instant};
 
-use analysis::{map_run_lines, server_capabilities, Document, Documents};
+use crate::analysis::{map_run_lines, server_capabilities, Document, Documents};
 use crossbeam_channel::{RecvTimeoutError, SendTimeoutError};
 use lsp_server::{
     Connection, Message, Notification as ServerNotification, Request as ServerRequest, Response,
@@ -27,7 +26,7 @@ use lsp_types::notification::{Notification, PublishDiagnostics};
 use lsp_types::request::{
     Completion, HoverRequest, InlayHintRequest, Request as LspRequest, SemanticTokensFullRequest,
 };
-use markdown::Projection;
+use crate::markdown::Projection;
 
 /// How long typing must pause before the pass runs (ADR-0066: "a short
 /// debounce").
