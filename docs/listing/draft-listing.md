@@ -10,6 +10,12 @@ the screenshot set, a compliance check against the official rules, and the
 decisions taken on 2026-12-09. The text below is written for **upyesp/obsidian-epher** and
 assumes the 0.9.34 release (Live Preview) ships before submission.
 
+**Published 2026-12-10** at <https://community.obsidian.md/plugins/epher>, version
+0.9.35 after the review fix described in §6. The in-app catalogue syncs daily,
+so the entry appears in Obsidian's Community plugins browser within a day. What
+the form turned out to be is recorded in §2 and §6; two of the 2026-12-09
+choices could not be applied literally and were mapped to what exists.
+
 Screenshots were captured from the real plugin (0.9.34 build) running in
 Obsidian on macOS, at exactly 1200×800 as the directory spec requires. They
 live in [`screenshots/`](./screenshots/) and are shown inline where the README
@@ -72,12 +78,16 @@ editable later).
 
 - **Payment type**: Free (no payments of any kind; `fundingUrl` stays absent,
   the documented-correct choice when a plugin takes no donations).
-- **Categories** (decided 2026-12-09): "Science & Math" primary,
-  "Productivity" second; final names from the live picker at submission.
-- **Icon** (decided 2026-12-09): upload the epher mark from
-  `https://epher.org/icon.svg`: a 512×512 rounded tile with the "e"
-  monogram, maintained in light, dark and plain variants (`icon-light.svg`,
-  `icon-plain.svg`); convert to PNG at upload if the form requires it.
+- **Categories**: `Math` primary, `Charts` second, as chosen on 2026-12-10.
+  The taxonomy decided on 2026-12-09 ("Science & Math" + "Productivity") no
+  longer exists: the live tree has groups (Appearance, Data, Developers,
+  Formats, Knowledge, Media, Organization, Sharing, Workflow, Writing) over
+  leaves such as Math, Science, Charts, Visualization and Code. Math covers
+  the evaluation, Charts covers the graphs; both are editable later.
+- **Icon**: the directory has no icon upload. It renders a glyph from
+  Obsidian's built-in Lucide set, chosen in the Edit-listing form; epher's
+  entry uses `sigma` (the epher mark is kept as a brand asset in the plugin
+  repository, `docs/listing/icon/`, but it is not uploaded anywhere).
 - **Screenshots**: the five desktop images below (1200×800 each). The mobile
   set (5× 900×1600) needs a device; capture before submission.
 
@@ -245,30 +255,37 @@ All eight open decisions from the first draft were answered:
 4. **Mobile claims**: wording softened to "built for desktop and mobile"
    until the mobile checklist passes on a device; the manifest keeps
    `isDesktopOnly: false`.
-5. **Icon**: upload the epher mark from `https://epher.org/icon.svg`
-   (512×512 tile + "e" monogram; light/dark/plain variants maintained);
-   convert to PNG at upload if the form requires it.
-6. **Categories**: "Science & Math" primary, "Productivity" second; final
-   names from the live picker at submission.
+5. **Icon**: the decision was to upload the epher mark. The form had no
+   upload slot, so the mark became a brand asset only and the listing uses
+   the Lucide `sigma` glyph.
+6. **Categories**: the decided names no longer exist. Mapped to `Math`
+   primary and `Charts` second, after checking the live tree.
 7. **CONTRIBUTING.md**: created in the plugin repo on 2026-12-09.
 8. **Author field** (unchanged): "epher contributors" with
    `https://epher.org` as authorUrl.
 
-### Remaining before submission
+### Publication record
 
-Updated 2026-12-10. Done on PR #10 in upyesp/obsidian-epher: the README swap
-(#4), the icon assets (#5, committed here at `docs/listing/assets/`), and
-`CONTRIBUTING.md`.
+2026-12-10, one day after the draft:
 
-- [ ] Release 0.9.34 (upyesp/epher#367): merge PR #2, run the release
-      workflow; gates the Live Preview section and its screenshot.
-- [ ] First submission through the community directory form (#9).
-- [ ] Run the mobile checklist on a device (#6); if it passes, the softened
-      wording can be upgraded back to "works offline on desktop and mobile".
-- [ ] Train bot credential (#8), so the engine release, the re-vendor PR and
-      the plugin release can run on their own.
-- [ ] Confirm the exact category names in the live picker.
-- [ ] Optional: capture the five mobile screenshots (900×1600).
+- [x] Release 0.9.34 (upyesp/epher#367): PR #2 merged, release workflow run.
+- [x] First submission (#9): published at
+      <https://community.obsidian.md/plugins/epher>.
+- [x] README swap (#4), icon assets (#5) and `CONTRIBUTING.md` on PR #10.
+- [x] Train bot credential (#8) and `TRAIN_AUTO_RELEASE=true`, after #9 closed.
+- [x] Review fix: the directory's scan failed 0.9.34 on an `innerHTML`
+      assignment in `src/render.ts` (an Error; the rest were warnings). Fixed
+      by parsing the highlighted markup and importing nodes, released as
+      0.9.35, the second and last patch escape on engine 0.9.33.
+
+Still open:
+
+- [ ] Mobile checklist on a device (#6), which gates restoring the strong
+      mobile claim.
+- [ ] Optional: five mobile screenshots (900×1600).
+- [ ] Review warnings kept as a follow-up: `createEl` instead of
+      `document.createElement`, the settings-search API, the vendored Prism
+      escapes, the CSS feature notes, and build attestations.
 
 ## Sources
 
