@@ -226,7 +226,7 @@ jobs:
               "proceed=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
               $details = @($submission.statusDetails.errors | ForEach-Object { $_.details }) -join ' '
               if ([string]::IsNullOrWhiteSpace($details)) { $details = 'the API returned no error details' }
-              throw "the last submission ($($submission.id)) is in state $status: $details It is not live, and the API can refuse a new submission until it is resolved. Check it in Partner Center (https://partner.microsoft.com/dashboard/products/9NWXQ035T8TB/submissions), then delete it or create a new submission and re-run this job."
+              throw "the last submission ($($submission.id)) is in state ${status}: $details It is not live, and the API can refuse a new submission until it is resolved. Check it in Partner Center (https://partner.microsoft.com/dashboard/products/9NWXQ035T8TB/submissions), then delete it or create a new submission and re-run this job."
             }
             { $_ -in @('None', 'Canceled') } {
               # a terminal state with no live submission in the way
@@ -288,7 +288,7 @@ jobs:
             if ($retry -in @('CommitFailed', 'PublishFailed', 'PreProcessingFailed', 'CertificationFailed', 'ReleaseFailed')) {
               $details = @($retrySubmission.statusDetails.errors | ForEach-Object { $_.details }) -join ' '
               if ([string]::IsNullOrWhiteSpace($details)) { $details = 'the API returned no error details' }
-              throw "msstore publish failed and the submission is $retry: $details Check it in Partner Center (https://partner.microsoft.com/dashboard/products/9NWXQ035T8TB/submissions), then delete it or create a new submission and re-run this job."
+              throw "msstore publish failed and the submission is ${retry}: $details Check it in Partner Center (https://partner.microsoft.com/dashboard/products/9NWXQ035T8TB/submissions), then delete it or create a new submission and re-run this job."
             }
             throw "msstore publish failed with $publishExit (submission state: $retry)"
           }
