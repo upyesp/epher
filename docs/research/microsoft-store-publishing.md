@@ -919,6 +919,20 @@ Two facts cost a CI iteration each and are worth knowing:
   (`Commands/Submission/GetCommand.cs`). Workflows that need to branch on the
   state must parse `submission get` and read `.status`. Measured states:
   `Published` when nothing is pending, `PendingCommit` while a draft waits.
+- **A failed submission is not "in flight".** The status list also includes
+  `CommitFailed`, `PublishFailed`, `PreProcessingFailed`,
+  `CertificationFailed`, `ReleaseFailed`, `Canceled`, `None`,
+  `PendingPublication`, `Publishing` and `Release`. `store-publish.yml`
+  treats only the genuinely in-flight states as "leave it alone"; a failed
+  state fails the job with the API's `statusDetails`, because the submission
+  never published and the API can refuse a new one until it is deleted. A
+  `CommitFailed` stranded the channel on 2026-12-05: a 0.9.32 re-drive
+  uploaded a rebuilt 0.9.32.0 package beside the already-published 0.9.32.0,
+  the duplicate full name was refused, and the old gate skipped every train
+  until the submission was deleted on 2026-12-11. The same change compares a
+  `Published` submission's `Uploaded` package version with the train's
+  version, so a re-drive of a version already live skips instead of creating
+  the duplicate.
 - **`gh` needs repo context when the job has no checkout.** The store job
   downloads the MSIX straight from the release, so it has no
   `actions/checkout` step, and `gh release download` then falls back to git
