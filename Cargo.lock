@@ -1133,7 +1133,7 @@ dependencies = [
 
 [[package]]
 name = "epher-cli"
-version = "0.9.36"
+version = "0.9.37"
 dependencies = [
  "anstream",
  "anstyle",
@@ -1173,7 +1173,7 @@ version = "0.5.50"
 
 [[package]]
 name = "epher-hosted"
-version = "0.9.36"
+version = "0.9.37"
 dependencies = [
  "epher-i18n",
  "epher-projection",
@@ -1194,7 +1194,7 @@ dependencies = [
 
 [[package]]
 name = "epher-lsp"
-version = "0.9.36"
+version = "0.9.37"
 dependencies = [
  "crossbeam-channel",
  "epher-core",
@@ -1208,7 +1208,7 @@ dependencies = [
 
 [[package]]
 name = "epher-projection"
-version = "0.9.36"
+version = "0.9.37"
 dependencies = [
  "epher-core",
  "epher-shell",
