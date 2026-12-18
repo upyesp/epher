@@ -97,8 +97,9 @@ declares the same in your init file:
        :lisp-dir "clients/emacs"))
 ```
 
-Third-party package managers work too; they need `:files` for the
-nested file. With straight.el:
+Third-party package managers work too; give them the same location
+facts from above (`:lisp-dir` for package-vc, `:files` for the
+nested file). With straight.el:
 
 ```elisp
 (straight-use-package
@@ -106,7 +107,7 @@ nested file. With straight.el:
          :files ("clients/emacs/epher.el")))
 ```
 
-elpaca takes the same `:files`. Or clone the repository yourself
+elpaca takes the same form. Or clone the repository yourself
 and put `epher.el` on your `load-path`. With use-package:
 
 ```elisp

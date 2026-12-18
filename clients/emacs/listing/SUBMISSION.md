@@ -58,10 +58,10 @@ Remaining human checks before the PR:
   the Emacs package given the AI-driven multi-client repo, and one code
   request, the docstring keymap idiom, plus his suggestions about
   git-install instructions in the README. This round landed upstream:
-  `f9b4718` uses the keymap idiom in the `epher-run-mode` docstring,
-  `32158a8` clears the current checkdoc findings, `3d7fc65` documents
-  the git install methods in the client README, and `996fc9a` with
-  `be15d59` add the new emacs-lint CI workflow (byte-compile,
+  `7eac6e7` uses the keymap idiom in the `epher-run-mode` docstring,
+  `1da7bce` clears the current checkdoc findings, `35313f8` documents
+  the git install methods in the client README, and `0512a9a` with
+  `2596f61` add the new emacs-lint CI workflow (byte-compile,
   package-lint, checkdoc). Next step: Pete replies to riscy
   personally, linking the landed commits. Agents never draft, post, or
   edit anything on the MELPA PR; PR communication is Pete's alone.
