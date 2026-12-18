@@ -46,7 +46,7 @@ window.EPHER_I18N["zh-CN"] = {
   "tagline": "一个可编写脚本的图形计算器，为盲人天文学家而建，向所有人开放",
   "hero-figure-title": "y = x² − 5x − 6 的图像，在 −1 和 6 处各有一个根，最小值位于 (2.5, −12.25)",
   "hero-figure-desc": "一条开口向上的抛物线。曲线在 x = −1 和 x = 6 处与 x 轴相交，并在 (2.5, −12.25) 处到达最低点，即最小值。",
-  "hero-figure-caption": "y = x² − 5x − 6，由 epher 绘制 — 标出了根与最小值",
+  "hero-figure-caption": "y = x² − 5x − 6，由 epher 绘制：标出了根与最小值",
   "lede-a": "epher 是…",
   "lede-lang-pre": "代码化的数学（MaC），一门",
   "lede-lang-link": "数学语言",
