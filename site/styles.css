@@ -621,10 +621,12 @@ a:hover {
    #0c0d0f (WCAG 1.4.3), and it overrides the theme ring on focus. */
 .terminal-try {
   margin-block-start: 0.15rem;
-  /* 0.25rem vertical padding keeps the hit target ≥24px (WCAG 2.5.8);
-     at 0.8rem type the old 0.1rem left it ≈23.5px tall. */
-  padding: 0.25rem 0;
-  font-size: 0.8rem;
+  /* 0.35rem vertical padding keeps the hit target ≥32px (WCAG 2.5.8;
+     the stylesheet's own header prefers 44px, but this link must stay
+     visually attached to its command line): at 0.875rem type the
+     1.6 line box is 22.4px, so the pair measures ≈33.6px tall. */
+  padding: 0.35rem 0;
+  font-size: 0.875rem;
   color: #5eead4;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -642,17 +644,91 @@ a:hover {
   color: #f2f4f6;
 }
 
-/* The hero screenshot (ADR-0083): a real capture of all five surfaces
-   answering one equation. It is dark in both themes, like the terminal
-   card above it, so it keeps the dark-theme border and a shadow to sit
-   consistently on either palette. */
-.hero-shot {
+/* The hero graph (ticket #377): an inline SVG plotting the same
+   quadratic the terminal card's second command solves. It inherits the
+   theme's custom properties, so it recolors per theme with no extra
+   machinery; all strokes are non-scaling, so hairlines stay hairlines
+   and the curve keeps a constant screen width. The card matches the
+   terminal card above it (same grid column, same border radius and
+   shadow) and carries no animation. */
+.hero-figure {
+  margin: 0;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 0.75rem 0.75rem 0.4rem;
+}
+
+/* The plot keeps left-to-right order even on RTL pages; the caption
+   below follows the page direction. */
+.hero-figure-plot {
+  direction: ltr;
+}
+
+/* The viewBox (-50 0 770 480) sets the aspect ratio, so there is no layout
+   shift while fonts and images load. The canvas reaches past the plot
+   frame so the labels never clip. */
+.hero-figure svg {
   display: block;
   width: 100%;
   height: auto;
-  border: 1px solid var(--terminal-border);
-  border-radius: 14px;
-  box-shadow: var(--shadow);
+  aspect-ratio: 770 / 480;
+}
+
+/* SVG text sizes are viewBox units (inside an SVG, CSS px = viewBox
+   units). Base 30: at the hero's ≈437px rendered width (SVG ≈411px
+   inside the card padding) 30 units land at ≈16.6px on screen. Below
+   480px the figure spans the viewport and shrinks (≈262px at 320px),
+   so the bump holds every label ≥12px there. A faint halo in the
+   panel color (paint-order: stroke) keeps labels readable where a
+   gridline passes underneath. */
+.hero-figure text {
+  font-size: 30px;
+  font-weight: 500;
+  fill: var(--muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 479px) {
+  .hero-figure text {
+    font-size: 35px;
+  }
+}
+
+.hero-figure .hero-grid {
+  stroke: var(--border);
+}
+
+.hero-figure .hero-axis,
+.hero-figure .hero-tick {
+  stroke: var(--muted);
+}
+
+.hero-figure .hero-curve {
+  stroke: var(--accent);
+  stroke-width: 2px;
+}
+
+.hero-figure .hero-poi circle {
+  fill: var(--accent);
+  stroke: var(--panel);
+  stroke-width: 2px;
+}
+
+.hero-figure .hero-poi-label text {
+  fill: var(--text);
+  font-weight: 600;
+}
+
+.hero-figure figcaption {
+  padding: 0.45rem 0.5rem 0.35rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+  text-align: center;
 }
 
 @media (max-width: 959px) {
@@ -724,6 +800,25 @@ a:hover {
   color: var(--muted);
 }
 
+/* Ragged last row: 5 cards in a 3-column grid leave the last row one
+   card short, so the trailing card spans the two remaining columns and
+   both rows end flush. At 2-column widths the same span fills that
+   grid's last row too; below ~572px the grid runs a single column and
+   the rule must not apply, because a span wider than the grid creates
+   an implicit column and overflows the page. Auto-placement keeps the
+   DOM order, so the span is visual-only (reading/tab order unchanged). */
+@media (min-width: 572px) {
+  .feature-grid > .feature-card:last-child:nth-child(odd) {
+    grid-column: span 2;
+  }
+
+  /* the spanning card is ~2 tracks wide: keep its text at the natural
+     single-card measure instead of stretching lines across both */
+  .feature-grid > .feature-card:last-child p {
+    max-width: 46ch;
+  }
+}
+
 /* --- build cards --------------------------------------------------------- */
 
 .builds {
@@ -773,7 +868,9 @@ a:hover {
 
 .dl-title {
   font-weight: 600;
-  font-size: 0.85rem;
+  /* the 0.875rem floor (ticket #379): uppercase micro-labels keep the
+     0.06em tracking rather than dropping to a smaller size */
+  font-size: 0.875rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--muted);
@@ -787,6 +884,25 @@ a:hover {
   margin-block-end: 0.5rem;
 }
 
+/* Ragged last row (same fix as the features grid above): with four cards
+   in a 3-column grid the web-app card is the lone remainder. A span 2
+   cannot close its row — sparse auto-placement fills columns 1-2 and the
+   hole moves to column 3 — so the card spans the full row (1 / -1), the
+   only placement that leaves no hole, like the .one-install lead above.
+   2-column widths already pair the four cards flush, and a single-column
+   grid must not span, so the rule is confined to the 3-column range. */
+@media (min-width: 861px) {
+  .cards > .card:last-child {
+    grid-column: 1 / -1;
+  }
+
+  /* full row is ~3 tracks wide: cap the text measure so lines and the
+     button keep a natural width instead of stretching edge to edge */
+  .cards > .card:last-child > p {
+    max-width: 64ch;
+  }
+}
+
 /* --- the Linux card's install tabs (ADR-0061) --------------------------- */
 .linux-tabs .tablist {
   display: flex;
@@ -797,7 +913,7 @@ a:hover {
 
 .linux-tabs [role="tab"] {
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   padding: 0.3rem 0.65rem;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -825,7 +941,7 @@ a:hover {
   margin: 0 0 0.35rem;
   padding: 0;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .linux-tabs .repo-steps li {
@@ -839,14 +955,14 @@ a:hover {
   border-radius: 8px;
   padding: 0.65rem 0.8rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   overflow-x: auto;
   white-space: pre;
   margin-block: 0.4rem 0.55rem;
 }
 
 .linux-tabs .repo-alt {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .linux-tabs .repo-alt a {
@@ -854,7 +970,7 @@ a:hover {
 }
 
 .card .note {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 /* --- prose pages (about, privacy) ---------------------------------------- */
@@ -937,7 +1053,7 @@ a:hover {
 }
 
 .footer-col h2 {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1317,4 +1433,53 @@ a:hover {
 
 .cmd-wrap.copied .copy-btn {
   border-color: #2e9e5b;
+}
+
+/* --- forced colors (Windows High Contrast and similar) -------------------
+
+   System colors replace the design tokens in this mode and every
+   box-shadow is stripped. Most boundaries survive the substitution (the
+   UA overrides author border colors with CanvasText), so this block
+   covers only what silently degrades; forced-color-adjust stays untouched
+   so the feature keeps doing its job (ticket #379). */
+@media (forced-colors: active) {
+  /* the terminal card reads as a dark block in both themes; forced colors
+     flattens it to Canvas, so its boundary must come from the border */
+  .terminal-card {
+    border-color: CanvasText;
+  }
+
+  /* the dropdown's shadow is stripped; state the hairline explicitly so
+     the open menu keeps a visible edge against the page */
+  .docs-menu {
+    border-color: CanvasText;
+  }
+
+  /* the primary CTA is identified by its filled background; with that
+     flattened to ButtonFace the transparent border must become a real
+     edge */
+  .btn-primary {
+    border-color: CanvasText;
+  }
+
+  /* the selected tab's accent border and text are overridden; a thicker
+     SelectedItem edge plus the kept 600 weight keeps the selection
+     distinguishable (padding compensates so the pill keeps its size) */
+  .linux-tabs [role="tab"][aria-selected="true"] {
+    border: 2px solid SelectedItem;
+    padding-block: calc(0.3rem - 1px);
+    padding-inline: calc(0.65rem - 1px);
+  }
+
+  /* these controls draw their focus indicator with an inset box-shadow,
+     which forced colors strips, so keyboard focus would vanish; give
+     them a real outline (the base rule's accent outline color is
+     overridden to CanvasText, which stays visible) */
+  .btn-primary:focus-visible,
+  .icon-btn:focus-visible,
+  .menu-toggle:focus-visible,
+  select:focus-visible {
+    outline: 3px solid CanvasText;
+    outline-offset: 2px;
+  }
 }

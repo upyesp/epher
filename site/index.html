@@ -3,7 +3,9 @@
   epher landing page (served at epher.org, see docs/website.md).
   - Languages: en, zh-CN, hi, es, fr, ar, de, pt; auto-detected, stored preference,
     English fallback (mirrors the Localizer in crates/i18n; see app.js).
-    The catalogs live in i18n/<lang>.js (loaded before app.js).
+    The catalogs live in i18n/<lang>.js; the head inline script loads en.js
+    plus the negotiated locale pre-paint (see below), app.js loads further
+    catalogs on demand when the language select switches.
   - Themes: light/dark, defaults to the device preference, toggle persisted.
   - Accessibility: WCAG 2.2 AA (see docs/accessibility.md). The visible
     (English) text is the noscript fallback; app.js swaps in the other
@@ -23,6 +25,51 @@
     name="description"
     content="epher... ephemeris: a scriptable, graphing calculator. Built for blind astronomers, open to everyone. Command line, terminal UI, desktop app, and offline web app. Graphs in 2D and 3D, exact numerics, eight languages, no accounts."
   />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="epher" />
+  <meta property="og:title" content="epher... ephemeris: a scriptable, graphing calculator" />
+  <meta
+    property="og:description"
+    content="epher... ephemeris: a scriptable, graphing calculator. Built for blind astronomers, open to everyone. Command line, terminal UI, desktop app, and offline web app. Graphs in 2D and 3D, exact numerics, eight languages, no accounts."
+  />
+  <meta property="og:url" content="https://epher.org/" />
+  <meta property="og:image" content="https://epher.org/img/hero.png" />
+  <meta property="og:image:width" content="1600" />
+  <meta property="og:image:height" content="900" />
+  <meta
+    property="og:image:alt"
+    content="the epher desktop app graphing y = x² − 5x − 6 with its points of interest, beside its mobile, CLI, REPL and TUI frontends"
+  />
+  <meta property="og:locale" content="en_US" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="epher... ephemeris: a scriptable, graphing calculator" />
+  <meta
+    name="twitter:description"
+    content="epher... ephemeris: a scriptable, graphing calculator. Built for blind astronomers, open to everyone. Command line, terminal UI, desktop app, and offline web app. Graphs in 2D and 3D, exact numerics, eight languages, no accounts."
+  />
+  <meta name="twitter:image" content="https://epher.org/img/hero.png" />
+  <link rel="canonical" href="https://epher.org/" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "name": "epher",
+          "url": "https://epher.org/",
+          "inLanguage": "en"
+        },
+        {
+          "@type": "SoftwareApplication",
+          "name": "epher",
+          "applicationCategory": "UtilityApplication",
+          "operatingSystem": "Windows, macOS, Linux, Web",
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+          "sameAs": "https://github.com/upyesp/epher"
+        }
+      ]
+    }
+  </script>
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141416" />
   <link rel="icon" href="icon.svg?v=3" type="image/svg+xml" />
@@ -49,6 +96,62 @@
           if (lang === "ar") document.documentElement.dir = "rtl";
         }
       } catch (e) {}
+      // Negotiate the locale with exactly app.js's semantics (stored
+      // preference -> navigator.languages walk -> English fallback) and
+      // load ONLY the catalogs this visit needs. Keep in sync with
+      // SUPPORTED/detect() in app.js: app.js consumes the negotiated
+      // locale (window.EPHER_LANG) instead of recomputing, so the two
+      // cannot disagree.
+      var SUPPORTED = ["en", "zh-CN", "hi", "es", "fr", "ar", "de", "pt"];
+      var normalize = function (code) {
+        return code.replace("_", "-").toLowerCase();
+      };
+      var locale = null;
+      try {
+        var storedLang = localStorage.getItem("epher-lang");
+        if (storedLang && SUPPORTED.indexOf(storedLang) !== -1) {
+          locale = storedLang;
+        }
+      } catch (e) {}
+      if (!locale) {
+        try {
+          var wanted = (navigator.languages || [navigator.language || "en"]).map(normalize);
+          var i, j;
+          for (i = 0; i < wanted.length && !locale; i++) {
+            for (j = 0; j < SUPPORTED.length; j++) {
+              if (SUPPORTED[j].toLowerCase() === wanted[i]) {
+                locale = SUPPORTED[j];
+                break;
+              }
+            }
+          }
+          for (i = 0; i < wanted.length && !locale; i++) {
+            var prefix = wanted[i].split("-")[0];
+            for (j = 0; j < SUPPORTED.length; j++) {
+              if (SUPPORTED[j].toLowerCase() === prefix) {
+                locale = SUPPORTED[j];
+                break;
+              }
+            }
+          }
+        } catch (e) {}
+      }
+      if (!locale) locale = "en";
+      window.EPHER_LANG = locale;
+      // document.write during parsing is the only no-fetch, offline-safe
+      // way to pick one of N files pre-paint (catalogs are plain scripts
+      // setting window.EPHER_I18N, so the page keeps working from file://
+      // and any mount point). Written inside the head, the scripts block
+      // the parser in document order, so the catalogs are present before
+      // app.js and before DOMContentLoaded - no English flash for
+      // non-English first visits. en.js is always loaded (the fallback
+      // catalog); the negotiated catalog only when it differs. Live
+      // switching to a locale that was not pre-painted loads its catalog
+      // on demand (see loadCatalog in app.js).
+      document.write('<script src="i18n/en.js"><\/script>');
+      if (locale !== "en") {
+        document.write('<script src="i18n/' + locale + '.js"><\/script>');
+      }
     })();
   </script>
   <noscript>
@@ -76,7 +179,7 @@
     <nav class="site-nav" id="site-nav" hidden aria-label="Main" data-i18n-aria="nav-label">
       <a href="pwa/" data-i18n="nav-app">App</a>
       <div class="docs">
-        <button type="button" class="docs-toggle" id="docs-toggle" aria-expanded="false" aria-controls="docs-menu" aria-haspopup="true">
+        <button type="button" class="docs-toggle" id="docs-toggle" aria-expanded="false" aria-controls="docs-menu">
           <span data-i18n="nav-docs">Docs</span>
           <svg class="icon-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
         </button>
@@ -96,8 +199,10 @@
       </a>
     </nav>
     <div class="header-controls">
-      <button type="button" id="theme-toggle" class="icon-btn" aria-pressed="false">
-        <!-- the visible label names the theme the button switches TO -->
+      <!-- the visible label names the theme the button switches TO; the button
+             deliberately carries no aria-pressed: the accessible name already
+             states the action, and a permanently-false pressed state is stale -->
+      <button type="button" id="theme-toggle" class="icon-btn">
         <svg class="icon-moon" aria-hidden="true" viewBox="0 0 24 24">
           <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z" />
         </svg>
@@ -140,11 +245,6 @@
           <li><span data-i18n="lede-notes-pre">live, runnable math snippets embedded inside your Markdown notes, including in </span><a href="https://community.obsidian.md/plugins/epher" data-i18n="lede-notes-link">Obsidian</a><span data-i18n="lede-notes-end">.</span></li>
           <li><span data-i18n="lede-app-pre">a calculator available as a </span><a href="#downloads" data-i18n="lede-app-link">native desktop, terminal, or web app</a><span data-i18n="lede-app">.</span></li>
         </ul>
-        <p class="lede" data-i18n="lede-engine">
-          One calculation engine, many ways to use it: command line,
-          interactive REPL, full TUI interface, desktop app, web app,
-          mobile-view web app, and inside your IDE.
-        </p>
         <p class="lede" data-i18n="lede-c">
           Type expressions, create and save scripts, graph results in
           2D or 3D, and keep history between sessions and user interfaces.
@@ -170,26 +270,93 @@
           <p class="terminal-prompt" id="try-cmd-4">q = qaxis({0, 0, 1}, 90 deg)<br>qslerp(quaternion(1, 0, 0, 0), q, 0.5)</p>
           <a class="terminal-try" href="pwa/?expr=q%20%3D%20qaxis(%7B0,%200,%201%7D,%2090%20deg)%0Aqslerp(quaternion(1,%200,%200,%200),%20q,%200.5)" aria-labelledby="try-cmd-4 try-link-4" id="try-link-4" data-i18n="try-this">try this</a>
         </div>
-        <!-- A real capture of all five surfaces (ADR-0083): the CLI, the
-             REPL, and the TUI behind the desktop app graphing the same
-             quadratic, with the mobile web app in front. Dark in both
-             themes, like the terminal card above it. The alt text
-             describes the capture for screen readers and is localized:
-             the static English string is the no-JS fallback, and
-             app.js swaps in the active locale's hero-shot-alt via
-             data-i18n-alt (ADR-0083 amendment, 2026-11-26). -->
-        <picture>
-          <source type="image/webp" srcset="img/hero.webp?v=1" />
-          <img
-            class="hero-shot"
-            src="img/hero.png?v=1"
-            alt="Screenshots of epher's five surfaces: the CLI, the REPL, and the TUI behind the desktop app graphing the same quadratic, with the mobile web app in front."
-            data-i18n-alt="hero-shot-alt"
-            width="1600"
-            height="900"
-            decoding="async"
-          />
-        </picture>
+        <!-- The hero graph (ticket #377): the same quadratic the terminal
+             card's second command solves, drawn as an INLINE SVG so it
+             inherits the theme's CSS custom properties (light, dark, and
+             RTL-safe: the plot itself stays left-to-right inside a
+             dir="ltr" wrapper; the axes geometry is direction-free).
+             role="img" carries a localized <title> (the accessible name)
+             and <desc>; the visible caption below the plot is localized
+             too. All three strings come from the i18n catalog
+             (hero-figure-title, hero-figure-desc, hero-figure-caption);
+             the static English text is the no-JS fallback. Strokes use
+             vector-effect="non-scaling-stroke" so hairlines stay hairlines
+             at every rendered size; no bitmap, no animation. -->
+        <figure class="hero-figure">
+          <div class="hero-figure-plot" dir="ltr">
+            <svg viewBox="-50 0 770 480" role="img" aria-labelledby="hero-figure-title hero-figure-desc" focusable="false">
+              <title id="hero-figure-title" data-i18n="hero-figure-title">Graph of y = x² − 5x − 6 showing its roots at −1 and 6 and its minimum at (2.5, −12.25)</title>
+              <desc id="hero-figure-desc" data-i18n="hero-figure-desc">A parabola opening upward. The curve crosses the x-axis at x = −1 and x = 6 and reaches its lowest point, the minimum, at (2.5, −12.25).</desc>
+              <!-- Plot frame: x ∈ [−2.2, 7.7], y ∈ [−14, 6] mapped onto
+                   viewBox units (sx = 660/9.9, sy = 428/20); the canvas
+                   extends past the frame (50 left, 8/14 down) so larger
+                   labels stay inside the viewBox. The curve is
+                   y = x² − 5x − 6; a parabola segment is exactly one
+                   quadratic Bézier, so the path below is the exact plot
+                   (control point at the tangents' intersection), clipped
+                   to the frame. -->
+              <clipPath id="hero-figure-clip"><rect x="50" y="8" width="660" height="428" /></clipPath>
+              <g class="hero-grid" fill="none" stroke-width="1">
+                <path vector-effect="non-scaling-stroke" d="M63.33 8V436M130 8V436M263.33 8V436M330 8V436M396.67 8V436M463.33 8V436M530 8V436M663.33 8V436" />
+                <path vector-effect="non-scaling-stroke" d="M50 50.8H710M50 93.6H710M50 179.2H710M50 222H710M50 264.8H710M50 307.6H710M50 350.4H710M50 393.2H710" />
+              </g>
+              <g class="hero-axis" fill="none" stroke-width="1.5">
+                <path vector-effect="non-scaling-stroke" d="M50 136.4H710" />
+                <path vector-effect="non-scaling-stroke" d="M196.67 8V436" />
+              </g>
+              <g class="hero-tick" fill="none" stroke-width="1.5">
+                <path vector-effect="non-scaling-stroke" d="M63.33 436V441M130 436V441M196.67 436V441M263.33 436V441M330 436V441M396.67 436V441M463.33 436V441M530 436V441M596.67 436V441M663.33 436V441" />
+                <path vector-effect="non-scaling-stroke" d="M45 50.8H50M45 93.6H50M45 136.4H50M45 179.2H50M45 222H50M45 264.8H50M45 307.6H50M45 350.4H50M45 393.2H50" />
+              </g>
+              <!-- integer tick labels: x below the frame, y at the left
+                   frame (every 2nd y tick carries a label; the odd ticks
+                   still show their gridline) -->
+              <g class="hero-tick-label" text-anchor="middle">
+                <text x="63.33" y="466">−2</text>
+                <text x="130" y="466">−1</text>
+                <text x="196.67" y="466">0</text>
+                <text x="263.33" y="466">1</text>
+                <text x="330" y="466">2</text>
+                <text x="396.67" y="466">3</text>
+                <text x="463.33" y="466">4</text>
+                <text x="530" y="466">5</text>
+                <text x="596.67" y="466">6</text>
+                <text x="663.33" y="466">7</text>
+              </g>
+              <g class="hero-tick-label" text-anchor="end">
+                <text x="44" y="57.8">4</text>
+                <text x="44" y="100.6">2</text>
+                <!-- the origin's 0 tucks into the origin corner, under the
+                     x-axis beside the y-axis, instead of the left frame
+                     column: the frame slot at y = 0 is too tight for the
+                     left root's label at hero sizes -->
+                <text x="190" y="158">0</text>
+                <text x="44" y="186.2">−2</text>
+                <text x="44" y="229">−4</text>
+                <text x="44" y="271.8">−6</text>
+                <text x="44" y="314.6">−8</text>
+                <text x="44" y="357.4">−10</text>
+                <text x="44" y="400.2">−12</text>
+              </g>
+              <path class="hero-curve" clip-path="url(#hero-figure-clip)" fill="none" vector-effect="non-scaling-stroke" d="M78.53 8Q363.33 789.1 648.13 8" />
+              <!-- points of interest: roots (−1, 0) and (6, 0), the
+                   minimum (2.5, −12.25); labels sit in curve-free zones
+                   (each root label below-left of its dot, minimum label
+                   below-left of the vertex, under the whole curve) -->
+              <g class="hero-poi">
+                <circle cx="130" cy="136.4" r="5" />
+                <circle cx="596.67" cy="136.4" r="5" />
+                <circle cx="363.33" cy="398.55" r="5" />
+              </g>
+              <g class="hero-poi-label">
+                <text x="124" y="158" text-anchor="end">root (−1, 0)</text>
+                <text x="581" y="158" text-anchor="end">root (6, 0)</text>
+                <text x="355" y="428" text-anchor="end">min (2.5, −12.25)</text>
+              </g>
+            </svg>
+          </div>
+          <figcaption data-i18n="hero-figure-caption">y = x² − 5x − 6, drawn by epher — roots and minimum marked</figcaption>
+        </figure>
       </div>
     </section>
 
@@ -245,7 +412,7 @@
       <div class="cards">
         <p class="one-install" data-i18n="one-install">
           One download, every way to use epher: the command line, a REPL,
-          terminal UI app, a desktop app and an isolated offline web app.
+          terminal UI app, a desktop app and an offline web app.
         </p>
 
         <article class="card">
@@ -395,20 +562,15 @@ flatpak run org.epher.Desktop</pre>
         <h2 data-i18n="footer-project">Project</h2>
         <ul>
           <li><a href="https://github.com/upyesp/epher" data-i18n="footer-source">Source code on GitHub</a></li>
-          <li><a href="https://github.com/upyesp/epher/releases" data-i18n="footer-release">Downloads come from the latest GitHub release.</a></li>
+          <li><a href="https://github.com/upyesp/epher/releases" data-i18n="footer-release">Releases</a></li>
         </ul>
       </nav>
     </div>
   </footer>
 
-  <script src="i18n/en.js"></script>
-  <script src="i18n/zh-CN.js"></script>
-  <script src="i18n/hi.js"></script>
-  <script src="i18n/es.js"></script>
-  <script src="i18n/fr.js"></script>
-  <script src="i18n/ar.js"></script>
-  <script src="i18n/de.js"></script>
-  <script src="i18n/pt.js"></script>
+  <!-- Catalogs load pre-paint from the head inline script: en.js plus the
+       negotiated locale only (window.EPHER_LANG). Live switching loads
+       further catalogs on demand (app.js loadCatalog). -->
   <script src="app.js"></script>
 </body>
 </html>

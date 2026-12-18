@@ -1,6 +1,6 @@
 # ADR-0083: the landing hero is a real capture of all five surfaces
 
-- **Status:** accepted
+- **Status:** Superseded by ADR-0101 (2026-12-18): the landing hero is an accessible inline SVG graph; `hero.png` remains the og:image capture.
 - **Deciders:** epher maintainers
 - **Date:** 2026-11-10
 

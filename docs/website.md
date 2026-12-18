@@ -134,15 +134,17 @@ links never need a version number.
   overlapping sheets, sized to the surrounding font); on the view page
   the copy button sits left of the file name. Run `npm run
   build:scripts` to regenerate.
-- **Hero screenshot**: the landing hero shows a real composite capture
-  (`site/img/hero.webp`, PNG fallback, ADR-0083) of all five surfaces
-  answering one equation: the CLI, the REPL, and the TUI stacked behind
-  the desktop app graphing that same quadratic, with the mobile web app
-  in front. The alt text describes the capture and is localized
-  through the site i18n catalogs (`data-i18n-alt`, key
-  `hero-shot-alt`), with the static English string as the no-JS
-  fallback. The image is dark in both themes, like the terminal card
-  above it. The terminal card stages copy-pasteable example commands
+- **Hero figure**: the landing hero is an accessible inline SVG graph
+  of y = x² − 5x − 6 (ADR-0101, ticket #377) — the same quadratic the
+  terminal card's second command solves. The figure styles itself from
+  the theme's CSS custom properties, so it recolors per theme (light
+  and dark) with no bitmap; it carries `role="img"` with a localized
+  `<title>` (the accessible name) and `<desc>`, and a localized visible
+  caption (`hero-figure-title`, `hero-figure-desc`, `hero-figure-caption`
+  in the site i18n catalogs), with the static English markup as the
+  no-JS fallback. The real composite capture (`site/img/hero.png`,
+  ADR-0083) remains the `og:image`/`twitter:image` for link previews.
+  The terminal card stages copy-pasteable example commands
   (ADR-0032); the header nav (landing, privacy, guide pages) carries an
   App link to `/pwa/` in all eight locales.
 - **Icon**: the epher mark is the monogram "e" (from the epher.svg artwork)
