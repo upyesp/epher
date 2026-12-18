@@ -32,9 +32,9 @@
 ;;   produced is saved as an SVG file and opened with the system
 ;;   viewer.  `g' in the results buffer re-runs, `q' closes it.
 ;;
-;; Required prerequisite: the `epher-lsp' server binary. Without it,
+;; Required prerequisite: the `epher-lsp' server binary.  Without it,
 ;; epher files only get highlighting; the inline answers, diagnostics,
-;; and script runs all come from the server. Download the build for
+;; and script runs all come from the server.  Download the build for
 ;; your operating system from the releases page; per-platform
 ;; instructions are in the README and on the epher website, in the Any
 ;; LSP client section of the IDE Extensions page:
@@ -226,7 +226,7 @@ same character, at least as long, and nothing else on the line."
          (string-match-p "\\`[ \t]*\\'" (substring rest (length marker))))))
 
 (defun epher--fence-first-word (info)
-  "The info string's first word: the language name."
+  "The first word of INFO: the language name."
   (if (string-match "\\`[ \t\r\n]*\\([^ \t\r\n]+\\)" info)
       (match-string 1 info)
     ""))
@@ -238,7 +238,7 @@ crates/projection/src/markdown.rs): up to three leading spaces, three or
 more of one fence character, the info string's first word equal to
 `epher' case-insensitively, a closing fence the same character at
 least as long with nothing else on the line, and an unclosed fence
-runs to end of file. Fence lines inside another (non-epher) fence
+runs to end of file.  Fence lines inside another (non-epher) fence
 are content, not fence lines, so the walk tracks the enclosing
 fence."
   (let ((fence nil) (in-epher nil) (content nil))
@@ -276,12 +276,12 @@ fence."
 ;;;###autoload
 (defun epher-eglot-ensure-in-markdown ()
   "Attach the epher language server to the current markdown buffer.
-An explicit opt-in (ADR-0088): only this buffer is affected. The
+An explicit opt-in (ADR-0088): only this buffer is affected.  The
 command refuses buffers without an epher fence with content, so
-prose-only markdown never starts a server. After it answers, the
+prose-only markdown never starts a server.  After it answers, the
 buffer has everything an epher-mode buffer has: live diagnostics,
 inline answers as inlay hints, hover, completion, and `epher-run'
-through the document's fences. Requires `markdown-mode' (the
+through the document's fences.  Requires `markdown-mode' (the
 language id eglot sends (the buffer's mode name minus -mode) is
 then exactly the \"markdown\" the server projects on)."
   (interactive)
@@ -333,10 +333,10 @@ then exactly the \"markdown\" the server projects on)."
 Key bindings: \\{epher-run-mode-map}")
 
 (defun epher-run--grid-body (grid hang)
-  "One matrix as padded grid rows (ADR-0078 R3): cells padded to
-their column's width, columns joined with two spaces, the wire
-prefix on the first row, the suffix on the last, continuation
-rows indented HANG spaces."
+  "Return GRID as padded grid rows (ADR-0078 R3).
+Cells are padded to their column's width, columns joined with
+two spaces, the wire prefix on the first row, the suffix on the
+last, continuation rows indented HANG spaces."
   (let* ((rows (append (plist-get grid :cells) nil))
          (widths (append (plist-get grid :widths) nil))
          (prefix (or (plist-get grid :prefix) ""))
@@ -362,10 +362,10 @@ rows indented HANG spaces."
           (setq i (1+ i)))))))
 
 (defun epher-run--list-body (list width hang)
-  "A long list folded at the threshold (ADR-0078 R3): the shown
-elements with a (+n more) note, the hidden tail on its own rows,
-wrapped on element boundaries to WIDTH. Returns (ROWS .
-TAIL-ROWS)."
+  "Fold LIST at the threshold (ADR-0078 R3).
+The shown elements with a (+n more) note, the hidden tail on its
+own rows, wrapped on element boundaries to WIDTH, continuation
+rows indented HANG spaces.  Returns (ROWS . TAIL-ROWS)."
   (let* ((elements (append (plist-get list :elements) nil))
          (hidden (or (plist-get list :hidden) 0))
          (shown-count (max 0 (- (length elements) hidden)))
@@ -399,11 +399,11 @@ TAIL-ROWS)."
       (cons (nreverse rows) tail-rows))))
 
 (defun epher-run--wrap-segments (segments width hang plain-text)
-  "The terminal pane's wrap (ADR-0078 R2) over the wire's
-soft-break SEGMENTS: rows no wider than WIDTH, continuation rows
-indented HANG spaces, breaks never inside a number. PLAIN-TEXT is
-the pane's display text, whose `= ' voice the first segment may
-need to shed."
+  "The terminal pane's wrap (ADR-0078 R2).
+Over the wire's soft-break SEGMENTS: rows no wider than WIDTH,
+continuation rows indented HANG spaces, breaks never inside a
+number.  PLAIN-TEXT is the pane's display text, whose `= ' voice
+the first segment may need to shed."
   (let* ((width (max width 8))
          (indent (make-string (min hang width) ?\s))
          (segs (append segments nil)))
@@ -460,14 +460,16 @@ need to shed."
       (nreverse rows))))
 
 (defun epher-run--pane-line-rows (pane width verbatim)
-  "One wire presentation line's display rows, propertized. Faces
-ride the tier (ADR-0078): the setup echo dims, a failure stays an
+  "Return one wire presentation line's display rows, propertized.
+PANE supplies the line and WIDTH bounds the wrap.  Faces ride
+the tier (ADR-0078): the setup echo dims, a failure stays an
 error (ADR-0079), a labeled result keeps the success color; the
 verdict wears its glyph; a matrix renders as padded grid rows, a
 long list folded with its hidden tail, a plain line wrapped at
-the wire's soft-break segments, never mid-number. VERBATIM rides
-every row for copy and hover. Returns (ROWS . FOLD-COUNT), where
-FOLD-COUNT is the hidden tail sitting behind the last rows."
+the wire's soft-break segments, never mid-number.  VERBATIM
+rides every row for copy and hover.  Returns (ROWS .
+FOLD-COUNT), where FOLD-COUNT is the hidden tail sitting behind
+the last rows."
   (let* ((kind (plist-get pane :kind))
          (face (cond ((string= kind "setup") 'epher-run-setup-face)
                      ((string= kind "error") 'error)
@@ -503,10 +505,11 @@ FOLD-COUNT is the hidden tail sitting behind the last rows."
         (setq i (1+ i))))))
 
 (defun epher-run--statement-rows (statement width)
-  "One statement's display rows: the run's presentation applied
-when it carries one, the verbatim display alone otherwise (an
-older server). Returns (ROWS . ANSWER), ANSWER non-nil when the
-statement carries the run's answer (ADR-0078 R4)."
+  "Return STATEMENT's display rows; WIDTH bounds the panes.
+The run's presentation applies when it carries one, the verbatim
+display alone otherwise (an older server).  Returns (ROWS .
+ANSWER), ANSWER non-nil when the statement carries the run's
+answer (ADR-0078 R4)."
   (let* ((display (plist-get statement :display))
          (presentation (plist-get statement :presentation))
          (err (eq (plist-get statement :error) t))
@@ -547,8 +550,8 @@ statement carries the run's answer (ADR-0078 R4)."
                 (append buffer-invisibility-spec '(epher-run-fold)))))
 
 (defun epher-run--copy-verbatim ()
-  "Copy the verbatim output of the row at point (ADR-0078's first
-rule: copy never sees the shaped text)."
+  "Copy the verbatim output of the row at point.
+The copy never sees the shaped text (ADR-0078's first rule)."
   (interactive)
   (let ((verbatim (get-text-property (line-beginning-position)
                                      'epher-verbatim)))
