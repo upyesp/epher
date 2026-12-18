@@ -724,6 +724,25 @@ a:hover {
   color: var(--muted);
 }
 
+/* Ragged last row: 5 cards in a 3-column grid leave the last row one
+   card short, so the trailing card spans the two remaining columns and
+   both rows end flush. At 2-column widths the same span fills that
+   grid's last row too; below ~572px the grid runs a single column and
+   the rule must not apply, because a span wider than the grid creates
+   an implicit column and overflows the page. Auto-placement keeps the
+   DOM order, so the span is visual-only (reading/tab order unchanged). */
+@media (min-width: 572px) {
+  .feature-grid > .feature-card:last-child:nth-child(odd) {
+    grid-column: span 2;
+  }
+
+  /* the spanning card is ~2 tracks wide: keep its text at the natural
+     single-card measure instead of stretching lines across both */
+  .feature-grid > .feature-card:last-child p {
+    max-width: 46ch;
+  }
+}
+
 /* --- build cards --------------------------------------------------------- */
 
 .builds {
@@ -785,6 +804,25 @@ a:hover {
   display: grid;
   gap: 0.6rem;
   margin-block-end: 0.5rem;
+}
+
+/* Ragged last row (same fix as the features grid above): with four cards
+   in a 3-column grid the web-app card is the lone remainder. A span 2
+   cannot close its row — sparse auto-placement fills columns 1-2 and the
+   hole moves to column 3 — so the card spans the full row (1 / -1), the
+   only placement that leaves no hole, like the .one-install lead above.
+   2-column widths already pair the four cards flush, and a single-column
+   grid must not span, so the rule is confined to the 3-column range. */
+@media (min-width: 861px) {
+  .cards > .card:last-child {
+    grid-column: 1 / -1;
+  }
+
+  /* full row is ~3 tracks wide: cap the text measure so lines and the
+     button keep a natural width instead of stretching edge to edge */
+  .cards > .card:last-child > p {
+    max-width: 64ch;
+  }
 }
 
 /* --- the Linux card's install tabs (ADR-0061) --------------------------- */
