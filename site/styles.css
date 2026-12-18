@@ -642,17 +642,81 @@ a:hover {
   color: #f2f4f6;
 }
 
-/* The hero screenshot (ADR-0083): a real capture of all five surfaces
-   answering one equation. It is dark in both themes, like the terminal
-   card above it, so it keeps the dark-theme border and a shadow to sit
-   consistently on either palette. */
-.hero-shot {
+/* The hero graph (ticket #377): an inline SVG plotting the same
+   quadratic the terminal card's second command solves. It inherits the
+   theme's custom properties, so it recolors per theme with no extra
+   machinery; all strokes are non-scaling, so hairlines stay hairlines
+   and the curve keeps a constant screen width. The card matches the
+   terminal card above it (same grid column, same border radius and
+   shadow) and carries no animation. */
+.hero-figure {
+  margin: 0;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 0.75rem 0.75rem 0.4rem;
+}
+
+/* The plot keeps left-to-right order even on RTL pages; the caption
+   below follows the page direction. */
+.hero-figure-plot {
+  direction: ltr;
+}
+
+/* The viewBox (720×470) sets the aspect ratio, so there is no layout
+   shift while fonts and images load. */
+.hero-figure svg {
   display: block;
   width: 100%;
   height: auto;
-  border: 1px solid var(--terminal-border);
-  border-radius: 14px;
-  box-shadow: var(--shadow);
+  aspect-ratio: 720 / 470;
+}
+
+/* SVG text sizes are viewBox units: at the hero's ≈437px rendered
+   width (SVG ≈411px inside the card padding), 22 units land at ≈12.6px
+   on screen (≥12.5px). A faint halo in the panel color (paint-order:
+   stroke) keeps labels readable where a gridline passes underneath. */
+.hero-figure text {
+  font-size: 22px;
+  font-weight: 500;
+  fill: var(--muted);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.hero-figure .hero-grid {
+  stroke: var(--border);
+}
+
+.hero-figure .hero-axis,
+.hero-figure .hero-tick {
+  stroke: var(--muted);
+}
+
+.hero-figure .hero-curve {
+  stroke: var(--accent);
+  stroke-width: 2px;
+}
+
+.hero-figure .hero-poi circle {
+  fill: var(--accent);
+  stroke: var(--panel);
+  stroke-width: 2px;
+}
+
+.hero-figure .hero-poi-label text {
+  fill: var(--text);
+  font-weight: 600;
+}
+
+.hero-figure figcaption {
+  padding: 0.45rem 0.5rem 0.35rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+  text-align: center;
 }
 
 @media (max-width: 959px) {
