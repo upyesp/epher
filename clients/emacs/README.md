@@ -77,8 +77,37 @@ From MELPA, once the package is published: add MELPA to
 M-x package-install RET epher RET
 ```
 
-From this repository, today: put `epher.el` on your `load-path` and
-load it. With use-package:
+From this repository, today: `package-vc-install` (built in
+since Emacs 29) installs it from git, no clone needed. The
+`:lisp-dir` matters because the file lives at
+`clients/emacs/epher.el`, not the repository root:
+
+```elisp
+(package-vc-install
+ '(epher :url "https://github.com/upyesp/epher"
+         :lisp-dir "clients/emacs"))
+```
+
+With use-package, the `:vc` keyword (built in since Emacs 30)
+declares the same in your init file:
+
+```elisp
+(use-package epher
+  :vc (:url "https://github.com/upyesp/epher"
+       :lisp-dir "clients/emacs"))
+```
+
+Third-party package managers work too; they need `:files` for the
+nested file. With straight.el:
+
+```elisp
+(straight-use-package
+ '(epher :type git :host github :repo "upyesp/epher"
+         :files ("clients/emacs/epher.el")))
+```
+
+elpaca takes the same `:files`. Or clone the repository yourself
+and put `epher.el` on your `load-path`. With use-package:
 
 ```elisp
 (use-package epher
