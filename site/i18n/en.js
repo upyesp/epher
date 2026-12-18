@@ -46,7 +46,7 @@ window.EPHER_I18N["en"] = {
   "tagline": "a scriptable, graphing calculator, built for blind astronomers and open to everyone",
   "hero-figure-title": "Graph of y = x² − 5x − 6 showing its roots at −1 and 6 and its minimum at (2.5, −12.25)",
   "hero-figure-desc": "A parabola opening upward. The curve crosses the x-axis at x = −1 and x = 6 and reaches its lowest point, the minimum, at (2.5, −12.25).",
-  "hero-figure-caption": "y = x² − 5x − 6, drawn by epher — roots and minimum marked",
+  "hero-figure-caption": "y = x² − 5x − 6, drawn by epher: roots and minimum marked",
   "lede-a": "epher is…",
   "lede-lang-pre": "math as code (MaC), a mathematical ",
   "lede-lang-link": "language",

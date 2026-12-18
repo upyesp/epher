@@ -666,6 +666,18 @@ a:hover {
   direction: ltr;
 }
 
+/* The IDE page (ide.html) still uses a real capture for its own hero.
+   Restored from the pre-#377 rule: without width:100%/height:auto the
+   img renders at its natural 2000px width and overflows the page. */
+.hero-shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--terminal-border);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
 /* The viewBox (-50 0 770 480) sets the aspect ratio, so there is no layout
    shift while fonts and images load. The canvas reaches past the plot
    frame so the labels never clip. */

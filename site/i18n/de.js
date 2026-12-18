@@ -46,7 +46,7 @@ window.EPHER_I18N["de"] = {
   "tagline": "Ein skriptfähiger Grafikrechner, gebaut für blinde Astronomen und offen für alle",
   "hero-figure-title": "Graph von y = x² − 5x − 6 mit den Nullstellen bei −1 und 6 und dem Minimum bei (2.5, −12.25)",
   "hero-figure-desc": "Eine nach oben geöffnete Parabel. Die Kurve schneidet die x-Achse bei x = −1 und x = 6 und erreicht ihren tiefsten Punkt, das Minimum, bei (2.5, −12.25).",
-  "hero-figure-caption": "y = x² − 5x − 6, gezeichnet von epher — Nullstellen und Minimum markiert",
+  "hero-figure-caption": "y = x² − 5x − 6, gezeichnet von epher: Nullstellen und Minimum markiert",
   "lede-a": "epher ist…",
   "lede-lang-pre": "Mathe als Code (MaC), eine mathematische ",
   "lede-lang-link": "Sprache",

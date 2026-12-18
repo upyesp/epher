@@ -46,7 +46,7 @@ window.EPHER_I18N["pt"] = {
   "tagline": "Uma calculadora gráfica com scripts, feita para astrônomos cegos e aberta a todos",
   "hero-figure-title": "Gráfico de y = x² − 5x − 6 com as raízes em −1 e 6 e o mínimo em (2.5, −12.25)",
   "hero-figure-desc": "Uma parábola com concavidade para cima. A curva cruza o eixo x em x = −1 e x = 6 e atinge o seu ponto mais baixo, o mínimo, em (2.5, −12.25).",
-  "hero-figure-caption": "y = x² − 5x − 6, desenhado pelo epher — raízes e mínimo marcados",
+  "hero-figure-caption": "y = x² − 5x − 6, desenhado pelo epher: raízes e mínimo marcados",
   "lede-a": "epher é…",
   "lede-lang-pre": "matemática como código (MaC), uma ",
   "lede-lang-link": "linguagem",
