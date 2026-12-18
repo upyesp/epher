@@ -76,7 +76,7 @@
     <nav class="site-nav" id="site-nav" hidden aria-label="Main" data-i18n-aria="nav-label">
       <a href="pwa/" data-i18n="nav-app">App</a>
       <div class="docs">
-        <button type="button" class="docs-toggle" id="docs-toggle" aria-expanded="false" aria-controls="docs-menu" aria-haspopup="true">
+        <button type="button" class="docs-toggle" id="docs-toggle" aria-expanded="false" aria-controls="docs-menu">
           <span data-i18n="nav-docs">Docs</span>
           <svg class="icon-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
         </button>
@@ -96,8 +96,10 @@
       </a>
     </nav>
     <div class="header-controls">
-      <button type="button" id="theme-toggle" class="icon-btn" aria-pressed="false">
-        <!-- the visible label names the theme the button switches TO -->
+      <!-- the visible label names the theme the button switches TO; the button
+             deliberately carries no aria-pressed: the accessible name already
+             states the action, and a permanently-false pressed state is stale -->
+      <button type="button" id="theme-toggle" class="icon-btn">
         <svg class="icon-moon" aria-hidden="true" viewBox="0 0 24 24">
           <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z" />
         </svg>
