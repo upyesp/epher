@@ -53,6 +53,18 @@ Remaining human checks before the PR:
 
 ## Status
 
+- 2026-12-18: riscy's third comment (2026-11-15) on `melpa/melpa#10256`
+  left one blocking question, to what extent Pete personally maintains
+  the Emacs package given the AI-driven multi-client repo, and one code
+  request, the docstring keymap idiom, plus his suggestions about
+  git-install instructions in the README. This round landed upstream:
+  `f9b4718` uses the keymap idiom in the `epher-run-mode` docstring,
+  `32158a8` clears the current checkdoc findings, `3d7fc65` documents
+  the git install methods in the client README, and `996fc9a` with
+  `be15d59` add the new emacs-lint CI workflow (byte-compile,
+  package-lint, checkdoc). Next step: Pete replies to riscy
+  personally, linking the landed commits. Agents never draft, post, or
+  edit anything on the MELPA PR; PR communication is Pete's alone.
 - 2026-11-14: riscy's second comment (2026-10-18) asked for the summary
   line to name the mode, not the language, and the PR has carried the
   `awaiting-upstream` label since 2026-11-01. Fixed on main: line 1 now
