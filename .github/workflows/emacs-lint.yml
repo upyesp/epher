@@ -65,7 +65,10 @@ jobs:
         run: |
           set -euo pipefail
           git clone --depth 1 https://github.com/purcell/package-lint /tmp/package-lint
-          emacs --batch --eval '(add-to-list (quote load-path) "/tmp/package-lint") (require (quote package-lint)) (package-lint-batch-and-exit "clients/emacs/epher.el")'
+          # Deterministic batch form: require the library, hand the file
+          # over through command-line-args-left (the function takes no
+          # arguments and reads that variable), exit nonzero on findings.
+          emacs --batch --eval '(progn (add-to-list (quote load-path) "/tmp/package-lint") (require (quote package-lint)) (setq command-line-args-left (list "clients/emacs/epher.el")) (package-lint-batch-and-exit))'
 
       - name: checkdoc (zero findings)
         run: |
