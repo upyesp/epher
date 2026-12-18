@@ -666,27 +666,37 @@ a:hover {
   direction: ltr;
 }
 
-/* The viewBox (720×470) sets the aspect ratio, so there is no layout
-   shift while fonts and images load. */
+/* The viewBox (-50 0 770 480) sets the aspect ratio, so there is no layout
+   shift while fonts and images load. The canvas reaches past the plot
+   frame so the labels never clip. */
 .hero-figure svg {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 720 / 470;
+  aspect-ratio: 770 / 480;
 }
 
-/* SVG text sizes are viewBox units: at the hero's ≈437px rendered
-   width (SVG ≈411px inside the card padding), 22 units land at ≈12.6px
-   on screen (≥12.5px). A faint halo in the panel color (paint-order:
-   stroke) keeps labels readable where a gridline passes underneath. */
+/* SVG text sizes are viewBox units (inside an SVG, CSS px = viewBox
+   units). Base 30: at the hero's ≈437px rendered width (SVG ≈411px
+   inside the card padding) 30 units land at ≈16.6px on screen. Below
+   480px the figure spans the viewport and shrinks (≈262px at 320px),
+   so the bump holds every label ≥12px there. A faint halo in the
+   panel color (paint-order: stroke) keeps labels readable where a
+   gridline passes underneath. */
 .hero-figure text {
-  font-size: 22px;
+  font-size: 30px;
   font-weight: 500;
   fill: var(--muted);
   paint-order: stroke;
   stroke: var(--panel);
-  stroke-width: 4px;
+  stroke-width: 5px;
   stroke-linejoin: round;
+}
+
+@media (max-width: 479px) {
+  .hero-figure text {
+    font-size: 35px;
+  }
 }
 
 .hero-figure .hero-grid {
@@ -960,7 +970,7 @@ a:hover {
 }
 
 .card .note {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 /* --- prose pages (about, privacy) ---------------------------------------- */
