@@ -284,11 +284,13 @@
              at every rendered size; no bitmap, no animation. -->
         <figure class="hero-figure">
           <div class="hero-figure-plot" dir="ltr">
-            <svg viewBox="0 0 720 470" role="img" aria-labelledby="hero-figure-title hero-figure-desc" focusable="false">
+            <svg viewBox="-50 0 770 480" role="img" aria-labelledby="hero-figure-title hero-figure-desc" focusable="false">
               <title id="hero-figure-title" data-i18n="hero-figure-title">Graph of y = x² − 5x − 6 showing its roots at −1 and 6 and its minimum at (2.5, −12.25)</title>
               <desc id="hero-figure-desc" data-i18n="hero-figure-desc">A parabola opening upward. The curve crosses the x-axis at x = −1 and x = 6 and reaches its lowest point, the minimum, at (2.5, −12.25).</desc>
               <!-- Plot frame: x ∈ [−2.2, 7.7], y ∈ [−14, 6] mapped onto
-                   viewBox units (sx = 660/9.9, sy = 428/20). The curve is
+                   viewBox units (sx = 660/9.9, sy = 428/20); the canvas
+                   extends past the frame (50 left, 8/14 down) so larger
+                   labels stay inside the viewBox. The curve is
                    y = x² − 5x − 6; a parabola segment is exactly one
                    quadratic Bézier, so the path below is the exact plot
                    (control point at the tangents' intersection), clipped
@@ -310,16 +312,16 @@
                    frame (every 2nd y tick carries a label; the odd ticks
                    still show their gridline) -->
               <g class="hero-tick-label" text-anchor="middle">
-                <text x="63.33" y="458">−2</text>
-                <text x="130" y="458">−1</text>
-                <text x="196.67" y="458">0</text>
-                <text x="263.33" y="458">1</text>
-                <text x="330" y="458">2</text>
-                <text x="396.67" y="458">3</text>
-                <text x="463.33" y="458">4</text>
-                <text x="530" y="458">5</text>
-                <text x="596.67" y="458">6</text>
-                <text x="663.33" y="458">7</text>
+                <text x="63.33" y="466">−2</text>
+                <text x="130" y="466">−1</text>
+                <text x="196.67" y="466">0</text>
+                <text x="263.33" y="466">1</text>
+                <text x="330" y="466">2</text>
+                <text x="396.67" y="466">3</text>
+                <text x="463.33" y="466">4</text>
+                <text x="530" y="466">5</text>
+                <text x="596.67" y="466">6</text>
+                <text x="663.33" y="466">7</text>
               </g>
               <g class="hero-tick-label" text-anchor="end">
                 <text x="44" y="57.8">4</text>
@@ -339,9 +341,8 @@
               <path class="hero-curve" clip-path="url(#hero-figure-clip)" fill="none" vector-effect="non-scaling-stroke" d="M78.53 8Q363.33 789.1 648.13 8" />
               <!-- points of interest: roots (−1, 0) and (6, 0), the
                    minimum (2.5, −12.25); labels sit in curve-free zones
-                   (left root below-left of its dot, right root
-                   below-right of its dot, minimum label below-left of
-                   the vertex, under the whole curve) -->
+                   (each root label below-left of its dot, minimum label
+                   below-left of the vertex, under the whole curve) -->
               <g class="hero-poi">
                 <circle cx="130" cy="136.4" r="5" />
                 <circle cx="596.67" cy="136.4" r="5" />
@@ -349,7 +350,7 @@
               </g>
               <g class="hero-poi-label">
                 <text x="124" y="158" text-anchor="end">root (−1, 0)</text>
-                <text x="598" y="158">root (6, 0)</text>
+                <text x="581" y="158" text-anchor="end">root (6, 0)</text>
                 <text x="355" y="428" text-anchor="end">min (2.5, −12.25)</text>
               </g>
             </svg>
@@ -561,7 +562,7 @@ flatpak run org.epher.Desktop</pre>
         <h2 data-i18n="footer-project">Project</h2>
         <ul>
           <li><a href="https://github.com/upyesp/epher" data-i18n="footer-source">Source code on GitHub</a></li>
-          <li><a href="https://github.com/upyesp/epher/releases" data-i18n="footer-release">Downloads come from the latest GitHub release.</a></li>
+          <li><a href="https://github.com/upyesp/epher/releases" data-i18n="footer-release">Releases</a></li>
         </ul>
       </nav>
     </div>

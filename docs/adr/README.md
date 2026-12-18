@@ -107,7 +107,7 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0080 | A constant definition is silent | 2026-10-28 | accepted |
 | 0081 | No em-dashes anywhere in the project (scope amended 2026-12-03: epher content only; the agent harness and skills follow upstream) | 2026-11-02 | accepted |
 | 0082 | The macOS build runs when the Linux and Windows builds run | 2026-11-10 | accepted (supersedes 0075) |
-| 0083 | The landing hero is a real capture of all five surfaces | 2026-11-10 | accepted (supersedes the ADR-0030 hero on this point) |
+| 0083 | The landing hero is a real capture of all five surfaces | 2026-11-10 | superseded (0101) |
 | 0084 | The macOS GUI hands off to the wrapper-free build | 2026-11-11 | accepted (amends 0011) |
 | 0085 | Quaternions are a first-class value with reserved `j` and `k` | 2026-11-18 | accepted (amends 0043, 0065) |
 | 0086 | The REPL edits its line like a shell (amended 2026-11-27: foreign writes reload at the line boundary, and Up ends a stale read; 2026-11-28: the editor's list is the store's, and Up recalls in one press) | 2026-11-20 | accepted |
@@ -125,6 +125,7 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0098 | An error carries a stable message key and typed arguments beside its English Display (amended: the prose carriers hold keyed messages) | 2026-12-04 | accepted (implemented the same day) |
 | 0099 | The SVG export wears core's palette, and a web test keeps the stylesheet honest | 2026-12-04 | accepted (implemented the same day) |
 | 0100 | The Obsidian Extension hosts the engine in-process | 2026-12-08 | accepted |
+| 0101 | The landing hero is an accessible inline SVG graph (supersedes 0083) | 2026-12-18 | accepted |
 
 ## Decision chains
 
