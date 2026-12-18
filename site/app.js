@@ -2,10 +2,13 @@
  *
  * i18n mirrors the Localizer in crates/i18n: device locale auto-detection,
  * a stored user preference, English fallback. The catalogs live in
- * i18n/<lang>.js (loaded before this file as plain scripts; no fetch, so
- * the page also works offline from any mount point); this file applies
- * them by data-i18n / data-i18n-aria / data-i18n-alt / data-i18n-href
- * attributes.
+ * i18n/<lang>.js as plain scripts (no fetch, so the page also works
+ * offline from any mount point): index.html's head inline script loads
+ * en.js plus the negotiated locale pre-paint and stashes the negotiated
+ * locale in window.EPHER_LANG for init() to consume; live switching to
+ * any other locale loads its catalog on demand (loadCatalog). This file
+ * applies the catalogs by data-i18n / data-i18n-aria / data-i18n-alt /
+ * data-i18n-href attributes.
  *
  * Theme: light/dark, defaults to prefers-color-scheme, toggle persisted in
  * localStorage ("epher-theme"). Language preference: "epher-lang".
@@ -74,6 +77,29 @@ function applyLang(lang) {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   document.getElementById("lang-select").value = lang;
+}
+
+/** Load one catalog on demand: live switching to a locale whose catalog
+ *  the head inline script did not pre-paint (it loads en.js plus the
+ *  negotiated locale only). A plain appended <script src>, like the
+ *  catalogs themselves - no fetch, no dynamic import, so this keeps
+ *  working offline and from any mount point. Resolves once the catalog
+ *  has executed (or failed: applyLang then falls back to the English
+ *  dictionary, exactly as a failed catalog did when every page loaded
+ *  all of them). Pages whose HTML still loads all eight catalogs never
+ *  reach the append: MESSAGES[lang] is already there. */
+function loadCatalog(lang) {
+  return new Promise((resolve) => {
+    if (MESSAGES[lang]) {
+      resolve();
+      return;
+    }
+    const script = document.createElement("script");
+    script.onload = () => resolve();
+    script.onerror = () => resolve();
+    script.src = `i18n/${lang}.js`;
+    document.head.appendChild(script);
+  });
 }
 
 function setTheme(theme) {
@@ -221,13 +247,23 @@ function initLinuxTabs() {
 }
 
 function init() {
-  let stored = null;
-  try {
-    stored = localStorage.getItem("epher-lang");
-  } catch (e) {
-    /* ignore */
+  // The head inline script negotiated the locale pre-paint with exactly
+  // this file's semantics (stored preference -> navigator.languages walk
+  // -> English fallback), document.write'd the matching catalogs, and
+  // stashed the result. Consume it so the head script and applyLang
+  // cannot disagree; the recompute below is only the fallback for pages
+  // whose HTML predates the head script (they still load every catalog).
+  if (SUPPORTED.includes(window.EPHER_LANG)) {
+    applyLang(window.EPHER_LANG);
+  } else {
+    let stored = null;
+    try {
+      stored = localStorage.getItem("epher-lang");
+    } catch (e) {
+      /* ignore */
+    }
+    applyLang(stored && SUPPORTED.includes(stored) ? stored : detect());
   }
-  applyLang(stored && SUPPORTED.includes(stored) ? stored : detect());
 
   const theme =
     document.documentElement.dataset.theme === "dark" ? "dark" : "light";
@@ -238,14 +274,32 @@ function init() {
     setTheme(current);
   });
 
-  document.getElementById("lang-select").addEventListener("change", (e) => {
-    applyLang(e.target.value);
+  const langSelect = document.getElementById("lang-select");
+  const finishSwitch = (lang) => {
+    langSelect.disabled = false;
+    applyLang(lang);
     try {
-      localStorage.setItem("epher-lang", e.target.value);
+      localStorage.setItem("epher-lang", lang);
     } catch (err) {
       /* ignore */
     }
     setTheme(document.documentElement.dataset.theme); // refresh toggle label
+  };
+  // Superseded selections: if the user picks another locale while a
+  // catalog is still loading, only the latest choice applies (and only
+  // the latest load re-enables the select).
+  let switchSeq = 0;
+  langSelect.addEventListener("change", async (e) => {
+    const lang = e.target.value;
+    const seq = ++switchSeq;
+    if (!MESSAGES[lang]) {
+      // Honest loading state while the catalog downloads; nothing is
+      // announced (no status region exists on this page).
+      langSelect.disabled = true;
+      await loadCatalog(lang);
+      if (seq !== switchSeq) return;
+    }
+    finishSwitch(lang);
   });
 
   initMenu();
