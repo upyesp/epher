@@ -173,7 +173,7 @@ truth); the design rationale and research live in
 
 | Criterion | Status | Evidence / notes |
 |---|---|---|
-| 1.4.3 Contrast (AA) | PASS | light: text 17.0:1, muted 6.4:1, links 5.5:1, primary button 5.5:1. dark: text 16.9:1, muted 6.6:1, links 12.5:1, primary button 11.4:1. |
+| 1.4.3 Contrast (AA) | PASS | light: text 17.0:1, muted 6.4:1, links 5.5:1, primary button 5.5:1. dark: text 16.9:1, muted 6.6:1, links 12.5:1, primary button 11.4:1. Hero figure (ADR-0101: the landing hero is an inline SVG `role="img"` styled from the theme tokens; labels measured against the figure's `--panel` background): light POI labels 15.86:1, tick labels 6.12:1; dark POI labels 15.27:1, tick labels 5.97:1. |
 | 1.4.11 Non-text contrast | PASS | Icons/rings ≥ 3.7:1 (light) / 11.0:1 (dark); interactive control borders and card edges 6.8:1 (light) / 3.5:1 (dark, 3.1:1 vs panel). |
 | 1.4.1 Use of color | PASS | No color-only indicators; links are underlined. |
 | 2.1.1 Keyboard | PASS | The disclosure (hamburger) nav is a native `button`; the Docs item is a second disclosure button with its own panel of links; links are real anchors; no pointer-only interaction. |
