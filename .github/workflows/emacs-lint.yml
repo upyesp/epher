@@ -1,0 +1,78 @@
+# Lint the Emacs client (clients/emacs) on every change: byte-compile,
+# package-lint, and checkdoc.
+#
+# The client is authored here and ships by copy (it is packaged into
+# epher-emacs.zip by build-installers.yml and submitted to MELPA from
+# this tree), so a byte-compile warning or a package-lint finding
+# surfaces in MELPA's own checker before anyone runs it locally. This
+# workflow is what actually runs the checks on change (melpa/melpa#10256
+# readiness, #386).
+#
+# Each check is strict on purpose:
+#   - batch-byte-compile must produce zero Warning/Error lines: byte
+#     compile warnings in the packaged file are noise MELPA flags.
+#   - package-lint-batch-and-exit exits nonzero on any finding; it
+#     encodes the MELPA package guidelines.
+#   - checkdoc-file returns t only when the docstrings and headers are
+#     fully clean.
+#
+# The Emacs version is pinned to a stable 30.x release so a new Emacs
+# release cannot break this build by surprise. Bump the pin
+# deliberately, after running all three checks locally against
+# clients/emacs/epher.el.
+name: emacs client lint
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "clients/emacs/**"
+      - ".github/workflows/emacs-lint.yml"
+  pull_request:
+    paths:
+      - "clients/emacs/**"
+      - ".github/workflows/emacs-lint.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: byte-compile + package-lint + checkdoc
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: purcell/setup-emacs@master
+        with:
+          version: 30.1
+
+      - name: byte-compile (warning-free)
+        run: |
+          set -euo pipefail
+          output="$(emacs --batch -f batch-byte-compile clients/emacs/epher.el 2>&1)"
+          rm -f clients/emacs/epher.elc
+          printf '%s\n' "$output"
+          # Any Warning or Error line fails the step.
+          if printf '%s\n' "$output" | grep -E '(Warning|Error)'; then
+            echo "::error::byte-compile emitted warnings/errors"
+            exit 1
+          fi
+
+      - name: package-lint
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/purcell/package-lint /tmp/package-lint
+          emacs --batch --eval '(add-to-list (quote load-path) "/tmp/package-lint") (require (quote package-lint)) (package-lint-batch-and-exit "clients/emacs/epher.el")'
+
+      - name: checkdoc (zero findings)
+        run: |
+          set -euo pipefail
+          output="$(emacs --batch --eval '(princ (checkdoc-file "clients/emacs/epher.el"))' 2>/dev/null)"
+          printf '%s\n' "$output"
+          if [ "$output" != "t" ]; then
+            echo "::error::checkdoc reported findings"
+            exit 1
+          fi
