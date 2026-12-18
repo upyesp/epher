@@ -151,79 +151,30 @@ jobs:
         env:
           PAT: ${{ secrets.VS_MARKETPLACE_PAT }}
         run: |
-          # Runner images move under this job: windows-latest moved from
-          # VS 17 to VS 18 mid-train, and the new image's VsixPublisher
-          # failed to load its own MSAL (VsixPub0031, Microsoft.Identity
-          # .Client binding mismatch). So: try every installed VS
-          # instance's VsixPublisher; beside the exe, lay the exact
-          # MSAL the binary asks for (fetched from nuget.org). The pins
-          # drift when Microsoft updates the VSSDK, so on a binding
-          # failure the required version is parsed out of the error text
-          # and that exact MSAL is fetched before the retry; on any other
-          # login failure purge stale GAC copies of MSAL (they shadow
-          # the app-dir copy for strong-named assemblies) and retry
-          # once. The first instance that logs in does the publish.
-          $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
-          $instances = & $vswhere -products * -format json | ConvertFrom-Json |
-            Sort-Object { [version]$_.installationVersion }
-          if (-not $instances) { Write-Error "no Visual Studio installation found by vswhere"; exit 1 }
-
-          function Place-Msal([string]$binDir, [string[]]$assemblyVersions) {
-            # nuget serves package versions without the trailing .0 of an
-            # assembly version (4.87.0.0 ships as 4.87.0), so try both.
-            $zip = Join-Path $env:RUNNER_TEMP "msal.zip"
-            foreach ($av in $assemblyVersions) {
-              foreach ($v in @($av, ($av -replace '\.0$', ''))) {
-                try {
-                  Invoke-WebRequest "https://www.nuget.org/api/v2/package/Microsoft.Identity.Client/$v" -OutFile $zip
-                  Expand-Archive $zip (Join-Path $env:RUNNER_TEMP "msal") -Force
-                  $dll = Get-ChildItem (Join-Path $env:RUNNER_TEMP "msal") -Recurse -Filter Microsoft.Identity.Client.dll |
-                    Where-Object { $_.FullName -match "net4[578]" } | Select-Object -First 1
-                  if ($dll) { Copy-Item $dll.FullName $binDir -Force; Write-Host "placed MSAL $v beside the publisher"; return }
-                } catch { Write-Host "msal $v fetch failed: $_" }
-              }
-            }
-            Write-Host "no MSAL placed; proceeding with the installation's own"
+          # Do not use the windows-latest image's own VsixPublisher. The
+          # VS 18.13 build shipped with Microsoft.VSSDK.BuildTools
+          # 18.13.1091 (2026-12-09) refuses every upload with VS30063
+          # "not authorized" before it even looks at the PAT
+          # (madskristensen/publish-marketplace#4, Corsinvest/cv4vs-agents
+          # #382). Pin the last known-good VSSDK.BuildTools from
+          # nuget.org: it ships VsixPublisher.exe beside the matching MSAL
+          # in lib\. Bump the pin once a fixed VSSDK ships.
+          $vssdkVersion = "18.12.1606"
+          $zip = Join-Path $env:RUNNER_TEMP "vssdk.zip"
+          $toolDir = Join-Path $env:RUNNER_TEMP "vssdk"
+          Invoke-WebRequest "https://www.nuget.org/api/v2/package/Microsoft.VSSDK.BuildTools/$vssdkVersion" -OutFile $zip
+          if (Test-Path $toolDir) { Remove-Item $toolDir -Recurse -Force }
+          Expand-Archive $zip $toolDir -Force
+          $chosen = Join-Path $toolDir "tools\vssdk\bin\VsixPublisher.exe"
+          if (-not (Test-Path $chosen)) {
+            Write-Error "VsixPublisher.exe not found in Microsoft.VSSDK.BuildTools $vssdkVersion"; exit 1
           }
-
-          function Ensure-Msal([string]$binDir) {
-            if (Test-Path (Join-Path $binDir "Microsoft.Identity.Client.dll")) { return }
-            Place-Msal $binDir @("4.87.0.0", "4.85.2.0")
+          Write-Host "using $chosen (Microsoft.VSSDK.BuildTools $vssdkVersion)"
+          $loginLog = & $chosen login -personalAccessToken $env:PAT -publisherName upyesp 2>&1 | Out-String
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host $loginLog
+            Write-Error "VsixPublisher login failed (exit $LASTEXITCODE)"; exit 1
           }
-
-          function Clear-GacMsal {
-            Get-ChildItem "C:\Windows\Microsoft.NET\assembly" -Recurse -Directory -ErrorAction SilentlyContinue |
-              Where-Object { $_.Name -eq "microsoft.identity.client" } |
-              ForEach-Object { Write-Host "purging GAC copy $($_.FullName)"; Remove-Item $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
-          }
-
-          $chosen = $null
-          foreach ($instance in $instances) {
-            $vsroot = $instance.installationPath
-            $publisher = Join-Path $vsroot "VSSDK\VisualStudioIntegration\Tools\Bin\VsixPublisher.exe"
-            if (-not (Test-Path $publisher)) {
-              $publisher = (Get-ChildItem $vsroot -Recurse -Filter VsixPublisher.exe -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
-            }
-            if (-not $publisher) { continue }
-            $binDir = Split-Path $publisher
-            Write-Host "trying $publisher (VS $($instance.installationVersion))"
-            Ensure-Msal $binDir
-            $loginLog = & $publisher login -personalAccessToken $env:PAT -publisherName upyesp 2>&1 | Out-String
-            if ($LASTEXITCODE -eq 0) { $chosen = $publisher; break }
-            # A binding failure names the exact MSAL assembly the binary
-            # wants; fetch precisely that version and retry before
-            # giving up on the instance.
-            if ($loginLog -match "Microsoft\.Identity\.Client, Version=([\d.]+)") {
-              Write-Host "binding failure wants MSAL $($Matches[1]); fetching it and retrying"
-              Place-Msal $binDir @($Matches[1])
-            }
-            Write-Host "login failed (exit $LASTEXITCODE); purging GAC MSAL copies and retrying once"
-            Clear-GacMsal
-            & $publisher login -personalAccessToken $env:PAT -publisherName upyesp 2>&1 | Out-String
-            if ($LASTEXITCODE -eq 0) { $chosen = $publisher; break }
-          }
-          if (-not $chosen) { Write-Error "no Visual Studio instance could log in to the marketplace"; exit 1 }
-          Write-Host "using $chosen"
           $publishLog = Join-Path $env:RUNNER_TEMP "vsixpublisher.log"
           & $chosen publish -payload $env:VSIX -publishManifest vs-publish.json -personalAccessToken $env:PAT 2>&1 |
             Tee-Object -FilePath $publishLog
