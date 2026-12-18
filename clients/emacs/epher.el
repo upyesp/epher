@@ -330,8 +330,7 @@ then exactly the \"markdown\" the server projects on)."
 
 (define-derived-mode epher-run-mode special-mode "epher-run"
   "The transcript of an `epher-run'.
-`g' re-runs the script, `w' copies a row verbatim, `t' unfolds,
-`q' closes the pane.")
+Key bindings: \\{epher-run-mode-map}")
 
 (defun epher-run--grid-body (grid hang)
   "One matrix as padded grid rows (ADR-0078 R3): cells padded to
