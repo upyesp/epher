@@ -170,6 +170,40 @@ jobs:
             Write-Error "VsixPublisher.exe not found in Microsoft.VSSDK.BuildTools $vssdkVersion"; exit 1
           }
           Write-Host "using $chosen (Microsoft.VSSDK.BuildTools $vssdkVersion)"
+          # The package bundles a newer MSAL in lib\ than the publisher
+          # exe references (4.87 vs 4.85.2.0): add the binding redirect
+          # its config lacks so the bundled MSAL loads.
+          $binDir = Split-Path $chosen -Parent
+          $msalPath = Join-Path $binDir "lib\Microsoft.Identity.Client.dll"
+          if (-not (Test-Path $msalPath)) {
+            Write-Error "Microsoft.Identity.Client.dll not found beside the pinned VsixPublisher"; exit 1
+          }
+          $msalVersion = [System.Reflection.AssemblyName]::GetAssemblyName($msalPath).Version.ToString()
+          $configPath = "$chosen.config"
+          $config = [xml](Get-Content $configPath -Raw)
+          $ns = 'urn:schemas-microsoft-com:asm.v1'
+          $nsm = [System.Xml.XmlNamespaceManager]::new($config.NameTable)
+          $nsm.AddNamespace('asm', $ns)
+          $binding = $config.SelectSingleNode('/configuration/runtime/asm:assemblyBinding', $nsm)
+          $dep = $config.SelectSingleNode("/configuration/runtime/asm:assemblyBinding/asm:dependentAssembly[asm:assemblyIdentity/@name='Microsoft.Identity.Client']", $nsm)
+          if (-not $dep) {
+            $dep = $config.CreateElement('dependentAssembly', $ns)
+            $identity = $config.CreateElement('assemblyIdentity', $ns)
+            $identity.SetAttribute('name', 'Microsoft.Identity.Client')
+            $identity.SetAttribute('publicKeyToken', '0a613f4dd989e8ae')
+            $identity.SetAttribute('culture', 'neutral')
+            [void]$dep.AppendChild($identity)
+            [void]$binding.AppendChild($dep)
+          }
+          $redirect = $dep.SelectSingleNode('asm:bindingRedirect', $nsm)
+          if (-not $redirect) {
+            $redirect = $config.CreateElement('bindingRedirect', $ns)
+            [void]$dep.AppendChild($redirect)
+          }
+          $redirect.SetAttribute('oldVersion', "0.0.0.0-$msalVersion")
+          $redirect.SetAttribute('newVersion', $msalVersion)
+          $config.Save($configPath)
+          Write-Host "Msal binding redirect -> $msalVersion"
           $loginLog = & $chosen login -personalAccessToken $env:PAT -publisherName upyesp 2>&1 | Out-String
           if ($LASTEXITCODE -ne 0) {
             Write-Host $loginLog
