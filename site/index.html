@@ -3,7 +3,9 @@
   epher landing page (served at epher.org, see docs/website.md).
   - Languages: en, zh-CN, hi, es, fr, ar, de, pt; auto-detected, stored preference,
     English fallback (mirrors the Localizer in crates/i18n; see app.js).
-    The catalogs live in i18n/<lang>.js (loaded before app.js).
+    The catalogs live in i18n/<lang>.js; the head inline script loads en.js
+    plus the negotiated locale pre-paint (see below), app.js loads further
+    catalogs on demand when the language select switches.
   - Themes: light/dark, defaults to the device preference, toggle persisted.
   - Accessibility: WCAG 2.2 AA (see docs/accessibility.md). The visible
     (English) text is the noscript fallback; app.js swaps in the other
@@ -94,6 +96,62 @@
           if (lang === "ar") document.documentElement.dir = "rtl";
         }
       } catch (e) {}
+      // Negotiate the locale with exactly app.js's semantics (stored
+      // preference -> navigator.languages walk -> English fallback) and
+      // load ONLY the catalogs this visit needs. Keep in sync with
+      // SUPPORTED/detect() in app.js: app.js consumes the negotiated
+      // locale (window.EPHER_LANG) instead of recomputing, so the two
+      // cannot disagree.
+      var SUPPORTED = ["en", "zh-CN", "hi", "es", "fr", "ar", "de", "pt"];
+      var normalize = function (code) {
+        return code.replace("_", "-").toLowerCase();
+      };
+      var locale = null;
+      try {
+        var storedLang = localStorage.getItem("epher-lang");
+        if (storedLang && SUPPORTED.indexOf(storedLang) !== -1) {
+          locale = storedLang;
+        }
+      } catch (e) {}
+      if (!locale) {
+        try {
+          var wanted = (navigator.languages || [navigator.language || "en"]).map(normalize);
+          var i, j;
+          for (i = 0; i < wanted.length && !locale; i++) {
+            for (j = 0; j < SUPPORTED.length; j++) {
+              if (SUPPORTED[j].toLowerCase() === wanted[i]) {
+                locale = SUPPORTED[j];
+                break;
+              }
+            }
+          }
+          for (i = 0; i < wanted.length && !locale; i++) {
+            var prefix = wanted[i].split("-")[0];
+            for (j = 0; j < SUPPORTED.length; j++) {
+              if (SUPPORTED[j].toLowerCase() === prefix) {
+                locale = SUPPORTED[j];
+                break;
+              }
+            }
+          }
+        } catch (e) {}
+      }
+      if (!locale) locale = "en";
+      window.EPHER_LANG = locale;
+      // document.write during parsing is the only no-fetch, offline-safe
+      // way to pick one of N files pre-paint (catalogs are plain scripts
+      // setting window.EPHER_I18N, so the page keeps working from file://
+      // and any mount point). Written inside the head, the scripts block
+      // the parser in document order, so the catalogs are present before
+      // app.js and before DOMContentLoaded - no English flash for
+      // non-English first visits. en.js is always loaded (the fallback
+      // catalog); the negotiated catalog only when it differs. Live
+      // switching to a locale that was not pre-painted loads its catalog
+      // on demand (see loadCatalog in app.js).
+      document.write('<script src="i18n/en.js"><\/script>');
+      if (locale !== "en") {
+        document.write('<script src="i18n/' + locale + '.js"><\/script>');
+      }
     })();
   </script>
   <noscript>
@@ -446,14 +504,9 @@ flatpak run org.epher.Desktop</pre>
     </div>
   </footer>
 
-  <script src="i18n/en.js"></script>
-  <script src="i18n/zh-CN.js"></script>
-  <script src="i18n/hi.js"></script>
-  <script src="i18n/es.js"></script>
-  <script src="i18n/fr.js"></script>
-  <script src="i18n/ar.js"></script>
-  <script src="i18n/de.js"></script>
-  <script src="i18n/pt.js"></script>
+  <!-- Catalogs load pre-paint from the head inline script: en.js plus the
+       negotiated locale only (window.EPHER_LANG). Live switching loads
+       further catalogs on demand (app.js loadCatalog). -->
   <script src="app.js"></script>
 </body>
 </html>
