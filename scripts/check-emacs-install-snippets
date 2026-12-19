@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# Run the git install snippets from clients/emacs/README.md against the live
+# repository in fresh throwaway Emacs processes. Fails when a snippet errors,
+# does not install epher, or leaves epher-mode undefined.
+#
+# Usage: scripts/check-emacs-install-snippets [README path]
+#
+# Runs from the repo root in CI (emacs-install-snippets.yml) and locally with
+# any Emacs 30+ on PATH (override with EMACS=/path/to/emacs). Each route gets
+# its own throwaway user-emacs-directory and package-user-dir, removed after
+# the route passes so the three full clones do not pile up on disk.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+HELPERS="$ROOT/scripts/emacs-install-snippets"
+README="${1:-$ROOT/clients/emacs/README.md}"
+EMACS="${EMACS:-emacs}"
+
+if ! command -v "$EMACS" >/dev/null 2>&1; then
+  echo "check-emacs-install-snippets: Emacs not found: $EMACS" >&2
+  exit 1
+fi
+if [ ! -f "$README" ]; then
+  echo "check-emacs-install-snippets: README not found: $README" >&2
+  exit 1
+fi
+
+TMP_BASE="${TMPDIR:-/tmp}"
+TMP_BASE="${TMP_BASE%/}"
+TMP_ROOT="$(mktemp -d "$TMP_BASE/epher-emacs-install.XXXXXX")"
+cleanup() {
+  if [ "${KEEP_TMP:-0}" = "1" ]; then
+    echo "kept temporary directory: $TMP_ROOT"
+  else
+    rm -rf "$TMP_ROOT"
+  fi
+}
+trap cleanup EXIT
+
+# Fetch straight.el's and elpaca's own installers rather than vendoring
+# copies, so a weekly run exercises the install path a user meets today.
+# Only the epher snippets come from the README.
+STRAIGHT_INSTALLER="$TMP_ROOT/straight-install.el"
+ELPACA_INSTALLER="$TMP_ROOT/elpaca-installer.el"
+curl -fsSL --retry 3 --connect-timeout 20 --max-time 60 \
+  https://raw.githubusercontent.com/radian-software/straight.el/develop/install.el \
+  -o "$STRAIGHT_INSTALLER"
+curl -fsSL --retry 3 --connect-timeout 20 --max-time 60 \
+  https://raw.githubusercontent.com/progfolio/elpaca/master/doc/installer.el \
+  -o "$ELPACA_INSTALLER"
+
+SNIPPET_DIR="$TMP_ROOT/snippets"
+ROUTES_FILE="$SNIPPET_DIR/routes"
+
+echo "extracting git install snippets from $README"
+EPHER_README="$README" EPHER_SNIPPET_DIR="$SNIPPET_DIR" \
+  "$EMACS" -Q --batch -l "$HELPERS/extract.el"
+
+if [ ! -s "$ROUTES_FILE" ]; then
+  echo "check-emacs-install-snippets: extractor wrote no route list: $ROUTES_FILE" >&2
+  exit 1
+fi
+
+run_route() {
+  local route="$1"
+  local dir="$TMP_ROOT/runs/$route"
+  local snippet="$SNIPPET_DIR/$route.el"
+  local log="$dir/emacs.log"
+  local start="$SECONDS"
+  local status=0
+  local prelude=""
+  local -a env_cmd=(
+    env "TEST_HOME=$dir/home/" "TEST_PKGD=$dir/elpa/"
+        "STRAIGHT_INSTALLER=$STRAIGHT_INSTALLER"
+  )
+  local -a emacs_cmd=("$EMACS" -Q --batch)
+  local -a init_eval=(
+    --eval '(setq user-emacs-directory (getenv "TEST_HOME") package-user-dir (getenv "TEST_PKGD"))'
+  )
+
+  mkdir -p "$dir/home" "$dir/elpa"
+
+  case "$route" in
+    package-vc|use-package-vc) prelude="$HELPERS/prelude-package.el" ;;
+    straight) prelude="$HELPERS/prelude-straight.el" ;;
+    elpaca) ;;
+    *)
+      echo "unknown route: $route" >&2
+      exit 1
+      ;;
+  esac
+
+  if [ -n "$prelude" ]; then
+    "${env_cmd[@]}" "${emacs_cmd[@]}" "${init_eval[@]}" \
+      -l "$prelude" \
+      -l "$snippet" \
+      -l "$HELPERS/verify.el" >"$log" 2>&1 || status=$?
+  else
+    # Elpaca queues installs and processes them from after-init-hook, so
+    # finish the init sequence before waiting on its queue and checking.
+    "${env_cmd[@]}" "${emacs_cmd[@]}" \
+      --eval '(setq debug-on-error t after-init-time nil)' \
+      "${init_eval[@]}" \
+      --eval "(run-hooks 'before-init-hook)" \
+      -l "$ELPACA_INSTALLER" \
+      --eval '(setq after-init-time (current-time))' \
+      -l "$snippet" \
+      --eval "(run-hooks 'after-init-hook)" \
+      --eval '(elpaca-wait)' \
+      -l "$HELPERS/verify.el" >"$log" 2>&1 || status=$?
+  fi
+
+  local elapsed=$((SECONDS - start))
+  if [ "$status" -ne 0 ]; then
+    echo "FAIL $route (exit $status, ${elapsed}s); last 200 log lines:" >&2
+    tail -n 200 "$log" | sed 's/^/  /' >&2
+    return 1
+  fi
+  echo "ok $route (${elapsed}s): $(grep -E '^RESULT ' "$log" | tail -n 1 || true)"
+  rm -rf "$dir"
+}
+
+while IFS= read -r route; do
+  [ -n "$route" ] || continue
+  run_route "$route"
+done < "$ROUTES_FILE"
+echo "all Emacs README git install snippets passed"

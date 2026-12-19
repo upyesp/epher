@@ -1,0 +1,39 @@
+# Check the git install snippets in clients/emacs/README.md against the live
+# repository: package-vc-install, use-package :vc, straight.el, and elpaca
+# each run in a throwaway Emacs, and the check fails if a snippet errors or
+# leaves epher-mode undefined (issue #396, follow-up to #395).
+#
+# Why not per-PR: each of the package.el and straight.el routes clones the
+# repository's full history (about 1.5 GB), so running this on every change
+# would be slow and expensive. The risk it guards is drift over time, in the
+# README or in the upstream package managers, so a weekly schedule plus
+# workflow_dispatch is enough to catch a snippet that stopped working.
+#
+# The Emacs version is pinned to the same stable 30.x release as
+# emacs-lint.yml: the use-package :vc snippet requires Emacs 30's built-in
+# support. Bump both pins together, after running the check locally.
+name: emacs install snippets
+
+on:
+  schedule:
+    # Mondays 09:00 UTC.
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  snippets:
+    name: README git install routes
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: purcell/setup-emacs@master
+        with:
+          version: 30.1
+
+      - name: run README install snippets
+        run: scripts/check-emacs-install-snippets

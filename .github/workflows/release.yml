@@ -319,7 +319,10 @@ jobs:
               `epher-zed.zip` (Zed), `epher-nvim.zip` (Neovim),
               `epher-vim.zip` (Vim), `epher-sublime.zip` (Sublime
               Text), `epher-emacs.zip` (Emacs), and `epher-eclipse.jar`
-              (Eclipse dropins). All are thin shells (ADR-0066): the VS Code vsix
+              (Eclipse dropins); Emacs users can also install the
+              attached `epher-${{ needs.train.outputs.version }}.tar`
+              package.el tarball with `M-x package-install-file`. All
+              are thin shells (ADR-0066): the VS Code vsix
               also serves Cursor and VSCodium and carries its server
               inside, the same wasm module, no download; JetBrains
               and Visual Studio download the shared language server on
