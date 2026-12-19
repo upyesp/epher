@@ -19,4 +19,4 @@
       (error "epher-mode is not defined after loading epher"))
     (message "RESULT library=%s epher-mode=%s"
              (file-relative-name real home)
-             (and (fboundp 'epher-mode) t))))
+             t)))

@@ -49,17 +49,26 @@ curl -fsSL --retry 3 --connect-timeout 20 --max-time 60 \
   https://raw.githubusercontent.com/progfolio/elpaca/master/doc/installer.el \
   -o "$ELPACA_INSTALLER"
 
+SNIPPET_DIR="$TMP_ROOT/snippets"
+ROUTES_FILE="$SNIPPET_DIR/routes"
+
 echo "extracting git install snippets from $README"
-EPHER_README="$README" EPHER_SNIPPET_DIR="$TMP_ROOT/snippets" \
+EPHER_README="$README" EPHER_SNIPPET_DIR="$SNIPPET_DIR" \
   "$EMACS" -Q --batch -l "$HELPERS/extract.el"
+
+if [ ! -s "$ROUTES_FILE" ]; then
+  echo "check-emacs-install-snippets: extractor wrote no route list: $ROUTES_FILE" >&2
+  exit 1
+fi
 
 run_route() {
   local route="$1"
   local dir="$TMP_ROOT/runs/$route"
-  local snippet="$TMP_ROOT/snippets/$route.el"
+  local snippet="$SNIPPET_DIR/$route.el"
   local log="$dir/emacs.log"
   local start="$SECONDS"
   local status=0
+  local prelude=""
   local -a env_cmd=(
     env "TEST_HOME=$dir/home/" "TEST_PKGD=$dir/elpa/"
         "STRAIGHT_INSTALLER=$STRAIGHT_INSTALLER"
@@ -72,37 +81,34 @@ run_route() {
   mkdir -p "$dir/home" "$dir/elpa"
 
   case "$route" in
-    package-vc|use-package-vc)
-      "${env_cmd[@]}" "${emacs_cmd[@]}" "${init_eval[@]}" \
-        -l "$HELPERS/prelude-package.el" \
-        -l "$snippet" \
-        -l "$HELPERS/verify.el" >"$log" 2>&1 || status=$?
-      ;;
-    straight)
-      "${env_cmd[@]}" "${emacs_cmd[@]}" "${init_eval[@]}" \
-        -l "$HELPERS/prelude-straight.el" \
-        -l "$snippet" \
-        -l "$HELPERS/verify.el" >"$log" 2>&1 || status=$?
-      ;;
-    elpaca)
-      # Elpaca queues installs and processes them from after-init-hook, so
-      # finish the init sequence before waiting on its queue and checking.
-      "${env_cmd[@]}" "${emacs_cmd[@]}" \
-        --eval '(setq debug-on-error t after-init-time nil)' \
-        "${init_eval[@]}" \
-        --eval "(run-hooks 'before-init-hook)" \
-        -l "$ELPACA_INSTALLER" \
-        --eval '(setq after-init-time (current-time))' \
-        -l "$snippet" \
-        --eval "(run-hooks 'after-init-hook)" \
-        --eval '(elpaca-wait)' \
-        -l "$HELPERS/verify.el" >"$log" 2>&1 || status=$?
-      ;;
+    package-vc|use-package-vc) prelude="$HELPERS/prelude-package.el" ;;
+    straight) prelude="$HELPERS/prelude-straight.el" ;;
+    elpaca) ;;
     *)
       echo "unknown route: $route" >&2
       exit 1
       ;;
   esac
+
+  if [ -n "$prelude" ]; then
+    "${env_cmd[@]}" "${emacs_cmd[@]}" "${init_eval[@]}" \
+      -l "$prelude" \
+      -l "$snippet" \
+      -l "$HELPERS/verify.el" >"$log" 2>&1 || status=$?
+  else
+    # Elpaca queues installs and processes them from after-init-hook, so
+    # finish the init sequence before waiting on its queue and checking.
+    "${env_cmd[@]}" "${emacs_cmd[@]}" \
+      --eval '(setq debug-on-error t after-init-time nil)' \
+      "${init_eval[@]}" \
+      --eval "(run-hooks 'before-init-hook)" \
+      -l "$ELPACA_INSTALLER" \
+      --eval '(setq after-init-time (current-time))' \
+      -l "$snippet" \
+      --eval "(run-hooks 'after-init-hook)" \
+      --eval '(elpaca-wait)' \
+      -l "$HELPERS/verify.el" >"$log" 2>&1 || status=$?
+  fi
 
   local elapsed=$((SECONDS - start))
   if [ "$status" -ne 0 ]; then
@@ -114,7 +120,8 @@ run_route() {
   rm -rf "$dir"
 }
 
-for route in package-vc use-package-vc straight elpaca; do
+while IFS= read -r route; do
+  [ -n "$route" ] || continue
   run_route "$route"
-done
+done < "$ROUTES_FILE"
 echo "all Emacs README git install snippets passed"

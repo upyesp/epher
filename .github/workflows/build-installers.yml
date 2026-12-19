@@ -783,7 +783,7 @@ jobs:
           done
           # The package.el tarball (ADR-0068 amendment): top directory
           # epher-<version>/, with epher-pkg.el matching the release and
-          # the Package-Requires header of clients/emacs/epher.el.
+          # carrying a Package-Requires alist (emacs at minimum).
           tarfile="artifacts/epher-$VERSION.tar"
           listing="$(tar -tf "$tarfile")"
           for f in "epher-$VERSION/epher.el" "epher-$VERSION/epher-pkg.el" \
@@ -792,8 +792,12 @@ jobs:
           done
           pkg="$(tar -xOf "$tarfile" "epher-$VERSION/epher-pkg.el")"
           grep -qF "(define-package \"epher\" \"$VERSION\"" <<<"$pkg"
-          requires="$(sed -n 's/^;; Package-Requires: *//p' clients/emacs/epher.el | head -1)"
-          grep -qF "'$requires" <<<"$pkg"
+          # Assert the generated file's contract directly instead of
+          # re-parsing the epher.el header the way the builder does: the
+          # requirements argument is a quoted non-empty alist carrying a
+          # versioned emacs dependency.
+          grep -qE "^  '[(][(].+[)][)]$" <<<"$pkg"
+          grep -qE '[(]emacs "[^"]+"[)]' <<<"$pkg"
           echo "$tarfile: $(wc -l <<<"$listing") entries"
       - uses: actions/upload-artifact@v4
         with:

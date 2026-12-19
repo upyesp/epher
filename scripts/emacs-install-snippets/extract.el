@@ -3,11 +3,13 @@
 ;; The check runs the snippets in clients/emacs/README.md themselves, not a
 ;; second copy kept by CI. This script finds the four git install routes by
 ;; the entry point each fenced elisp block calls, writes every block verbatim
-;; to <out>/<route>.el, and fails when a route is missing or appears twice.
+;; to <out>/<route>.el, writes the extracted route names to <out>/routes, and
+;; fails when a route is missing or appears twice.
 ;;
 ;; Inputs come from the environment:
 ;;   EPHER_README       path to clients/emacs/README.md
-;;   EPHER_SNIPPET_DIR  output directory for the extracted .el files
+;;   EPHER_SNIPPET_DIR  output directory for the extracted .el files and
+;;                      the route list
 
 ;;; Code:
 
@@ -67,7 +69,10 @@
       (let ((file (expand-file-name (concat route ".el") outdir)))
         (with-temp-file file
           (insert (cdr (assoc route blocks))))
-        (message "wrote %s" file)))))
+        (message "wrote %s" file)))
+    (with-temp-file (expand-file-name "routes" outdir)
+      (dolist (route check-emacs--routes)
+        (insert route "\n")))))
 
 (let ((readme (getenv "EPHER_README"))
       (outdir (getenv "EPHER_SNIPPET_DIR")))

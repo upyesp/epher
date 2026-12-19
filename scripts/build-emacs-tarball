@@ -2,6 +2,7 @@
 # Build the package.el tarball for the Emacs client (ADR-0068 amendment).
 #
 # Usage: scripts/build-emacs-tarball <version> <output.tar>
+#        A relative <output.tar> resolves from the caller's working directory.
 #
 # The release attaches the result as epher-<version>.tar. Its top
 # directory is epher-<version>/ and epher-pkg.el is generated from the
@@ -10,18 +11,20 @@
 # it with M-x package-install-file; clients/emacs/epher.el stays the
 # source for MELPA and epher-emacs.zip.
 set -euo pipefail
-cd "$(dirname "$0")/.."
 
 if [ "$#" -ne 2 ]; then
-  echo "usage: $0 <version> <output.tar>" >&2
+  echo "usage: $0 <version> <output.tar> (relative output resolves from the caller's working directory)" >&2
   exit 2
 fi
+
+caller_cwd="$PWD"
+cd "$(dirname "$0")/.."
 
 version="${1#v}"
 out="$2"
 case "$out" in
   /*) ;;
-  *) out="$PWD/$out" ;;
+  *) out="$caller_cwd/$out" ;;
 esac
 source_dir="clients/emacs"
 el="$source_dir/epher.el"
