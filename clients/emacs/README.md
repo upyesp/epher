@@ -89,12 +89,18 @@ since Emacs 29) installs it from git, no clone needed. The
 ```
 
 With use-package, the `:vc` keyword (built in since Emacs 30)
-declares the same in your init file:
+declares the same in your init file; `:rev :newest` is required.
+Without a `:rev`, use-package asks package-vc for the "last release"
+revision instead, and that lookup does not see `:lisp-dir` (so it
+fails to find the file) and, for this repository, finds no release
+revision anyway. `:newest` follows `main`. To make that the default
+for every `:vc` package, set `use-package-vc-prefer-newest` to t:
 
 ```elisp
 (use-package epher
   :vc (:url "https://github.com/upyesp/epher"
-       :lisp-dir "clients/emacs"))
+       :lisp-dir "clients/emacs"
+       :rev :newest))
 ```
 
 Third-party package managers work too; give them the same location
@@ -107,8 +113,18 @@ nested file). With straight.el:
          :files ("clients/emacs/epher.el")))
 ```
 
-elpaca takes the same form. Or clone the repository yourself
-and put `epher.el` on your `load-path`. With use-package:
+With elpaca, once its installer has run in your init file:
+
+```elisp
+(elpaca (epher :host github :repo "upyesp/epher"
+               :files ("clients/emacs/epher.el")))
+```
+
+Every git route above clones the whole repository, whose history is
+about 1.5 GB for a 45 MB tree (elpaca fetches a partial clone of
+about 66 MB). The release zip `epher-emacs.zip`, under 500 KB,
+carries `epher.el` from the latest release if you would rather skip
+git. Either way, put the file on your `load-path`. With use-package:
 
 ```elisp
 (use-package epher
