@@ -94,7 +94,7 @@ instructions are on [epher.org/ide](https://epher.org/ide.html#any-lsp).
 | Neovim | [upyesp/epher.nvim](https://github.com/upyesp/epher.nvim), or `:Rocks install epher` from [luarocks.org](https://luarocks.org/modules/upyesp/epher) |
 | Vim | [vim.org](https://www.vim.org/scripts/script.php?script_id=6195) |
 | Sublime Text | [upyesp/LSP-epher](https://github.com/upyesp/LSP-epher) |
-| Emacs | [the client README's install section](https://github.com/upyesp/epher/blob/main/clients/emacs/README.md#install) (MELPA, package-vc, use-package, straight.el, elpaca), or [`epher-emacs.zip`](https://github.com/upyesp/epher/releases/latest/download/epher-emacs.zip) from the releases page |
+| Emacs | [the client README's install section](https://github.com/upyesp/epher/blob/main/clients/emacs/README.md#install) (MELPA, package.el tarball, package-vc, use-package, straight.el, elpaca), or [`epher-emacs.zip`](https://github.com/upyesp/epher/releases/latest/download/epher-emacs.zip) from the releases page |
 | Eclipse | [`epher-eclipse.jar`](https://github.com/upyesp/epher/releases/latest/download/epher-eclipse.jar) from the releases page |
 
 ---
