@@ -206,3 +206,21 @@ accepts.
   Solutions Listing form (Update Site URL plus the Feature ID), and
   moderation. The field values, the logo, and the gallery live in
   `clients/eclipse/listing/`.
+
+## Amendment (2026-12-19): Emacs gains a package.el tarball
+
+Every release now attaches `epher-<version>.tar` beside the
+`epher-emacs.zip` source zip: a package.el multi-file tarball whose
+top directory is `epher-<version>/`, containing `epher.el`, a generated
+`epher-pkg.el` (its version and `Package-Requires` read from the
+`epher.el` headers, so they cannot drift), `README.md`, and `images/`.
+Users install it with `M-x package-install-file`, no git clone and no
+package archive required.
+
+The tarball's name is versioned, like the Eclipse update-site zip, so
+it does not join the stable-name list above; `scripts/verify-release`
+requires `epher-<version>.tar` alongside the stable assets, and the
+release notes name it. `epher-emacs.zip` stays unchanged as the source
+zip: MELPA continues to build from `clients/emacs/epher.el`. No
+package archive publication is added: the tarball is a release
+download, and MELPA remains the archive route.

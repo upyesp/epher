@@ -44,15 +44,20 @@ for name in \
     status=1
   fi
 done
-# The update-site zip carries the version in its name, so it cannot
-# ride the fixed-name list (issue #152: absent from every release
-# since 0.5.79 because the attach gate read github.ref_type, which is
-# never 'tag' under the dispatch flow; eclipse-publish now takes the
-# tag through its inputs).
-if ! grep -qxF "io.github.upyesp.epher.eclipse.updatesite-$VERSION.zip" <<<"$assets"; then
-  echo "::error::asset missing from the release: io.github.upyesp.epher.eclipse.updatesite-$VERSION.zip"
-  status=1
-fi
+# Two assets carry the version in their names, so they cannot ride
+# the fixed-name list: the Eclipse update-site zip (issue #152: absent
+# from every release since 0.5.79 because the attach gate read
+# github.ref_type, which is never 'tag' under the dispatch flow;
+# eclipse-publish now takes the tag through its inputs) and the Emacs
+# package.el tarball (ADR-0068 amendment).
+for asset in \
+  "io.github.upyesp.epher.eclipse.updatesite-$VERSION.zip" \
+  "epher-$VERSION.tar"; do
+  if ! grep -qxF "$asset" <<<"$assets"; then
+    echo "::error::asset missing from the release: $asset"
+    status=1
+  fi
+done
 
 echo "== channel workflows dispatched by this release =="
 # ADR-0073: the channels are dispatched by the release run (a tag push
