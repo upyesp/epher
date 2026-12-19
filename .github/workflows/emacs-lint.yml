@@ -2,11 +2,11 @@
 # package-lint, and checkdoc.
 #
 # The client is authored here and ships by copy (it is packaged into
-# epher-emacs.zip by build-installers.yml and submitted to MELPA from
-# this tree), so a byte-compile warning or a package-lint finding
-# surfaces in MELPA's own checker before anyone runs it locally. This
-# workflow is what actually runs the checks on change (melpa/melpa#10256
-# readiness, #386).
+# epher-emacs.zip and the package.el tarball by build-installers.yml and
+# submitted to MELPA from this tree), so a byte-compile warning or a
+# package-lint finding surfaces in MELPA's own checker before anyone
+# runs it locally. This workflow is what actually runs the checks on
+# change (melpa/melpa#10256 readiness, #386).
 #
 # Each check is strict on purpose:
 #   - batch-byte-compile must produce zero Warning/Error lines: byte
@@ -15,10 +15,12 @@
 #     encodes the MELPA package guidelines.
 #   - checkdoc-file returns t only when the docstrings and headers are
 #     fully clean.
+#   - the package.el tarball built by scripts/build-emacs-tarball
+#     installs with package-install-file and provides epher-mode.
 #
 # The Emacs version is pinned to a stable 30.x release so a new Emacs
 # release cannot break this build by surprise. Bump the pin
-# deliberately, after running all three checks locally against
+# deliberately, after running all checks locally against
 # clients/emacs/epher.el.
 #
 # workflow_dispatch lets the checks be re-run on demand without a new
@@ -30,10 +32,12 @@ on:
     branches: [main]
     paths:
       - "clients/emacs/**"
+      - "scripts/build-emacs-tarball"
       - ".github/workflows/emacs-lint.yml"
   pull_request:
     paths:
       - "clients/emacs/**"
+      - "scripts/build-emacs-tarball"
       - ".github/workflows/emacs-lint.yml"
   workflow_dispatch:
 
@@ -82,3 +86,30 @@ jobs:
             echo "::error::checkdoc reported findings"
             exit 1
           fi
+
+      - name: package.el tarball installs
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          version="$(tr -d '[:space:]' < VERSION)"
+          # Build the tarball build-installers ships, then install it in a
+          # throwaway package directory the way the README tells users to.
+          scripts/build-emacs-tarball "$version" "$tmp/epher.tar"
+          PKG_DIR="$tmp/elpa" TARBALL="$tmp/epher.tar" EXPECTED_VERSION="$version" \
+            emacs -Q --batch --eval '
+              (progn
+                (require (quote package))
+                (setq package-user-dir (getenv "PKG_DIR"))
+                (package-initialize)
+                (package-install-file (getenv "TARBALL"))
+                (unless (fboundp (quote epher-mode))
+                  (error "epher-mode is not available after package-install-file"))
+                (let ((desc (cadr (assq (quote epher) package-alist))))
+                  (unless desc
+                    (error "epher is not in package-alist after install"))
+                  (unless (equal (package-version-join (package-desc-version desc))
+                                 (getenv "EXPECTED_VERSION"))
+                    (error "installed version %s does not match %s"
+                           (package-version-join (package-desc-version desc))
+                           (getenv "EXPECTED_VERSION"))))
+                (princ "package.el tarball install ok\n"))'

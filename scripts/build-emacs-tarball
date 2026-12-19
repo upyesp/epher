@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Build the package.el tarball for the Emacs client (ADR-0068 amendment).
+#
+# Usage: scripts/build-emacs-tarball <version> <output.tar>
+#
+# The release attaches the result as epher-<version>.tar. Its top
+# directory is epher-<version>/ and epher-pkg.el is generated from the
+# headers of clients/emacs/epher.el, so the package version and
+# Package-Requires cannot drift from the source of truth. Users install
+# it with M-x package-install-file; clients/emacs/epher.el stays the
+# source for MELPA and epher-emacs.zip.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if [ "$#" -ne 2 ]; then
+  echo "usage: $0 <version> <output.tar>" >&2
+  exit 2
+fi
+
+version="${1#v}"
+out="$2"
+case "$out" in
+  /*) ;;
+  *) out="$PWD/$out" ;;
+esac
+source_dir="clients/emacs"
+el="$source_dir/epher.el"
+
+if [ -z "$version" ]; then
+  echo "error: version is empty" >&2
+  exit 1
+fi
+
+header_version="$(sed -n 's/^;; Version: *//p' "$el" | head -1)"
+if [ "$header_version" != "$version" ]; then
+  echo "error: epher.el Version header is '$header_version', expected '$version'" >&2
+  exit 1
+fi
+summary="$(sed -n 's/^;;; epher\.el --- //p' "$el" | head -1)"
+# Drop the -*- lexical-binding: t; -*- file-local cookie from the summary.
+summary="${summary%% -*-*}"
+summary="$(printf '%s' "$summary" | sed 's/[[:space:]]*$//')"
+requires="$(sed -n 's/^;; Package-Requires: *//p' "$el" | head -1)"
+keywords="$(sed -n 's/^;; Keywords: *//p' "$el" | head -1)"
+url="$(sed -n 's/^;; URL: *//p' "$el" | head -1)"
+if [ -z "$summary" ] || [ -z "$requires" ]; then
+  echo "error: epher.el is missing its summary or Package-Requires header" >&2
+  exit 1
+fi
+
+stage="$(mktemp -d)"
+trap 'rm -rf "$stage"' EXIT
+top="$stage/epher-$version"
+mkdir -p "$top/images"
+cp "$el" "$source_dir/README.md" "$top/"
+cp "$source_dir"/images/* "$top/images/"
+
+keywords_elisp=""
+if [ -n "$keywords" ]; then
+  keywords_elisp="$(printf '%s' "$keywords" \
+    | sed 's/[[:space:]]*,[[:space:]]*/" "/g; s/^/("/; s/$/")/')"
+fi
+{
+  printf '(define-package "epher" "%s"\n' "$version"
+  printf '  "%s"\n' "$summary"
+  printf "  '%s\n" "$requires"
+  if [ -n "$keywords_elisp" ]; then
+    printf "  :keywords '%s\n" "$keywords_elisp"
+  fi
+  if [ -n "$url" ]; then
+    printf '  :url "%s"\n' "$url"
+  fi
+  printf ')\n'
+} > "$top/epher-pkg.el"
+
+mkdir -p "$(dirname "$out")"
+rm -f "$out"
+(cd "$stage" && COPYFILE_DISABLE=1 tar -cf "$out" "epher-$version")
+echo "built $out"

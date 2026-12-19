@@ -77,6 +77,20 @@ From MELPA, once the package is published: add MELPA to
 M-x package-install RET epher RET
 ```
 
+Without MELPA, download the package.el tarball `epher-<version>.tar`
+from the [releases page](https://github.com/upyesp/epher/releases/latest)
+and install the file directly; no git clone and no package archive
+needed:
+
+```
+M-x package-install-file RET /path/to/epher-<version>.tar RET
+```
+
+The tarball carries `epher.el`, its `epher-pkg.el`, this README, and
+the images. package.el unpacks it into your `package-user-dir`, adds it
+to the load path, and loads its autoloads, so a `.epher` file opens in
+`epher-mode` right away; `M-x package-delete RET epher RET` removes it.
+
 From this repository, today: `package-vc-install` (built in
 since Emacs 29) installs it from git, no clone needed. The
 `:lisp-dir` matters because the file lives at
@@ -124,7 +138,8 @@ Every git route above clones the whole repository, whose history is
 about 1.5 GB for a 45 MB tree (elpaca fetches a partial clone of
 about 66 MB). The release zip `epher-emacs.zip`, under 500 KB,
 carries `epher.el` from the latest release if you would rather skip
-git. Either way, put the file on your `load-path`. With use-package:
+git and manage the load path yourself: put the file on your
+`load-path`. With use-package:
 
 ```elisp
 (use-package epher
