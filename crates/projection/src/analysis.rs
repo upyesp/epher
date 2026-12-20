@@ -245,6 +245,60 @@ impl Document {
         None
     }
 
+    /// Where the name under the cursor is defined in this document, as
+    /// a wire range: the name token at its `def` or `const` line, or
+    /// at the assignment that bound it. Only the document's own names
+    /// answer (the session env is the record of that, hover's order);
+    /// builtins and unknowns have no source location, so they answer
+    /// null and never an error. eglot turns the range into an xref, so
+    /// `M-.` jumps just like hover answers what the name means.
+    pub fn definition(&self, position: lsp_types::Position) -> Option<lsp_types::Range> {
+        let offset = self.offset_of(position)?;
+        let token = self
+            .tokens
+            .iter()
+            .find(|t| t.span.start <= offset && offset <= t.span.end)?;
+        if token.class != TokenClass::Name {
+            return None;
+        }
+        let name = &token.text;
+        let ours = self.session.env().function_signature(name).is_some()
+            || self.session.env().constant(name).is_some()
+            || self.session.env().get(name).is_some();
+        if !ours {
+            return None;
+        }
+        self.def_site(name).map(|span| self.range_of(span))
+    }
+
+    /// The first token site that binds `name`: the name after a `def`
+    /// or `const` keyword, or the name of the first `name = ...`
+    /// assignment. Operator tokens carry no text of their own (they
+    /// classify by shape), so a candidate's operator is read back out
+    /// of the script by its span; `==` is a different spelling and
+    /// never matches.
+    fn def_site(&self, name: &str) -> Option<Span> {
+        for (i, token) in self.tokens.iter().enumerate() {
+            if token.class == TokenClass::Keyword && (token.text == "def" || token.text == "const")
+            {
+                if let Some(next) = self.tokens.get(i + 1) {
+                    if next.class == TokenClass::Name && next.text == name {
+                        return Some(next.span);
+                    }
+                }
+            }
+            if token.class == TokenClass::Name && token.text == name {
+                if let Some(next) = self.tokens.get(i + 1) {
+                    let operator = &self.script[next.span.start..next.span.end];
+                    if next.class == TokenClass::Operator && operator == "=" {
+                        return Some(token.span);
+                    }
+                }
+            }
+        }
+        None
+    }
+
     /// Completion: builtins (curated + supplementary), keywords, and
     /// the document's own names. The client filters by prefix; the
     /// server sends everything it knows, sorted by label.
@@ -673,6 +727,7 @@ pub fn server_capabilities() -> lsp_types::ServerCapabilities {
     ServerCapabilities {
         text_document_sync: Some(TextDocumentSyncCapability::Kind(TextDocumentSyncKind::FULL)),
         hover_provider: Some(HoverProviderCapability::Simple(true)),
+        definition_provider: Some(OneOf::Left(true)),
         completion_provider: Some(CompletionOptions::default()),
         semantic_tokens_provider: Some(
             lsp_types::SemanticTokensServerCapabilities::SemanticTokensOptions(

@@ -24,7 +24,8 @@ use lsp_server::{
 };
 use lsp_types::notification::{Notification, PublishDiagnostics};
 use lsp_types::request::{
-    Completion, HoverRequest, InlayHintRequest, Request as LspRequest, SemanticTokensFullRequest,
+    Completion, GotoDefinition, HoverRequest, InlayHintRequest, Request as LspRequest,
+    SemanticTokensFullRequest,
 };
 use crate::markdown::Projection;
 
@@ -317,6 +318,8 @@ fn answer(req: &ServerRequest, documents: &Documents) -> Response {
         <HoverRequest as LspRequest>::METHOD => {
             hover(req, documents).map(|o| o.map(|v| serde_json::to_value(v).expect("serializes")))
         }
+        <GotoDefinition as LspRequest>::METHOD => definition(req, documents)
+            .map(|o| o.map(|v| serde_json::to_value(v).expect("serializes"))),
         <Completion as LspRequest>::METHOD => completion(req, documents)
             .map(|o| o.map(|v| serde_json::to_value(v).expect("serializes"))),
         <SemanticTokensFullRequest as LspRequest>::METHOD => semantic_tokens(req, documents)
@@ -383,6 +386,31 @@ fn completion(
     Ok(Some(lsp_types::CompletionResponse::Array(
         document.completions(),
     )))
+}
+
+fn definition(
+    req: &ServerRequest,
+    documents: &Documents,
+) -> Result<Option<lsp_types::Location>, String> {
+    let document = document_for(req, documents)?;
+    let position: lsp_types::Position = serde_json::from_value(
+        req.params
+            .get("position")
+            .cloned()
+            .ok_or_else(|| "missing position".to_string())?,
+    )
+    .map_err(|e| e.to_string())?;
+    let uri: lsp_types::Uri = req.params["textDocument"]["uri"]
+        .as_str()
+        .ok_or_else(|| "missing textDocument.uri".to_string())?
+        .parse()
+        .map_err(|e| format!("{e}"))?;
+    // None is the answer, not an error: a name with no source
+    // location here (a builtin, an unknown) gets null, which is
+    // LSP-legal and reads as "no definition" in the editor.
+    Ok(document
+        .definition(position)
+        .map(|range| lsp_types::Location { uri, range }))
 }
 
 fn semantic_tokens(
