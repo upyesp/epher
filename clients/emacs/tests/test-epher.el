@@ -224,15 +224,30 @@ The fold count rides the first tail row, the overlay's anchor."
 
 ;;; The statement contract (ADR-0078 R4, ADR-0080)
 
+;; The wire statements the statement tests share: one statement the
+;; run judged the answer (`presentation.answer' t), one it did not.
+;; The shapes are what `statements_json' puts on the `epher/run' wire
+;; for a plain script, decoded the way the client's jsonrpc reply
+;; decodes (plists, vectors, :json-false).
+(defconst epher-test--answer-statement
+  '(:source "r > 1" :display "= true" :error :json-false
+    :presentation (:answer t
+                   :lines [(:kind "setup"
+                             :text "true"
+                             :segments ["= true"])]))
+  "A statement the run judged the answer (ADR-0078 R4).")
+
+(defconst epher-test--setup-statement
+  '(:source "r * 2" :display "= 10" :error :json-false
+    :presentation (:answer :json-false
+                   :lines [(:kind "setup"
+                             :text "= 10"
+                             :segments ["= 10"])]))
+  "A statement the run did not judge the answer.")
+
 (ert-deftest epher-test/statement/answer-carries-the-mark ()
   "The run's answer statement marks its rows for the answer tier."
-  (let ((pair (epher-run--statement-rows
-               '(:source "r > 1" :display "= true" :error :json-false
-                 :presentation (:answer t
-                                :lines [(:kind "setup"
-                                          :text "true"
-                                          :segments ["= true"])]))
-               78)))
+  (let ((pair (epher-run--statement-rows epher-test--answer-statement 78)))
     (should (eq (cdr pair) t))
     (should (> (length (car pair)) 0))
     (dolist (row (car pair))
@@ -243,20 +258,8 @@ The fold count rides the first tail row, the overlay's anchor."
 face `epher-run-answer-face', not the setup echo's dim face.
 Setup rows of a statement that is not the answer keep the dim
 face, exactly as before."
-  (let ((answer (epher-run--statement-rows
-                 '(:source "r > 1" :display "= true" :error :json-false
-                   :presentation (:answer t
-                                  :lines [(:kind "setup"
-                                            :text "true"
-                                            :segments ["= true"])]))
-                 78))
-        (setup (epher-run--statement-rows
-                '(:source "r * 2" :display "= 10" :error :json-false
-                  :presentation (:answer :json-false
-                                 :lines [(:kind "setup"
-                                           :text "= 10"
-                                           :segments ["= 10"])]))
-                78)))
+  (let ((answer (epher-run--statement-rows epher-test--answer-statement 78))
+        (setup (epher-run--statement-rows epher-test--setup-statement 78)))
     (dolist (row (car answer))
       (should (eq (get-text-property 0 'face row)
                   'epher-run-answer-face))
@@ -266,15 +269,54 @@ face, exactly as before."
                   'epher-run-setup-face))
       (should (null (get-text-property 0 'epher-answer row))))))
 
+(ert-deftest epher-test/statement/markdown-fence-answer-renders-bold ()
+  "A run over a markdown document composes (ADR-0088, ticket #404):
+the statements ride the fence run's wire shape, anchored at their
+markdown lines, and the answer fence carries `presentation.answer'
+t, the exact plists the fence run pins in
+`the_run_anchors_statements_and_the_answer_to_markdown_lines' in
+crates/lsp/tests/markdown.rs, decoded the way the client's
+jsonrpc reply decodes.  Through the pure seam the answer fence's
+rows render bold and marked, the first fence's echo stays dim, and
+no markdown-mode is involved."
+  (let* ((statements
+          (list
+           ;; `a = 5' inside the first fence, markdown line 1.
+           '(:display "= 5" :error :json-false :line 1
+             :presentation (:answer :json-false
+                            :lines [(:kind "setup"
+                                      :segments ["= 5"]
+                                      :text "= 5")]))
+           ;; `a * 2' inside the second fence, markdown line 7: the
+           ;; run's answer.
+           '(:display "= 10" :error :json-false :line 7
+             :presentation (:answer t
+                            :lines [(:kind "setup"
+                                      :segments ["= 10"]
+                                      :text "= 10")]))))
+         (first-fence (epher-run--statement-rows (nth 0 statements) 78))
+         (answer-fence (epher-run--statement-rows (nth 1 statements) 78)))
+    ;; The fence anchors survive untouched for the results pane's
+    ;; links back into the markdown lines.
+    (should (= (plist-get (nth 0 statements) :line) 1))
+    (should (= (plist-get (nth 1 statements) :line) 7))
+    ;; The answer fence renders bold, marked as the answer.
+    (should (eq (cdr answer-fence) t))
+    (should (> (length (car answer-fence)) 0))
+    (dolist (row (car answer-fence))
+      (should (eq (get-text-property 0 'face row)
+                  'epher-run-answer-face))
+      (should (eq (get-text-property 0 'epher-answer row) t)))
+    ;; The first fence's echo keeps the dim setup tier, no mark.
+    (should (null (cdr first-fence)))
+    (dolist (row (car first-fence))
+      (should (eq (get-text-property 0 'face row)
+                  'epher-run-setup-face))
+      (should (null (get-text-property 0 'epher-answer row))))))
+
 (ert-deftest epher-test/statement/non-answer-rows-unmarked ()
   "A statement that is not the answer carries no answer mark."
-  (let ((pair (epher-run--statement-rows
-               '(:source "r * 2" :display "= 10" :error :json-false
-                 :presentation (:answer :json-false
-                                :lines [(:kind "setup"
-                                          :text "= 10"
-                                          :segments ["= 10"])]))
-               78)))
+  (let ((pair (epher-run--statement-rows epher-test--setup-statement 78)))
     (should (null (cdr pair)))
     (dolist (row (car pair))
       (should (null (get-text-property 0 'epher-answer row))))))
