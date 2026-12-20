@@ -543,14 +543,25 @@ answer (ADR-0078 R4)."
                          rows)))
     (cons rows answer)))
 
+(defun epher-run--fold-spec-install ()
+  "Name the fold in the current buffer's invisibility spec.
+The fold tail is the run pane's only invisible text, so the
+install always lands in a list that names the fold: an existing
+spec keeps its members and gains the fold once, and the default t
+a fresh buffer carries (not a sequence, which the raw append used
+to trip over on every run, ticket #401) is replaced by the list."
+  (if (listp buffer-invisibility-spec)
+      (add-to-invisibility-spec 'epher-run-fold)
+    (setq-local buffer-invisibility-spec '(epher-run-fold))))
+
 (defun epher-run--toggle-fold ()
   "Show or hide the folded hidden list tails (ADR-0078 R3)."
   (interactive)
-  (if (memq 'epher-run-fold buffer-invisibility-spec)
+  (if (and (listp buffer-invisibility-spec)
+           (memq 'epher-run-fold buffer-invisibility-spec))
       (setq-local buffer-invisibility-spec
                   (delq 'epher-run-fold buffer-invisibility-spec))
-    (setq-local buffer-invisibility-spec
-                (append buffer-invisibility-spec '(epher-run-fold)))))
+    (epher-run--fold-spec-install)))
 
 (defun epher-run--copy-verbatim ()
   "Copy the verbatim output of the row at point.
@@ -672,8 +683,10 @@ and opens each plot the script produced with the system viewer."
                                (point)))
                    (overlay (make-overlay beg end)))
               (overlay-put overlay 'invisible 'epher-run-fold)))
-          (setq-local buffer-invisibility-spec
-                      (append buffer-invisibility-spec '(epher-run-fold)))
+          ;; A fresh buffer's spec is the default t, not a sequence;
+          ;; either shape installs as a list that names the fold
+          ;; (ticket #401).
+          (epher-run--fold-spec-install)
           ;; The run's answer carries the weight (ADR-0078 R4/R5):
           ;; the point lands on it, so the pane opens at what matters.
           (when answer-line
