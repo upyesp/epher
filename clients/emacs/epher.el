@@ -535,8 +535,11 @@ answer (ADR-0078 R4)."
                                      'epher-verbatim display))))
       (setq answer nil)))
     (when (and answer rows)
+      ;; The answer's own tier (ADR-0078 R4): bold under the point,
+      ;; never the setup echo's dim, whatever line kind it rides in on.
       (setq rows (mapcar (lambda (row)
-                           (propertize row 'epher-answer t))
+                           (propertize row 'epher-answer t
+                                       'face 'epher-run-answer-face))
                          rows)))
     (cons rows answer)))
 

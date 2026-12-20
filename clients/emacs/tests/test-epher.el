@@ -234,6 +234,34 @@ The fold count rides the first tail row, the overlay's anchor."
     (dolist (row (car pair))
       (should (eq (get-text-property 0 'epher-answer row) t)))))
 
+(ert-deftest epher-test/statement/answer-renders-bold-not-dim ()
+  "The answer statement's rows render bold (ticket #404), the tier
+face `epher-run-answer-face', not the setup echo's dim face.
+Setup rows of a statement that is not the answer keep the dim
+face, exactly as before."
+  (let ((answer (epher-run--statement-rows
+                 '(:source "r > 1" :display "= true" :error :json-false
+                   :presentation (:answer t
+                                  :lines [(:kind "setup"
+                                            :text "true"
+                                            :segments ["= true"])]))
+                 78))
+        (setup (epher-run--statement-rows
+                '(:source "r * 2" :display "= 10" :error :json-false
+                  :presentation (:answer :json-false
+                                 :lines [(:kind "setup"
+                                           :text "= 10"
+                                           :segments ["= 10"])]))
+                78)))
+    (dolist (row (car answer))
+      (should (eq (get-text-property 0 'face row)
+                  'epher-run-answer-face))
+      (should (eq (get-text-property 0 'epher-answer row) t)))
+    (dolist (row (car setup))
+      (should (eq (get-text-property 0 'face row)
+                  'epher-run-setup-face))
+      (should (null (get-text-property 0 'epher-answer row))))))
+
 (ert-deftest epher-test/statement/non-answer-rows-unmarked ()
   "A statement that is not the answer carries no answer mark."
   (let ((pair (epher-run--statement-rows
@@ -338,9 +366,12 @@ error inside the run fails the test outright."
                       'epher-run-setup-face))
           (should (equal (get-text-property (car setup) 'epher-verbatim)
                          "= 10")))
-        ;; the answer: the verdict's value, marked as the answer
+        ;; the answer: the verdict's value, bold, marked as the
+        ;; answer (the tier the README promises under the point)
         (let ((answer (epher-test--find-row (regexp-quote "  true"))))
           (should answer)
+          (should (eq (get-text-property (car answer) 'face)
+                      'epher-run-answer-face))
           (should (eq (get-text-property (car answer) 'epher-answer) t))
           (should (equal (get-text-property (car answer) 'epher-verbatim)
                          "= true")))
