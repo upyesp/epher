@@ -16,6 +16,8 @@ use serde_json::{json, Value};
 struct Client {
     connection: Connection,
     next_id: i32,
+    /// The initialize result, kept so tests can assert capabilities.
+    capabilities: Value,
 }
 
 impl Client {
@@ -89,10 +91,12 @@ fn start() -> Result<Client, Box<dyn Error>> {
     let mut client = Client {
         connection: client_connection,
         next_id: 1,
+        capabilities: Value::Null,
     };
     let id = client.request("initialize", serde_json::to_value(InitializeParams::default())?);
     let response = client.response(id);
     assert!(response.error.is_none(), "initialize succeeds");
+    client.capabilities = response.result.expect("initialize result");
     client.notify("initialized", json!({}));
     Ok(client)
 }
@@ -471,5 +475,90 @@ fn run_shows_tables_multiline() -> Result<(), Box<dyn Error>> {
     let display = statements[0]["display"].as_str().expect("table rendered");
     assert!(display.contains('\n'), "the table keeps its newlines: {display:?}");
     assert!(!statements[0]["error"].as_bool().unwrap_or(true));
+    Ok(())
+}
+
+#[test]
+fn definition_jumps_from_a_use_to_its_def_and_builtins_answer_null() -> Result<(), Box<dyn Error>> {
+    let mut client = start()?;
+    // The capability itself: eglot refuses M-. without it.
+    assert_eq!(
+        client.capabilities["capabilities"]["definitionProvider"],
+        serde_json::Value::Bool(true),
+        "the server advertises definitionProvider"
+    );
+
+    let script = "\
+def gem(a) = a * 2
+const base = 10
+total = gem(base)
+total + base";
+    let uri = open(&mut client, "memo://defs.epher", script);
+    let _ = client.diagnostics();
+
+    // M-. on the use of `gem` (line 2, character 9) lands on the def's name.
+    let id = client.request(
+        "textDocument/definition",
+        serde_json::to_value(TextDocumentPositionParams {
+            text_document: TextDocumentIdentifier { uri: uri.clone() },
+            position: Position { line: 2, character: 9 },
+        })?,
+    );
+    let response = client.response(id);
+    let location = response.result.expect("a location for a user-defined function");
+    assert_eq!(location["uri"], json!(uri.to_string()));
+    assert_eq!(location["range"]["start"]["line"], 0);
+    assert_eq!(location["range"]["start"]["character"], 4);
+    assert_eq!(location["range"]["end"]["character"], 7);
+
+    // M-. on the use of `base` (line 2, character 13) lands on the const's name.
+    let id = client.request(
+        "textDocument/definition",
+        serde_json::to_value(TextDocumentPositionParams {
+            text_document: TextDocumentIdentifier { uri: uri.clone() },
+            position: Position { line: 2, character: 13 },
+        })?,
+    );
+    let response = client.response(id);
+    let location = response.result.expect("a location for a user constant");
+    assert_eq!(location["range"]["start"]["line"], 1);
+    assert_eq!(location["range"]["start"]["character"], 6);
+    assert_eq!(location["range"]["end"]["character"], 10);
+
+    // M-. on a later use of `total` lands on the assignment that bound it.
+    let id = client.request(
+        "textDocument/definition",
+        serde_json::to_value(TextDocumentPositionParams {
+            text_document: TextDocumentIdentifier { uri: uri.clone() },
+            position: Position { line: 3, character: 2 },
+        })?,
+    );
+    let response = client.response(id);
+    let location = response.result.expect("a location for an assigned variable");
+    assert_eq!(location["range"]["start"]["line"], 2);
+    assert_eq!(location["range"]["start"]["character"], 0);
+    assert_eq!(location["range"]["end"]["character"], 5);
+
+    // Builtins and unknowns have no source location: null, never an
+    // error (null is LSP-legal; the client says so).
+    let builtin = open(&mut client, "memo://builtin.epher", "pi\nnope");
+    let _ = client.diagnostics();
+    for (line, name) in [(0u32, "pi"), (1, "nope")] {
+        let id = client.request(
+            "textDocument/definition",
+            serde_json::to_value(TextDocumentPositionParams {
+                text_document: TextDocumentIdentifier { uri: builtin.clone() },
+                position: Position { line, character: 1 },
+            })?,
+        );
+        let response = client.response(id);
+        assert!(
+            response.error.is_none(),
+            "{name} answers null, not an error: {:?}",
+            response.error
+        );
+        assert_eq!(response.result, Some(serde_json::Value::Null), "{name}");
+    }
+
     Ok(())
 }
