@@ -36,7 +36,8 @@
 #   epher-nvim.zip                  the Neovim configuration
 #   epher-vim.zip                   the Vim configuration
 #   epher-sublime.zip               the Sublime Text configuration
-#   epher-emacs.zip                 the Emacs client configuration (stable name)
+#   epher-emacs.zip                 the Emacs client configuration (stable
+#                                   name; epher.el and README.md only)
 #   epher-<version>.tar             the Emacs package.el tarball (versioned
 #                                   name; M-x package-install-file, ADR-0068)
 #   epher-eclipse.jar               the Eclipse IDE plugin (dropins bundle)
@@ -723,8 +724,10 @@ jobs:
     # output) and any build output never ride along. The Emacs client
     # also ships as the versioned package.el tarball
     # epher-<version>.tar (ADR-0068 amendment), built by
-    # scripts/build-emacs-tarball; the zip stays the source copy MELPA
-    # builds from.
+    # scripts/build-emacs-tarball; the zip stays a source copy, lean
+    # for emacs (epher.el and README.md only: images/ and listing/ are
+    # MELPA submission artifacts that stay in the repository), and
+    # MELPA builds from clients/emacs/epher.el either way.
     name: editor configs
     runs-on: ubuntu-latest
     steps:
@@ -759,7 +762,15 @@ jobs:
             fi
             rm -rf "$stage" "$top"
             mkdir -p "$top"
-            (cd "clients/$client" && tar --exclude=./target --exclude=./*.wasm -cf - .) | tar -xf - -C "$top"
+            if [ "$client" = "emacs" ]; then
+              # The emacs zip is lean: exactly the client and its
+              # README. images/ and listing/ are MELPA submission
+              # artifacts; they stay in the repository, and the
+              # package.el tarball keeps carrying the images.
+              cp "clients/emacs/epher.el" "clients/emacs/README.md" "$top/"
+            else
+              (cd "clients/$client" && tar --exclude=./target --exclude=./*.wasm -cf - .) | tar -xf - -C "$top"
+            fi
             rm -f "artifacts/$stage.zip"
             zip -qr "artifacts/$stage.zip" "$top"
           done
@@ -777,6 +788,12 @@ jobs:
           unzip -l artifacts/epher-vim.zip | grep -q "epher-vim/syntax/epher.vim"
           unzip -l artifacts/epher-sublime.zip | grep -q "LSP-epher/epher.tmLanguage"
           unzip -l artifacts/epher-emacs.zip | grep -q "epher-emacs/epher.el"
+          # The emacs zip is lean (issue #407): exactly the client and
+          # its README beside the top folder. images/ and listing/ are
+          # MELPA submission artifacts and stay in the repository.
+          diff <(unzip -Z1 artifacts/epher-emacs.zip | LC_ALL=C sort) \
+            <(printf 'epher-emacs/\nepher-emacs/README.md\nepher-emacs/epher.el\n') >/dev/null \
+            || { echo "epher-emacs.zip must contain exactly epher.el and README.md" >&2; exit 1; }
           for z in artifacts/epher-zed.zip artifacts/epher-nvim.zip artifacts/epher-vim.zip artifacts/epher-sublime.zip artifacts/epher-emacs.zip; do
             unzip -l "$z" | grep -q "README.md"
             echo "$z: $(unzip -l "$z" | tail -1)"
