@@ -130,6 +130,27 @@ fn a_graph_that_samples_to_nothing_drops_no_document() {
 }
 
 #[test]
+fn a_degenerate_data_plot_drops_no_document() {
+    // A data plot whose geometry collapses carries no drawable pixel:
+    // a single scatter point (x_min == x_max, no fit to widen it), or
+    // a boxplot whose five numbers are all equal, render the empty
+    // string. The run report must not carry it: a client saves
+    // whatever arrives, and an empty document arrives as a 0-byte
+    // file (#402), exactly like a curve that samples to nothing.
+    let lone_point = run("graph scatter {2}, {3}");
+    assert_eq!(lone_point.svgs.len(), 0, "nothing drawable, no document");
+    let flat_box = run("graph boxplot {5, 5, 5}");
+    assert_eq!(flat_box.svgs.len(), 0, "nothing drawable, no document");
+    // A healthy data plot still draws, and stays one document.
+    let drawn = run("graph scatter {1, 2}, {3, 4}");
+    assert_eq!(drawn.svgs.len(), 1, "the scatter with spread draws");
+    assert!(drawn.svgs[0].contains("<svg"), "an SVG document");
+    let spread_box = run("graph boxplot {1, 5, 9}");
+    assert_eq!(spread_box.svgs.len(), 1, "the boxplot with spread draws");
+    assert!(spread_box.svgs[0].contains("<svg"), "an SVG document");
+}
+
+#[test]
 fn two_graph_statements_snapshot_cumulatively() {
     let run = run("graph sin(x) from 0 to 6\ngraph cos(x) from 0 to 6");
     assert_eq!(run.lines.len(), 2);
