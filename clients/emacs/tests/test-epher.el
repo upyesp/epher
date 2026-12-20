@@ -70,7 +70,7 @@ textDocument/didOpen.  Returns the server."
 (defvar epher-test--dir nil)
 (defvar epher-test--file nil)
 (defvar epher-test--script-buffer nil)
-(defvar epher-test--server nil)
+(defvar epher-test--servers nil)
 
 (defmacro epher-test--with-script (text &rest body)
   "Run BODY with TEXT visited in an epher-mode buffer, server attached.
@@ -82,21 +82,25 @@ buffers, and the temporary directory all clean up, error or not."
           (epher-test--script-buffer
            (progn (with-temp-file epher-test--file (insert ,text))
                   (find-file-noselect epher-test--file)))
-          (epher-test--server nil))
+          (epher-test--servers nil))
      (unwind-protect
          (with-current-buffer epher-test--script-buffer
            ;; the autostart path defers to post-command-hook, which
            ;; batch has none of; the tests attach directly instead.
            (let ((epher-lsp-autostart nil))
              (epher-mode))
-           (setq epher-test--server (epher-test--attach))
+           (push (epher-test--attach) epher-test--servers)
            ,@body)
-       (when epher-test--server
-         (ignore-errors (eglot-shutdown epher-test--server)))
+       (dolist (server epher-test--servers)
+         (ignore-errors (eglot-shutdown server)))
        (let ((kill-buffer-query-functions nil))
          (when (buffer-live-p epher-test--script-buffer)
            (kill-buffer epher-test--script-buffer))
-         (ignore-errors (kill-buffer "*epher run*"))
+         ;; the run buffers are named per script (ticket #408); the
+         ;; prefix reaches them all
+         (dolist (buffer (buffer-list))
+           (when (string-match-p "\\`\\*epher run" (buffer-name buffer))
+             (ignore-errors (kill-buffer buffer))))
          (dolist (buffer (buffer-list))
            (when (string-match-p "\\`\\*EGLOT" (buffer-name buffer))
              (ignore-errors (kill-buffer buffer)))))
@@ -313,6 +317,83 @@ error."
       (should (memq 'epher-run-fold buffer-invisibility-spec))
       (should (invisible-p 12)))))
 
+;;; The missing-server notice (pure, no server)
+
+;; The seam is the echo area: `message' is what a notice is, so the
+;; recorder stands in for it, and `executable-find' stands in for the
+;; PATH lookup. Nothing else is mocked.
+
+(defmacro epher-test--with-notice-capture (found &rest body)
+  "Run BODY with the server FOUND on PATH and `message' recorded.
+The notices land in `epher-test--notices', newest first; the
+autostart gate is on, as in a default setup."
+  (declare (indent 1))
+  `(let ((epher-test--notices nil))
+     (cl-letf (((symbol-function 'executable-find)
+                (lambda (_command &optional _remote) ,found))
+               ((symbol-function 'message)
+                (lambda (format &rest args)
+                  (push (apply #'format format args)
+                        epher-test--notices)))
+               ((symbol-function 'eglot-ensure) (lambda ())))
+       (let ((epher-lsp-autostart t))
+         ,@body))))
+
+(defvar epher-test--notices nil)
+
+(ert-deftest epher-test/notice/missing-server-says-so-once ()
+  "A missing server binary explains itself exactly once per buffer
+(ticket #408): the notice names the binary, the features that stay
+inactive, and the install instructions; re-activating the mode or
+running more commands never repeats it."
+  (with-temp-buffer
+    (epher-test--with-notice-capture nil
+      (epher-mode)
+      (should (= (length epher-test--notices) 1))
+      (let ((notice (car epher-test--notices)))
+        (should (string-match-p "epher-lsp" notice))
+        (should (string-match-p "inactive" notice))
+        (should (string-match-p
+                 (regexp-quote "https://epher.org/ide.html#any-lsp")
+                 notice)))
+      ;; the mode again, then the start helper again: still one notice
+      (epher-mode)
+      (epher--maybe-start-lsp)
+      (should (= (length epher-test--notices) 1)))))
+
+(ert-deftest epher-test/notice/autostart-off-stays-quiet ()
+  "With `epher-lsp-autostart' off the client never notices (ticket
+#408): the user runs the server through lsp-mode or starts it by
+hand, so a missing PATH entry is expected, not a degrade."
+  (with-temp-buffer
+    (epher-test--with-notice-capture nil
+      (let ((epher-lsp-autostart nil))
+        (epher-mode)
+        (should (null epher-test--notices))))))
+
+(ert-deftest epher-test/notice/present-server-stays-quiet ()
+  "A present server binary produces no notice (ticket #408)."
+  (with-temp-buffer
+    (epher-test--with-notice-capture t
+      (epher-mode)
+      (should (null epher-test--notices)))))
+
+;;; The run buffer's name (pure, no server)
+
+(ert-deftest epher-test/run/buffer-name-follows-the-script ()
+  "The run buffer is named per script (ticket #408): the name
+carries the script buffer's name, so two scripts land in two
+reachable transcripts and re-running one script finds its own
+buffer again."
+  (with-temp-buffer
+    (rename-buffer "alpha.epher")
+    (should (equal (epher-run--buffer-name (current-buffer))
+                   "*epher run: alpha.epher*")))
+  (with-temp-buffer
+    (rename-buffer "notes.md")
+    (should (equal (epher-run--buffer-name (current-buffer))
+                   "*epher run: notes.md*"))))
+
 ;;; The full path (real server, real attach, real run command)
 
 (defconst epher-test--full-script
@@ -347,7 +428,8 @@ error inside the run fails the test outright."
     (should (bound-and-true-p eglot-inlay-hints-mode))
     (should (eglot-current-server))
     (epher-run)
-    (let ((run (get-buffer "*epher run*")))
+    (let ((run (get-buffer (epher-run--buffer-name
+                            epher-test--script-buffer))))
       (should run)
       (with-current-buffer run
         (should (derived-mode-p 'epher-run-mode))
@@ -400,7 +482,8 @@ toggle unfolds and refolds it without error."
   (skip-unless (file-executable-p epher-test--lsp-path))
   (epher-test--with-script epher-test--full-script
     (epher-run)
-    (let ((run (get-buffer "*epher run*")))
+    (let ((run (get-buffer (epher-run--buffer-name
+                            epher-test--script-buffer))))
       (should run)
       (with-current-buffer run
         ;; the run reached its end: the fold spec installed as a
@@ -427,6 +510,57 @@ toggle unfolds and refolds it without error."
           (epher-run--toggle-fold)
           (should (memq 'epher-run-fold buffer-invisibility-spec))
           (should (invisible-p (car tail))))))))
+
+(ert-deftest epher-test/full-path/two-scripts-keep-two-run-buffers ()
+  "Two different scripts keep two reachable run buffers (ticket #408).
+Running the second script must not replace the first transcript:
+each script's results live in their own per-script buffer, and
+re-running a script reuses its buffer instead of spawning
+another."
+  :tags '(:server)
+  (skip-unless (file-executable-p epher-test--lsp-path))
+  (epher-test--with-script "2 + 3\n"
+    (let* ((second-file (expand-file-name "other.epher" epher-test--dir))
+           (second-buffer
+            (progn (with-temp-file second-file (insert "10 * 2\n"))
+                   (find-file-noselect second-file))))
+      (unwind-protect
+          (let ((first-name
+                 (epher-run--buffer-name epher-test--script-buffer))
+                (second-name
+                 (epher-run--buffer-name second-buffer)))
+            ;; the second script attaches its own server, the way two
+            ;; files attach in a session
+            (with-current-buffer second-buffer
+              (let ((epher-lsp-autostart nil))
+                (epher-mode))
+              (push (epher-test--attach) epher-test--servers))
+            ;; run both scripts
+            (with-current-buffer epher-test--script-buffer (epher-run))
+            (with-current-buffer second-buffer (epher-run))
+            (let ((first (get-buffer first-name))
+                  (second (get-buffer second-name)))
+              (should first)
+              (should second)
+              (should-not (eq first second))
+              ;; each buffer carries its own script's transcript
+              (with-current-buffer first
+                (should (epher-test--find-row "epher run: script\\.epher"))
+                (should (epher-test--find-row (regexp-quote "  = 5")))
+                (should-not (epher-test--find-row (regexp-quote "  = 20"))))
+              (with-current-buffer second
+                (should (epher-test--find-row "epher run: other\\.epher"))
+                (should (epher-test--find-row (regexp-quote "  = 20")))
+                (should-not (epher-test--find-row (regexp-quote "  = 5")))))
+            ;; re-running the same script reuses its buffer, no new one
+            (let ((before (get-buffer first-name)))
+              (with-current-buffer epher-test--script-buffer (epher-run))
+              (should (eq (get-buffer first-name) before))
+              (with-current-buffer before
+                (should (epher-test--find-row (regexp-quote "  = 5"))))))
+        (let ((kill-buffer-query-functions nil))
+          (when (buffer-live-p second-buffer)
+            (kill-buffer second-buffer)))))))
 
 ;;; Local Variables:
 ;;; no-byte-compile: t
