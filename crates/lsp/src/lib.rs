@@ -332,24 +332,42 @@ fn answer(req: &ServerRequest, documents: &Documents) -> Response {
     }
 }
 
-/// The document a request points at, or an error naming the miss.
-fn document_for<'a>(req: &ServerRequest, documents: &'a Documents) -> Result<&'a Document, String> {
+/// The document a request points at with its uri string, or an error
+/// naming the miss. The uri rides along for the requests that name it
+/// again on the wire (definition answers with a location in it), so
+/// they never re-parse `textDocument.uri` a second time.
+fn document_for<'a>(
+    req: &'a ServerRequest,
+    documents: &'a Documents,
+) -> Result<(&'a str, &'a Document), String> {
     let uri = req
         .params
         .get("textDocument")
         .and_then(|td| td.get("uri"))
         .and_then(|u| u.as_str())
         .ok_or_else(|| "missing textDocument.uri".to_string())?;
-    documents
+    let document = documents
         .get(uri)
-        .ok_or_else(|| format!("document not open: {uri}"))
+        .ok_or_else(|| format!("document not open: {uri}"))?;
+    Ok((uri, document))
+}
+
+/// The textDocumentPosition a hover or definition points at.
+fn position_of(req: &ServerRequest) -> Result<lsp_types::Position, String> {
+    serde_json::from_value(
+        req.params
+            .get("position")
+            .cloned()
+            .ok_or_else(|| "missing position".to_string())?,
+    )
+    .map_err(|e| e.to_string())
 }
 
 fn inlay_hint(
     req: &ServerRequest,
     documents: &Documents,
 ) -> Result<Option<Vec<lsp_types::InlayHint>>, String> {
-    let document = document_for(req, documents)?;
+    let (_, document) = document_for(req, documents)?;
     let range: lsp_types::Range = serde_json::from_value(
         req.params
             .get("range")
@@ -361,14 +379,8 @@ fn inlay_hint(
 }
 
 fn hover(req: &ServerRequest, documents: &Documents) -> Result<Option<lsp_types::Hover>, String> {
-    let document = document_for(req, documents)?;
-    let position: lsp_types::Position = serde_json::from_value(
-        req.params
-            .get("position")
-            .cloned()
-            .ok_or_else(|| "missing position".to_string())?,
-    )
-    .map_err(|e| e.to_string())?;
+    let (_, document) = document_for(req, documents)?;
+    let position = position_of(req)?;
     Ok(document.hover(position).map(|markup| lsp_types::Hover {
         contents: lsp_types::HoverContents::Markup(lsp_types::MarkupContent {
             kind: lsp_types::MarkupKind::Markdown,
@@ -382,7 +394,7 @@ fn completion(
     req: &ServerRequest,
     documents: &Documents,
 ) -> Result<Option<lsp_types::CompletionResponse>, String> {
-    let document = document_for(req, documents)?;
+    let (_, document) = document_for(req, documents)?;
     Ok(Some(lsp_types::CompletionResponse::Array(
         document.completions(),
     )))
@@ -392,19 +404,11 @@ fn definition(
     req: &ServerRequest,
     documents: &Documents,
 ) -> Result<Option<lsp_types::Location>, String> {
-    let document = document_for(req, documents)?;
-    let position: lsp_types::Position = serde_json::from_value(
-        req.params
-            .get("position")
-            .cloned()
-            .ok_or_else(|| "missing position".to_string())?,
-    )
-    .map_err(|e| e.to_string())?;
-    let uri: lsp_types::Uri = req.params["textDocument"]["uri"]
-        .as_str()
-        .ok_or_else(|| "missing textDocument.uri".to_string())?
-        .parse()
-        .map_err(|e| format!("{e}"))?;
+    // document_for proved the uri present and the document open under
+    // it, so only the typed re-parse remains here.
+    let (uri, document) = document_for(req, documents)?;
+    let position = position_of(req)?;
+    let uri: lsp_types::Uri = uri.parse().map_err(|e| format!("{e}"))?;
     // None is the answer, not an error: a name with no source
     // location here (a builtin, an unknown) gets null, which is
     // LSP-legal and reads as "no definition" in the editor.
@@ -417,6 +421,6 @@ fn semantic_tokens(
     req: &ServerRequest,
     documents: &Documents,
 ) -> Result<Option<lsp_types::SemanticTokens>, String> {
-    let document = document_for(req, documents)?;
+    let (_, document) = document_for(req, documents)?;
     Ok(Some(document.semantic_tokens()))
 }
