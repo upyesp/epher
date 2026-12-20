@@ -621,6 +621,36 @@ script finds its own buffer again."
       (with-current-buffer epher-run--script-buffer (epher-run))
     (user-error "The script buffer is gone")))
 
+(defun epher-run--open-graphs (paths)
+  "Open the saved graph PATHS with the platform viewer.
+macOS hands every file to `open' (ticket #403): Launch Services
+picks the default SVG viewer, and the route runs on `system-type'
+rather than on the frame, so a terminal Emacs on a Mac keeps the
+transcript's promise the same way a graphic one does.  A graphic
+display outside macOS keeps the `browse-url' route: the user's
+`browse-url-browser-function' decides what opens there."
+  (when paths
+    (cond
+     ((eq system-type 'darwin)
+      (dolist (path paths)
+        (call-process "open" nil 0 nil path)))
+     ((display-graphic-p)
+      (dolist (path paths)
+        (browse-url (browse-url-file-url path))))
+     ((and (executable-find "xdg-open")
+           (or (getenv "DISPLAY") (getenv "WAYLAND_DISPLAY")))
+      ;; A terminal inside a desktop session: hand the files to the
+      ;; desktop directly. `browse-url' in -nw can fall back to the
+      ;; in-Emacs text browser, which shows SVG files as raw source.
+      (dolist (path paths)
+        (call-process "xdg-open" nil 0 nil path)))
+     (t
+      ;; No viewer anywhere: the run still succeeded and the files
+      ;; still exist, so the notice names them instead of the old
+      ;; Linux-centric failure (ticket #403).
+      (message "epher: no viewer found; the graphs are saved at %s"
+               (mapconcat #'identity paths ", "))))))
+
 (defun epher-run ()
   "Run the current script through the language server.
 Puts the per-statement transcript in a per-script run buffer
@@ -724,23 +754,7 @@ with the system viewer."
           (when answer-line
             (goto-char (point-min))
             (forward-line (1- answer-line)))))
-      (cond
-       ((and graph-paths (display-graphic-p))
-        (dolist (path graph-paths)
-          (browse-url (browse-url-file-url path))))
-       ((and graph-paths
-             (executable-find "xdg-open")
-             (or (getenv "DISPLAY") (getenv "WAYLAND_DISPLAY")))
-        ;; A terminal inside a desktop session: hand the files to the
-        ;; desktop directly. `browse-url' in -nw can fall back to the
-        ;; in-Emacs text browser, which shows SVG files as raw source.
-        (dolist (path graph-paths)
-          (call-process "xdg-open" nil 0 nil path)))
-       (graph-paths
-        (message "no desktop session found; graphs saved under %s"
-                 (expand-file-name "epher/runs"
-                                   (or (getenv "XDG_CACHE_HOME")
-                                       "~/.cache"))))))))
+      (epher-run--open-graphs graph-paths))))
 
 (provide 'epher)
 ;;; epher.el ends here
