@@ -1,0 +1,51 @@
+#!/bin/sh
+# Run the epher.el ERT suite (clients/emacs/tests/test-epher.el) in one
+# command: emacs --batch over ert-run-tests-batch-and-exit. The
+# full-path tests spawn the real epher-lsp server binary, so build it
+# first (cargo build -p epher-lsp) or point the runner at a built one.
+#
+# usage: tests/run [--pure] [path-to-epher-lsp]
+#
+#   --pure        run only the server-free render tests; no binary needed
+#   path          the epher-lsp binary to spawn; also taken from
+#                 EPH_TEST_LSP, else the repository's
+#                 target/debug/epher-lsp
+#
+# The runner refuses to start the full suite without an executable
+# binary: a missing server must never turn into silent skips. The CI
+# ert job builds the binary before calling this, so a green CI run
+# always covered the full path.
+#
+# EMACS overrides the emacs invocation (the CI job pins 30.1).
+set -eu
+
+here="$(cd "$(dirname "$0")" && pwd)"
+root="$(cd "$here/../../.." && pwd)"
+
+pure=false
+if [ "${1-}" = "--pure" ]; then
+  pure=true
+  shift
+fi
+
+lsp="${1-${EPH_TEST_LSP-$root/target/debug/epher-lsp}}"
+emacs="${EMACS-emacs}"
+
+if [ "$pure" = true ]; then
+  selector="(not (tag :server))"
+else
+  if [ ! -x "$lsp" ]; then
+    printf '%s\n' "run: epher-lsp not found at $lsp" >&2
+    printf '%s\n' "run: build it first: cargo build -p epher-lsp" >&2
+    printf '%s\n' "run: or pass the binary path / set EPH_TEST_LSP," >&2
+    printf '%s\n' "run: or use --pure for the render tests only" >&2
+    exit 1
+  fi
+  selector="t"
+fi
+
+EPH_TEST_LSP="$lsp" exec "$emacs" --batch \
+  -L "$root/clients/emacs" \
+  -l epher \
+  -l "$here/test-epher.el" \
+  --eval "(ert-run-tests-batch-and-exit '$selector)"

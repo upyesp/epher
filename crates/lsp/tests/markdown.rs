@@ -246,6 +246,10 @@ fn the_run_anchors_statements_and_the_answer_to_markdown_lines() -> Result<(), B
     assert_eq!(statements[0]["line"], 1);
     assert_eq!(statements[1]["line"], 7);
     assert_eq!(statements[1]["display"], "= 10");
+    // The fence statement carries the run's answer in its
+    // presentation (ADR-0078 R4), the mark the Emacs run pane renders
+    // bold, the same tier a plain script's report carries.
+    assert_eq!(statements[1]["presentation"]["answer"], json!(true));
     assert_eq!(result["answerLine"], 7);
 
     Ok(())

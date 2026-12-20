@@ -28,13 +28,16 @@
 ;;   shared snippets, and definition jumps via xref.  lsp-mode is
 ;;   registered as well.
 ;; - `C-c C-c' runs the whole script: the per-statement transcript
-;;   lands in the `*epher run*' buffer, and every graph the script
-;;   produced is saved as an SVG file and opened with the system
+;;   lands in a per-script run buffer (`*epher run: SCRIPT*', one per
+;;   script, so two scripts keep two transcripts), and every graph the
+;;   script produced is saved as an SVG file and opened with the system
 ;;   viewer.  `g' in the results buffer re-runs, `q' closes it.
 ;;
 ;; Required prerequisite: the `epher-lsp' server binary.  Without it,
 ;; epher files only get highlighting; the inline answers, diagnostics,
-;; and script runs all come from the server.  Download the build for
+;; and script runs all come from the server.  `epher-mode' says so once
+;; per buffer, in the echo area, when it starts without the binary.
+;; Download the build for
 ;; your operating system from the releases page; per-platform
 ;; instructions are in the README and on the epher website, in the Any
 ;; LSP client section of the IDE Extensions page:
@@ -144,11 +147,29 @@ entry (Emacs 30 added the missing declaration)."
   "Conservative highlighting for `epher-mode'.
 The language server's semantic tokens are the exact rule.")
 
+(defvar-local epher--missing-server-noticed nil
+  "Whether this buffer already saw the missing-server notice.
+Once per script buffer (ticket #408): later mode activations and
+commands stay quiet.")
+;; a mode re-activation (revert-buffer) kills buffer-local variables;
+;; the flag survives so the notice stays one per buffer
+(put 'epher--missing-server-noticed 'permanent-local t)
+
 (defun epher--maybe-start-lsp ()
-  "Start eglot in an `epher-mode' buffer when wanted and possible."
-  (when (and epher-lsp-autostart
-             (executable-find (car epher-server-program)))
-    (eglot-ensure)))
+  "Start eglot in an `epher-mode' buffer when wanted and possible.
+Without the server binary on PATH, say so once per buffer
+(ticket #408) instead of degrading silently: the notice names the
+binary, the features that stay inactive, and the install
+instructions.  With `epher-lsp-autostart' off the user runs the
+server another way, so no notice."
+  (if (and epher-lsp-autostart
+           (executable-find (car epher-server-program)))
+      (eglot-ensure)
+    (when (and epher-lsp-autostart
+               (not epher--missing-server-noticed))
+      (setq epher--missing-server-noticed t)
+      (message "epher: %s not found; inline answers, diagnostics and runs are inactive here. Install it: https://epher.org/ide.html#any-lsp"
+               (car epher-server-program)))))
 
 (defvar epher-mode-map
   (let ((map (make-sparse-keymap)))
@@ -535,19 +556,33 @@ answer (ADR-0078 R4)."
                                      'epher-verbatim display))))
       (setq answer nil)))
     (when (and answer rows)
+      ;; The answer's own tier (ADR-0078 R4): bold under the point,
+      ;; never the setup echo's dim, whatever line kind it rides in on.
       (setq rows (mapcar (lambda (row)
-                           (propertize row 'epher-answer t))
+                           (propertize row 'epher-answer t
+                                       'face 'epher-run-answer-face))
                          rows)))
     (cons rows answer)))
+
+(defun epher-run--fold-spec-install ()
+  "Name the fold in the current buffer's invisibility spec.
+The fold tail is the run pane's only invisible text, so the
+install always lands in a list that names the fold: an existing
+spec keeps its members and gains the fold once, and the default t
+a fresh buffer carries (not a sequence, which the raw append used
+to trip over on every run, ticket #401) is replaced by the list."
+  (if (listp buffer-invisibility-spec)
+      (add-to-invisibility-spec 'epher-run-fold)
+    (setq-local buffer-invisibility-spec '(epher-run-fold))))
 
 (defun epher-run--toggle-fold ()
   "Show or hide the folded hidden list tails (ADR-0078 R3)."
   (interactive)
-  (if (memq 'epher-run-fold buffer-invisibility-spec)
+  (if (and (listp buffer-invisibility-spec)
+           (memq 'epher-run-fold buffer-invisibility-spec))
       (setq-local buffer-invisibility-spec
                   (delq 'epher-run-fold buffer-invisibility-spec))
-    (setq-local buffer-invisibility-spec
-                (append buffer-invisibility-spec '(epher-run-fold)))))
+    (epher-run--fold-spec-install)))
 
 (defun epher-run--copy-verbatim ()
   "Copy the verbatim output of the row at point.
@@ -572,6 +607,13 @@ name only as an obsolete alias, so this calls whichever exists."
       (funcall (symbol-function 'eglot-path-to-uri) path)
     (funcall (symbol-function 'eglot--path-to-uri) path)))
 
+(defun epher-run--buffer-name (script-buffer)
+  "The run buffer that carries SCRIPT-BUFFER's transcript.
+The name follows the script (ticket #408), so two different
+scripts keep two reachable transcripts while re-running one
+script finds its own buffer again."
+  (format "*epher run: %s*" (buffer-name script-buffer)))
+
 (defun epher-run--rerun ()
   "Re-run the script that produced these results."
   (interactive)
@@ -579,10 +621,43 @@ name only as an obsolete alias, so this calls whichever exists."
       (with-current-buffer epher-run--script-buffer (epher-run))
     (user-error "The script buffer is gone")))
 
+(defun epher-run--open-graphs (paths)
+  "Open the saved graph PATHS with the platform viewer.
+macOS hands every file to `open' (ticket #403): Launch Services
+picks the default SVG viewer, and the route runs on `system-type'
+rather than on the frame, so a terminal Emacs on a Mac keeps the
+transcript's promise the same way a graphic one does.  A graphic
+display outside macOS keeps the `browse-url' route: the user's
+`browse-url-browser-function' decides what opens there."
+  (when paths
+    (cond
+     ((eq system-type 'darwin)
+      (dolist (path paths)
+        (call-process "open" nil 0 nil path)))
+     ((display-graphic-p)
+      (dolist (path paths)
+        (browse-url (browse-url-file-url path))))
+     ((and (executable-find "xdg-open")
+           (or (getenv "DISPLAY") (getenv "WAYLAND_DISPLAY")))
+      ;; A terminal inside a desktop session: hand the files to the
+      ;; desktop directly. `browse-url' in -nw can fall back to the
+      ;; in-Emacs text browser, which shows SVG files as raw source.
+      (dolist (path paths)
+        (call-process "xdg-open" nil 0 nil path)))
+     (t
+      ;; No viewer anywhere: the run still succeeded and the files
+      ;; still exist, so the notice names them instead of the old
+      ;; Linux-centric failure (ticket #403).
+      (message "epher: no viewer found; the graphs are saved at %s"
+               (mapconcat #'identity paths ", "))))))
+
 (defun epher-run ()
   "Run the current script through the language server.
-Puts the per-statement transcript in the `*epher run*' buffer
-and opens each plot the script produced with the system viewer."
+Puts the per-statement transcript in a per-script run buffer
+named by `epher-run--buffer-name', so two different scripts keep
+two reachable transcripts (ticket #408) while re-running the same
+script reuses its buffer, and opens each plot the script produced
+with the system viewer."
   (interactive)
   ;; ADR-0088: a markdown buffer runs too, once the user attached the
   ;; server with `epher-eglot-ensure-in-markdown' and the buffer
@@ -621,7 +696,8 @@ and opens each plot the script produced with the system viewer."
                                     dir)))
                          (with-temp-file path (insert svg))
                          (push path paths)))))))
-           (run-buffer (get-buffer-create "*epher run*")))
+           (run-buffer (get-buffer-create
+                        (epher-run--buffer-name script-buffer))))
       ;; The window shows first: the rows wrap to the real pane width
       ;; (ADR-0078 R2), which only an open window knows.
       (pop-to-buffer run-buffer)
@@ -669,30 +745,16 @@ and opens each plot the script produced with the system viewer."
                                (point)))
                    (overlay (make-overlay beg end)))
               (overlay-put overlay 'invisible 'epher-run-fold)))
-          (setq-local buffer-invisibility-spec
-                      (append buffer-invisibility-spec '(epher-run-fold)))
+          ;; A fresh buffer's spec is the default t, not a sequence;
+          ;; either shape installs as a list that names the fold
+          ;; (ticket #401).
+          (epher-run--fold-spec-install)
           ;; The run's answer carries the weight (ADR-0078 R4/R5):
           ;; the point lands on it, so the pane opens at what matters.
           (when answer-line
             (goto-char (point-min))
             (forward-line (1- answer-line)))))
-      (cond
-       ((and graph-paths (display-graphic-p))
-        (dolist (path graph-paths)
-          (browse-url (browse-url-file-url path))))
-       ((and graph-paths
-             (executable-find "xdg-open")
-             (or (getenv "DISPLAY") (getenv "WAYLAND_DISPLAY")))
-        ;; A terminal inside a desktop session: hand the files to the
-        ;; desktop directly. `browse-url' in -nw can fall back to the
-        ;; in-Emacs text browser, which shows SVG files as raw source.
-        (dolist (path graph-paths)
-          (call-process "xdg-open" nil 0 nil path)))
-       (graph-paths
-        (message "no desktop session found; graphs saved under %s"
-                 (expand-file-name "epher/runs"
-                                   (or (getenv "XDG_CACHE_HOME")
-                                       "~/.cache"))))))))
+      (epher-run--open-graphs graph-paths))))
 
 (provide 'epher)
 ;;; epher.el ends here

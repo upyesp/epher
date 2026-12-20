@@ -353,6 +353,27 @@ impl Env {
         }
     }
 
+    /// A child environment for plot sampling (ADR-0006): the session's
+    /// bindings come along as a copy, so a graph over `amp = 3` draws
+    /// the assignment's value, and the constants and functions are
+    /// shared copy-on-write, so a moved constant (the sliders' drag)
+    /// re-samples with its fresh value. The function-call child
+    /// ([`Env::new_child`]) deliberately drops the caller's bindings;
+    /// sampling is the one evaluator surface that must see the
+    /// scratchpad, because the curve IS the session's mathematics: the
+    /// web pane's re-sample env has always cloned the session for
+    /// exactly its fresh bindings.
+    fn sampling_child(&self) -> Env {
+        Env {
+            bindings: self.bindings.clone(),
+            constants: Rc::clone(&self.constants),
+            functions: Rc::clone(&self.functions),
+            rng: Rc::new(Cell::new(self.rng.get())),
+            word_bits: Rc::new(Cell::new(self.word_bits.get())),
+            defined_here: HashSet::new(),
+        }
+    }
+
     /// A child environment for a script run (ADR-0012 amendment): the
     /// session's bindings come along as a copy (the interactive
     /// scratchpad, `ans` included, is readable and writable by the
@@ -3707,7 +3728,7 @@ pub fn sample(
     points: usize,
     env: &Env,
 ) -> Result<Vec<Sample>, EpherError> {
-    let mut child = Env::new_child(env);
+    let mut child = env.sampling_child();
     let mut out = Vec::new();
     for i in 0..points {
         let t = if points == 1 {
@@ -3735,7 +3756,7 @@ pub fn sample_parametric(
     points: usize,
     env: &Env,
 ) -> Result<Vec<Sample>, EpherError> {
-    let mut child = Env::new_child(env);
+    let mut child = env.sampling_child();
     let mut out = Vec::new();
     for i in 0..points {
         let t = if points == 1 {
@@ -3764,7 +3785,7 @@ pub fn sample_polar(
     points: usize,
     env: &Env,
 ) -> Result<Vec<Sample>, EpherError> {
-    let mut child = Env::new_child(env);
+    let mut child = env.sampling_child();
     let mut out = Vec::new();
     for i in 0..points {
         let t = if points == 1 {

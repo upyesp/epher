@@ -16,6 +16,8 @@ use serde_json::{json, Value};
 struct Client {
     connection: Connection,
     next_id: i32,
+    /// The initialize result, kept so tests can assert capabilities.
+    capabilities: Value,
 }
 
 impl Client {
@@ -89,10 +91,12 @@ fn start() -> Result<Client, Box<dyn Error>> {
     let mut client = Client {
         connection: client_connection,
         next_id: 1,
+        capabilities: Value::Null,
     };
     let id = client.request("initialize", serde_json::to_value(InitializeParams::default())?);
     let response = client.response(id);
     assert!(response.error.is_none(), "initialize succeeds");
+    client.capabilities = response.result.expect("initialize result");
     client.notify("initialized", json!({}));
     Ok(client)
 }
@@ -329,6 +333,50 @@ fn run_reports_lines_and_graphs() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+fn run_renders_a_graph_over_the_documents_own_variables() -> Result<(), Box<dyn Error>> {
+    const GOLDEN_POINTS: &str = "48.0,348.9 52.9,346.3 57.8,343.6 62.7,340.9 67.6,338.2 72.5,335.6 77.4,332.9 82.4,330.2 87.3,327.6 92.2,324.9 97.1,322.2 102.0,319.5 106.9,316.9 111.8,314.2 116.7,311.5 121.6,308.9 126.5,306.2 131.4,303.5 136.3,300.8 141.2,298.2 146.2,295.5 151.1,292.8 156.0,290.2 160.9,287.5 165.8,284.8 170.7,282.2 175.6,279.5 180.5,276.8 185.4,274.1 190.3,271.5 195.2,268.8 200.1,266.1 205.0,263.5 209.9,260.8 214.9,258.1 219.8,255.4 224.7,252.8 229.6,250.1 234.5,247.4 239.4,244.8 244.3,242.1 249.2,239.4 254.1,236.7 259.0,234.1 263.9,231.4 268.8,228.7 273.7,226.1 278.7,223.4 283.6,220.7 288.5,218.0 293.4,215.4 298.3,212.7 303.2,210.0 308.1,207.4 313.0,204.7 317.9,202.0 322.8,199.3 327.7,196.7 332.6,194.0 337.5,191.3 342.5,188.7 347.4,186.0 352.3,183.3 357.2,180.7 362.1,178.0 367.0,175.3 371.9,172.6 376.8,170.0 381.7,167.3 386.6,164.6 391.5,162.0 396.4,159.3 401.3,156.6 406.3,153.9 411.2,151.3 416.1,148.6 421.0,145.9 425.9,143.3 430.8,140.6 435.7,137.9 440.6,135.2 445.5,132.6 450.4,129.9 455.3,127.2 460.2,124.6 465.1,121.9 470.1,119.2 475.0,116.5 479.9,113.9 484.8,111.2 489.7,108.5 494.6,105.9 499.5,103.2 504.4,100.5 509.3,97.8 514.2,95.2 519.1,92.5 524.0,89.8 528.9,87.2 533.8,84.5 538.8,81.8 543.7,79.2 548.6,76.5 553.5,73.8 558.4,71.1 563.3,68.5 568.2,65.8 573.1,63.1 578.0,60.5 582.9,57.8 587.8,55.1 592.7,52.4 597.6,49.8 602.6,47.1 607.5,44.4 612.4,41.8 617.3,39.1 622.2,36.4 627.1,33.7 632.0,31.1";
+    let mut client = start()?;
+    // The fresh-user shape (#402): an assignment feeding the graph's
+    // source. The run report must carry a real SVG document - never an
+    // empty string, which the client would save as a 0-byte file - and
+    // the samples must land on drawn coordinates: the polyline's
+    // points are the mini-golden, pinned vertex for vertex. The source
+    // is linear (`amp * x` over 0 to 6) so every coordinate is plain
+    // IEEE arithmetic, bit-exact on every platform; a transcendental
+    // source would pin libm's last ulp instead of the sampler's
+    // contract. First and last vertices at the plot edges (48.0 and
+    // 632.0) prove the domain maps onto the full frame.
+    let uri = open(
+        &mut client,
+        "memo://graph-var.epher",
+        "# graph demo\namp = 3\ngraph amp * x from 0 to 6\n",
+    );
+    let _ = client.diagnostics();
+    let id = client.request(
+        "epher/run",
+        json!({ "textDocument": { "uri": uri.to_string() } }),
+    );
+    let response = client.response(id);
+    assert!(response.error.is_none(), "run succeeds: {:?}", response.error);
+    let result = response.result.expect("run report");
+    let svgs = result["svgs"].as_array().expect("svgs");
+    assert_eq!(svgs.len(), 1, "one svg per graph, got: {svgs:?}");
+    let svg = svgs[0].as_str().expect("svg document");
+    assert!(svg.starts_with("<svg "), "a standalone document, got {svg:?}");
+    const POLYLINE: &str = "<polyline class=\"curve curve-0\" points=\"";
+    let start = svg
+        .find(POLYLINE)
+        .unwrap_or_else(|| panic!("the sampled data is drawn as the curve polyline: {svg:?}"));
+    let start = start + POLYLINE.len();
+    let end = start
+        + svg[start..]
+            .find("\" />")
+            .unwrap_or_else(|| panic!("the polyline closes: {svg:?}"));
+    assert_eq!(&svg[start..end], GOLDEN_POINTS, "samples map to drawn coordinates");
+    Ok(())
+}
+
+#[test]
 fn run_survives_a_failing_statement() -> Result<(), Box<dyn Error>> {
     let mut client = start()?;
     let uri = open(
@@ -471,5 +519,90 @@ fn run_shows_tables_multiline() -> Result<(), Box<dyn Error>> {
     let display = statements[0]["display"].as_str().expect("table rendered");
     assert!(display.contains('\n'), "the table keeps its newlines: {display:?}");
     assert!(!statements[0]["error"].as_bool().unwrap_or(true));
+    Ok(())
+}
+
+#[test]
+fn definition_jumps_from_a_use_to_its_def_and_builtins_answer_null() -> Result<(), Box<dyn Error>> {
+    let mut client = start()?;
+    // The capability itself: eglot refuses M-. without it.
+    assert_eq!(
+        client.capabilities["capabilities"]["definitionProvider"],
+        serde_json::Value::Bool(true),
+        "the server advertises definitionProvider"
+    );
+
+    let script = "\
+def gem(a) = a * 2
+const base = 10
+total = gem(base)
+total + base";
+    let uri = open(&mut client, "memo://defs.epher", script);
+    let _ = client.diagnostics();
+
+    // M-. on the use of `gem` (line 2, character 9) lands on the def's name.
+    let id = client.request(
+        "textDocument/definition",
+        serde_json::to_value(TextDocumentPositionParams {
+            text_document: TextDocumentIdentifier { uri: uri.clone() },
+            position: Position { line: 2, character: 9 },
+        })?,
+    );
+    let response = client.response(id);
+    let location = response.result.expect("a location for a user-defined function");
+    assert_eq!(location["uri"], json!(uri.to_string()));
+    assert_eq!(location["range"]["start"]["line"], 0);
+    assert_eq!(location["range"]["start"]["character"], 4);
+    assert_eq!(location["range"]["end"]["character"], 7);
+
+    // M-. on the use of `base` (line 2, character 13) lands on the const's name.
+    let id = client.request(
+        "textDocument/definition",
+        serde_json::to_value(TextDocumentPositionParams {
+            text_document: TextDocumentIdentifier { uri: uri.clone() },
+            position: Position { line: 2, character: 13 },
+        })?,
+    );
+    let response = client.response(id);
+    let location = response.result.expect("a location for a user constant");
+    assert_eq!(location["range"]["start"]["line"], 1);
+    assert_eq!(location["range"]["start"]["character"], 6);
+    assert_eq!(location["range"]["end"]["character"], 10);
+
+    // M-. on a later use of `total` lands on the assignment that bound it.
+    let id = client.request(
+        "textDocument/definition",
+        serde_json::to_value(TextDocumentPositionParams {
+            text_document: TextDocumentIdentifier { uri: uri.clone() },
+            position: Position { line: 3, character: 2 },
+        })?,
+    );
+    let response = client.response(id);
+    let location = response.result.expect("a location for an assigned variable");
+    assert_eq!(location["range"]["start"]["line"], 2);
+    assert_eq!(location["range"]["start"]["character"], 0);
+    assert_eq!(location["range"]["end"]["character"], 5);
+
+    // Builtins and unknowns have no source location: null, never an
+    // error (null is LSP-legal; the client says so).
+    let builtin = open(&mut client, "memo://builtin.epher", "pi\nnope");
+    let _ = client.diagnostics();
+    for (line, name) in [(0u32, "pi"), (1, "nope")] {
+        let id = client.request(
+            "textDocument/definition",
+            serde_json::to_value(TextDocumentPositionParams {
+                text_document: TextDocumentIdentifier { uri: builtin.clone() },
+                position: Position { line, character: 1 },
+            })?,
+        );
+        let response = client.response(id);
+        assert!(
+            response.error.is_none(),
+            "{name} answers null, not an error: {:?}",
+            response.error
+        );
+        assert_eq!(response.result, Some(serde_json::Value::Null), "{name}");
+    }
+
     Ok(())
 }
