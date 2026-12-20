@@ -373,7 +373,7 @@ impl Plots {
     }
 
     /// The run's plots as in-memory SVG documents (ADR-0069): one per
-    /// populated kind, in the pane's priority order — data plot, 2D
+    /// populated kind, in the pane's priority order: data plot, 2D
     /// curves, 3D surfaces, 3D curves, solar system. The same renderers
     /// the `graph save` files write, captured instead of written. A
     /// kind whose renderer finds nothing to draw contributes nothing:
