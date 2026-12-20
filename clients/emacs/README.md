@@ -23,7 +23,8 @@ side panel, no print statements: the editor *is* the calculator.
 ## What you get
 
 - **Answers inline**: each statement's result renders next to its
-  line: `x = 40 + 2` shows `= 42`, as inlay hints.
+  line: `x = 40 + 2` shows `= 42`, as inlay hints. Inlay hints need
+  Emacs 30 or newer.
 - **Units that convert**: `6371 km`, `55 mile/hr`, `30 deg` are
   quantities, not comments. `speed in km/hr` converts; the answer
   carries the right unit.
@@ -70,8 +71,8 @@ side panel, no print statements: the editor *is* the calculator.
 - **Highlighting**: `epher-mode` is the conservative view of the
   grammar: comments, strings, numbers, the twenty-one keywords, and
   number-adjacent units. The language server's semantic tokens are the
-  exact rule; eglot does not consume them today, so the font-lock
-  layer is what you see.
+  exact rule; eglot consumes them on Emacs 30 and newer, and on Emacs
+  29 the font-lock layer is what you see.
 
 ## Install
 
@@ -210,7 +211,8 @@ locally after that.
 
 ## Requirements
 
-- Emacs 29.1 or newer, for the built-in eglot. lsp-mode is optional;
+- Emacs 29.1 or newer, for the built-in eglot; the inlay hints that
+  carry the inline answers need Emacs 30. lsp-mode is optional;
   see [Using lsp-mode](#using-lsp-mode).
 - The `epher-lsp` binary for your platform, on `exec-path` or named
   in `epher-server-program`.

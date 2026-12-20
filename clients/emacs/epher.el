@@ -149,7 +149,7 @@ The language server's semantic tokens are the exact rule.")
 
 (defvar-local epher--missing-server-noticed nil
   "Whether this buffer already saw the missing-server notice.
-Once per script buffer (ticket #408): later mode activations and
+Once per script buffer: later mode activations and
 commands stay quiet.")
 ;; a mode re-activation (revert-buffer) kills buffer-local variables;
 ;; the flag survives so the notice stays one per buffer
@@ -158,7 +158,7 @@ commands stay quiet.")
 (defun epher--maybe-start-lsp ()
   "Start eglot in an `epher-mode' buffer when wanted and possible.
 Without the server binary on PATH, say so once per buffer
-(ticket #408) instead of degrading silently: the notice names the
+instead of degrading silently: the notice names the
 binary, the features that stay inactive, and the install
 instructions.  With `epher-lsp-autostart' off the user runs the
 server another way, so no notice."
@@ -570,7 +570,7 @@ The fold tail is the run pane's only invisible text, so the
 install always lands in a list that names the fold: an existing
 spec keeps its members and gains the fold once, and the default t
 a fresh buffer carries (not a sequence, which the raw append used
-to trip over on every run, ticket #401) is replaced by the list."
+to trip over on every run) is replaced by the list."
   (if (listp buffer-invisibility-spec)
       (add-to-invisibility-spec 'epher-run-fold)
     (setq-local buffer-invisibility-spec '(epher-run-fold))))
@@ -609,7 +609,7 @@ name only as an obsolete alias, so this calls whichever exists."
 
 (defun epher-run--buffer-name (script-buffer)
   "The run buffer that carries SCRIPT-BUFFER's transcript.
-The name follows the script (ticket #408), so two different
+The name follows the script, so two different
 scripts keep two reachable transcripts while re-running one
 script finds its own buffer again."
   (format "*epher run: %s*" (buffer-name script-buffer)))
@@ -623,7 +623,7 @@ script finds its own buffer again."
 
 (defun epher-run--open-graphs (paths)
   "Open the saved graph PATHS with the platform viewer.
-macOS hands every file to `open' (ticket #403): Launch Services
+macOS hands every file to `open': Launch Services
 picks the default SVG viewer, and the route runs on `system-type'
 rather than on the frame, so a terminal Emacs on a Mac keeps the
 transcript's promise the same way a graphic one does.  A graphic
@@ -655,7 +655,7 @@ display outside macOS keeps the `browse-url' route: the user's
   "Run the current script through the language server.
 Puts the per-statement transcript in a per-script run buffer
 named by `epher-run--buffer-name', so two different scripts keep
-two reachable transcripts (ticket #408) while re-running the same
+two reachable transcripts while re-running the same
 script reuses its buffer, and opens each plot the script produced
 with the system viewer."
   (interactive)
