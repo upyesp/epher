@@ -394,7 +394,115 @@ buffer again."
     (should (equal (epher-run--buffer-name (current-buffer))
                    "*epher run: notes.md*"))))
 
+;;; Opening the graphs (pure, no server; the viewer is the boundary)
+
+;; The seam is the platform viewer: `call-process' is the boundary the
+;; saved files cross, `browse-url' the graphic-display route, and
+;; `message' the honest fallback when no viewer exists.  The recorders
+;; stand in for those boundaries (the #408 notice pattern); nothing
+;; inside the run is mocked.
+
+(defvar epher-test--launched nil)
+
+(defmacro epher-test--with-viewer-capture (&rest body)
+  "Run BODY with every viewer hand-off recorded, nothing opened.
+`call-process' and `browse-url' land in `epher-test--launched' as
+(PROGRAM ARG ...) lists, newest first; `message' lands in
+`epher-test--notices'."
+  (declare (indent 0))
+  `(let ((epher-test--launched nil) (epher-test--notices nil))
+     (cl-letf (((symbol-function 'call-process)
+                (lambda (program &optional _infile _destination _display
+                        &rest args)
+                  (push (cons program args) epher-test--launched) 0))
+               ((symbol-function 'browse-url)
+                (lambda (url &rest _)
+                  (push (cons "browse-url" (list url))
+                        epher-test--launched)
+                  nil))
+               ((symbol-function 'message)
+                (lambda (format &rest args)
+                  (push (apply #'format format args)
+                        epher-test--notices))))
+       ,@body)))
+
+(ert-deftest epher-test/open-graphs/macos-hands-the-files-to-open ()
+  "macOS opens every saved graph through `open' (ticket #403).
+Launch Services picks the default SVG viewer, and the route runs
+on `system-type', not on the frame type: a terminal Emacs on a Mac
+keeps the transcript's promise the same way a graphic one does."
+  (let ((system-type 'darwin))
+    (epher-test--with-viewer-capture
+      (epher-run--open-graphs '("/c/epher/runs/one.svg" "/c/epher/runs/two.svg"))
+      (should (equal (reverse epher-test--launched)
+                     '(("open" "/c/epher/runs/one.svg")
+                       ("open" "/c/epher/runs/two.svg"))))
+      (should (null epher-test--notices)))))
+
+;;; The graphic-display route (a desktop Linux keeps `browse-url')
+
+(ert-deftest epher-test/open-graphs/graphic-display-keeps-browse-url ()
+  "A graphic display outside macOS keeps the `browse-url' route
+(ticket #403): the user's `browse-url-browser-function' decides
+what opens there, exactly as before this ticket."
+  (let ((system-type 'gnu/linux))
+    (cl-letf (((symbol-function 'display-graphic-p)
+               (lambda (&optional _frame) t))
+              ((symbol-function 'browse-url-file-url)
+               (lambda (path) (concat "file://" path))))
+      (epher-test--with-viewer-capture
+        (epher-run--open-graphs '("/c/epher/runs/one.svg"))
+        (should (equal (reverse epher-test--launched)
+                       '(("browse-url" "file:///c/epher/runs/one.svg"))))
+        (should (null epher-test--notices))))))
+
+;;; The desktop-terminal route (`xdg-open' inside DISPLAY/WAYLAND)
+
+(ert-deftest epher-test/open-graphs/desktop-terminal-keeps-xdg-open ()
+  "A terminal inside a desktop session keeps the `xdg-open' route
+(ticket #403): the files go to the desktop directly, because
+`browse-url' in -nw can fall back to the in-Emacs text browser,
+which shows SVG files as raw source."
+  (let ((system-type 'gnu/linux))
+    (cl-letf (((symbol-function 'display-graphic-p)
+               (lambda (&optional _frame) nil))
+              ((symbol-function 'executable-find)
+               (lambda (_command &optional _remote) "/usr/bin/xdg-open")))
+      (let ((process-environment
+             (cons "WAYLAND_DISPLAY=wayland-0" process-environment)))
+        (epher-test--with-viewer-capture
+          (epher-run--open-graphs '("/c/epher/runs/one.svg"))
+          (should (equal (reverse epher-test--launched)
+                         '(("xdg-open" "/c/epher/runs/one.svg"))))
+          (should (null epher-test--notices)))))))
+
+;;; The no-viewer fallback (the message names the files)
+
+(ert-deftest epher-test/open-graphs/no-viewer-names-the-files ()
+  "With no viewer available the echo area says so and names the
+saved files (ticket #403): not the old Linux-centric \"no desktop
+session\" line pointing at a directory, an honest notice that
+works on every platform where the routes above came up empty."
+  (let ((system-type 'gnu/linux))
+    (cl-letf (((symbol-function 'display-graphic-p)
+               (lambda (&optional _frame) nil))
+              ((symbol-function 'executable-find)
+               (lambda (_command &optional _remote) nil)))
+      (epher-test--with-viewer-capture
+        (epher-run--open-graphs
+         '("/c/epher/runs/one.svg" "/c/epher/runs/two.svg"))
+        (should (null epher-test--launched))
+        (should (= (length epher-test--notices) 1))
+        (let ((notice (car epher-test--notices)))
+          (should (string-match-p "/c/epher/runs/one\\.svg" notice))
+          (should (string-match-p "/c/epher/runs/two\\.svg" notice)))))))
+
 ;;; The full path (real server, real attach, real run command)
+
+(defconst epher-test--graph-script "graph sin(x)\n"
+  "One statement, one graph (ticket #403).
+The server renders real SVG bytes (ticket #402); the client saves
+the file into the run cache and hands it to the viewer.")
 
 (defconst epher-test--full-script
   (concat "const r = 5\n"
@@ -407,6 +515,44 @@ The silent const (ADR-0080), the setup echo, the 24-element list
 whose tail folds (four past the threshold of 20), the verdict that
 becomes the run's answer, and the failure that keeps its own tier
 (ADR-0079).")
+
+(ert-deftest epher-test/full-path/graph-run-opens-the-saved-files ()
+  "The whole graph path: server, run, save, viewer (ticket #403).
+A graph script sends real SVG bytes (ticket #402), the client
+saves each one into the run cache, and the viewer step then hands
+exactly the saved paths to the platform viewer.  The route is
+pinned to macOS's `open' so the test means the same thing on a
+Linux CI as on a Mac; `call-process' stands in for the viewer and
+records every hand-off, and the cache goes through
+XDG_CACHE_HOME inside the test's temporary directory so the saved
+files clean up with it."
+  :tags '(:server)
+  (skip-unless (file-executable-p epher-test--lsp-path))
+  (epher-test--with-script epher-test--graph-script
+    (let ((process-environment
+           (cons (concat "XDG_CACHE_HOME=" epher-test--dir)
+                 process-environment))
+          (system-type 'darwin))
+      (epher-test--with-viewer-capture
+        (epher-run)
+        ;; the viewer step was attempted once, through `open', with
+        ;; the file the run actually saved
+        (should (= (length epher-test--launched) 1))
+        (let ((launch (car epher-test--launched)))
+          (should (equal (car launch) "open"))
+          (let ((path (cadr launch)))
+            (should (string-match-p "epher/runs/run-" path))
+            ;; the saved file is a real SVG, not an empty placeholder
+            (should (file-exists-p path))
+            (with-temp-buffer
+              (insert-file-contents path)
+              (should (string-match-p "<svg" (buffer-string))))
+            ;; the transcript names the same file as the one opened
+            (with-current-buffer
+                (get-buffer (epher-run--buffer-name
+                             epher-test--script-buffer))
+              (should (epher-test--find-row
+                       (regexp-quote (concat "  " path)))))))))))
 
 (ert-deftest epher-test/full-path/run-buffer-transcript ()
   "The whole user path: server process, attach, run, run buffer.
