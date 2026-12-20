@@ -28,13 +28,16 @@
 ;;   shared snippets, and definition jumps via xref.  lsp-mode is
 ;;   registered as well.
 ;; - `C-c C-c' runs the whole script: the per-statement transcript
-;;   lands in the `*epher run*' buffer, and every graph the script
-;;   produced is saved as an SVG file and opened with the system
+;;   lands in a per-script run buffer (`*epher run: SCRIPT*', one per
+;;   script, so two scripts keep two transcripts), and every graph the
+;;   script produced is saved as an SVG file and opened with the system
 ;;   viewer.  `g' in the results buffer re-runs, `q' closes it.
 ;;
 ;; Required prerequisite: the `epher-lsp' server binary.  Without it,
 ;; epher files only get highlighting; the inline answers, diagnostics,
-;; and script runs all come from the server.  Download the build for
+;; and script runs all come from the server.  `epher-mode' says so once
+;; per buffer, in the echo area, when it starts without the binary.
+;; Download the build for
 ;; your operating system from the releases page; per-platform
 ;; instructions are in the README and on the epher website, in the Any
 ;; LSP client section of the IDE Extensions page:
@@ -144,11 +147,29 @@ entry (Emacs 30 added the missing declaration)."
   "Conservative highlighting for `epher-mode'.
 The language server's semantic tokens are the exact rule.")
 
+(defvar-local epher--missing-server-noticed nil
+  "Whether this buffer already saw the missing-server notice.
+Once per script buffer (ticket #408): later mode activations and
+commands stay quiet.")
+;; a mode re-activation (revert-buffer) kills buffer-local variables;
+;; the flag survives so the notice stays one per buffer
+(put 'epher--missing-server-noticed 'permanent-local t)
+
 (defun epher--maybe-start-lsp ()
-  "Start eglot in an `epher-mode' buffer when wanted and possible."
-  (when (and epher-lsp-autostart
-             (executable-find (car epher-server-program)))
-    (eglot-ensure)))
+  "Start eglot in an `epher-mode' buffer when wanted and possible.
+Without the server binary on PATH, say so once per buffer
+(ticket #408) instead of degrading silently: the notice names the
+binary, the features that stay inactive, and the install
+instructions.  With `epher-lsp-autostart' off the user runs the
+server another way, so no notice."
+  (if (and epher-lsp-autostart
+           (executable-find (car epher-server-program)))
+      (eglot-ensure)
+    (when (and epher-lsp-autostart
+               (not epher--missing-server-noticed))
+      (setq epher--missing-server-noticed t)
+      (message "epher: %s not found; inline answers, diagnostics and runs are inactive here. Install it: https://epher.org/ide.html#any-lsp"
+               (car epher-server-program)))))
 
 (defvar epher-mode-map
   (let ((map (make-sparse-keymap)))
@@ -586,6 +607,13 @@ name only as an obsolete alias, so this calls whichever exists."
       (funcall (symbol-function 'eglot-path-to-uri) path)
     (funcall (symbol-function 'eglot--path-to-uri) path)))
 
+(defun epher-run--buffer-name (script-buffer)
+  "The run buffer that carries SCRIPT-BUFFER's transcript.
+The name follows the script (ticket #408), so two different
+scripts keep two reachable transcripts while re-running one
+script finds its own buffer again."
+  (format "*epher run: %s*" (buffer-name script-buffer)))
+
 (defun epher-run--rerun ()
   "Re-run the script that produced these results."
   (interactive)
@@ -595,8 +623,11 @@ name only as an obsolete alias, so this calls whichever exists."
 
 (defun epher-run ()
   "Run the current script through the language server.
-Puts the per-statement transcript in the `*epher run*' buffer
-and opens each plot the script produced with the system viewer."
+Puts the per-statement transcript in a per-script run buffer
+named by `epher-run--buffer-name', so two different scripts keep
+two reachable transcripts (ticket #408) while re-running the same
+script reuses its buffer, and opens each plot the script produced
+with the system viewer."
   (interactive)
   ;; ADR-0088: a markdown buffer runs too, once the user attached the
   ;; server with `epher-eglot-ensure-in-markdown' and the buffer
@@ -635,7 +666,8 @@ and opens each plot the script produced with the system viewer."
                                     dir)))
                          (with-temp-file path (insert svg))
                          (push path paths)))))))
-           (run-buffer (get-buffer-create "*epher run*")))
+           (run-buffer (get-buffer-create
+                        (epher-run--buffer-name script-buffer))))
       ;; The window shows first: the rows wrap to the real pane width
       ;; (ADR-0078 R2), which only an open window knows.
       (pop-to-buffer run-buffer)
