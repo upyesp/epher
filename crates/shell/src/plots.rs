@@ -373,16 +373,20 @@ impl Plots {
     }
 
     /// The run's plots as in-memory SVG documents (ADR-0069): one per
-    /// populated kind, in the pane's priority order — data plot, 2D
+    /// populated kind, in the pane's priority order: data plot, 2D
     /// curves, 3D surfaces, 3D curves, solar system. The same renderers
     /// the `graph save` files write, captured instead of written. A
     /// kind whose renderer finds nothing to draw contributes nothing:
     /// the renderer returns the empty string, and an empty document
-    /// would reach the client as a 0-byte file (#402).
+    /// would reach the client as a 0-byte file (#402). Data plots
+    /// collapse the same way curves do: a lone scatter point or a
+    /// boxplot whose five numbers are all equal has no drawable
+    /// geometry, and the empty render drops out here like any other.
     pub fn svg_documents(&self, markers: bool, env: &Env, localizer: &Localizer) -> Vec<String> {
         let mut docs = Vec::new();
         if let Some(data) = &self.data {
-            docs.push(data_svg(data, DEFAULT_STROKE_WIDTH));
+            let doc = data_svg(data, DEFAULT_STROKE_WIDTH);
+            push_non_empty(&mut docs, Some(doc));
         } else if !self.curves.is_empty() {
             let pois = labeled_pois(&analyze(&self.curves, env), localizer);
             let doc = graph_svg(
@@ -392,35 +396,38 @@ impl Plots {
                 markers,
                 DEFAULT_STROKE_WIDTH,
             );
-            if !doc.is_empty() {
-                docs.push(doc);
-            }
+            push_non_empty(&mut docs, Some(doc));
         }
         if !self.surfaces.is_empty() {
-            if let Some(doc) = graph3d_svg(&self.surfaces, &View3D::default(), THREE_D_DEFAULT_WIDTH)
-            {
-                if !doc.is_empty() {
-                    docs.push(doc);
-                }
-            }
+            push_non_empty(
+                &mut docs,
+                graph3d_svg(&self.surfaces, &View3D::default(), THREE_D_DEFAULT_WIDTH),
+            );
         }
         if !self.curve3d.is_empty() {
-            if let Some(doc) =
-                graph3d_curve_svg(&self.curve3d, &View3D::default(), THREE_D_DEFAULT_WIDTH)
-            {
-                if !doc.is_empty() {
-                    docs.push(doc);
-                }
-            }
+            push_non_empty(
+                &mut docs,
+                graph3d_curve_svg(&self.curve3d, &View3D::default(), THREE_D_DEFAULT_WIDTH),
+            );
         }
         if let Some(scene) = &self.solar {
-            if let Some(doc) = solar3d_svg(scene, &View3D::default(), THREE_D_DEFAULT_WIDTH) {
-                if !doc.is_empty() {
-                    docs.push(doc);
-                }
-            }
+            push_non_empty(
+                &mut docs,
+                solar3d_svg(scene, &View3D::default(), THREE_D_DEFAULT_WIDTH),
+            );
         }
         docs
+    }
+}
+
+/// Push a rendered document only when the renderer drew something: a
+/// renderer with nothing to draw returns the empty string, and an
+/// empty document reaches the client as a 0-byte file (#402).
+fn push_non_empty(docs: &mut Vec<String>, doc: Option<String>) {
+    if let Some(doc) = doc {
+        if !doc.is_empty() {
+            docs.push(doc);
+        }
     }
 }
 
