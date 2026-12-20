@@ -43,8 +43,7 @@
            content type of ours rides .md. LSP4E activates per content
            type with no fence gate: a markdown file without an epher
            fence projects to the empty script, so the server answers
-           nothing for prose; the run command (see the README) applies
-           its own fence gate in Java. -->
+           nothing for prose. -->
       <contentTypeMapping
             id="io.github.upyesp.epher.server"
             contentType="org.eclipse.tm4e.language_pack.markdown"
