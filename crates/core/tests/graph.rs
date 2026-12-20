@@ -848,3 +848,46 @@ fn absorb_defs_restores_a_script_scoped_def_for_resampling() {
         "the session's own def shadows the absorbed snapshot"
     );
 }
+
+#[test]
+fn sampling_sees_the_sessions_own_variables() {
+    // A graph over an assignment (#402): `amp = 3` then
+    // `graph amp * sin(x)`. The sampler evaluates each point against
+    // the session's bindings (the same scratchpad every other
+    // statement reads), so the curve has points to draw.
+    let mut session = Session::default();
+    session.submit("amp = 3");
+    let spec = parse_graph_source("amp * sin(x) from 0 to 6").unwrap();
+    let samples = sample_spec(&spec, 120, session.env()).unwrap();
+    assert_eq!(samples.len(), 120, "every point samples, got {}", samples.len());
+    assert!(samples.iter().all(|s| s.y.is_finite()));
+    // the data really carries the assignment: y is amp * sin at the
+    // sampled x, with amp the session's 3 (the grid need not land on
+    // the exact peak, so judge a sampled point, not the maximum)
+    let mid = &samples[40];
+    assert!(
+        (mid.y - 3.0 * mid.x.sin()).abs() < 1e-9,
+        "y carries amp = 3 at x = {}: {} vs {}",
+        mid.x,
+        mid.y,
+        3.0 * mid.x.sin()
+    );
+
+    // A moved constant re-samples with its fresh value (the slider
+    // contract): `const a = 1` then `graph a * x ^ 2`.
+    let mut session = Session::default();
+    session.submit("const a = 1");
+    let spec = parse_graph_source("a * x ^ 2").unwrap();
+    let moved = sample_spec(&spec, 24, session.env()).unwrap();
+    assert_eq!(moved.len(), 24);
+    assert!(
+        (moved[23].y - moved[23].x * moved[23].x).abs() < 1e-9,
+        "the curve carries a = 1: y == x ^ 2 at every point"
+    );
+
+    // A name the session never bound still yields no points (the web
+    // pane's documented Ok-with-no-points state), not an error.
+    let spec = parse_graph_source("nosuch * sin(x) from 0 to 6").unwrap();
+    let empty = sample_spec(&spec, 120, session.env()).unwrap();
+    assert!(empty.is_empty());
+}

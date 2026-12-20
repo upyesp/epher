@@ -329,6 +329,37 @@ fn run_reports_lines_and_graphs() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+fn run_renders_a_graph_over_the_documents_own_variables() -> Result<(), Box<dyn Error>> {
+    let mut client = start()?;
+    // The fresh-user shape (#402): an assignment feeding the graph's
+    // source. The sampled data is the assignment's value times sin, so
+    // the run report must carry a real SVG document - never an empty
+    // string, which the client would save as a 0-byte file.
+    let uri = open(
+        &mut client,
+        "memo://graph-var.epher",
+        "# graph demo\namp = 3\ngraph amp * sin(x) from 0 to 6\n",
+    );
+    let _ = client.diagnostics();
+    let id = client.request(
+        "epher/run",
+        json!({ "textDocument": { "uri": uri.to_string() } }),
+    );
+    let response = client.response(id);
+    assert!(response.error.is_none(), "run succeeds: {:?}", response.error);
+    let result = response.result.expect("run report");
+    let svgs = result["svgs"].as_array().expect("svgs");
+    assert_eq!(svgs.len(), 1, "one svg per graph, got: {svgs:?}");
+    let svg = svgs[0].as_str().expect("svg document");
+    assert!(svg.starts_with("<svg "), "a standalone document, got {svg:?}");
+    assert!(
+        svg.contains("<polyline class=\"curve"),
+        "the sampled data is drawn, got {svg:?}"
+    );
+    Ok(())
+}
+
+#[test]
 fn run_survives_a_failing_statement() -> Result<(), Box<dyn Error>> {
     let mut client = start()?;
     let uri = open(

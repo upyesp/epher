@@ -75,6 +75,24 @@ fn plots_tables_and_failing_passes_are_refused() {
     assert!(reconstruct_run("x = 1\ngraph sin(x) from 0 to 6\n", &outcomes).is_none());
     let outcomes = trace("x = 1\ntable sin(x) from 0 to 3\n");
     assert!(reconstruct_run("x = 1\ntable sin(x) from 0 to 3\n", &outcomes).is_none());
+    // every plot-family shape refuses, so a settled graph document
+    // always falls to the direct run whose svgs are real (#402)
+    for piece in [
+        "graph amp * sin(x) from 0 to 6",
+        "graph3d sin(x) * cos(y)",
+        "graph polar 1 + cos(theta)",
+        "graph param 2*cos(t), 3*sin(t)",
+        "graph y < x ^ 2",
+        "solar3d",
+        "solar3d now()",
+    ] {
+        let text = format!("amp = 3\n{piece}\n");
+        let outcomes = trace(&text);
+        assert!(
+            reconstruct_run(&text, &outcomes).is_none(),
+            "the plot piece must refuse reconstruction: {piece}"
+        );
+    }
     // a failed pass is fail-fast: outcomes after the error are missing
     let text = "x = 40 + 2\n1 / 0\ny = 3\n";
     let outcomes = trace(text);
