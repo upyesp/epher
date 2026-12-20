@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# The Neovim client test suite: the markdown gate matrix and the
+# server-backed end-to-end run (clients/nvim/tests/*.lua). Mirrors
+# clients/emacs/tests/run: EPH_TEST_LSP picks the server binary,
+# defaulting to the repository's debug build; nvim must be on PATH
+# (0.12 or newer — the run-pane wiring asserts on the strict
+# window-local option checks 0.12 introduced).
+#
+#   clients/nvim/tests/run
+set -euo pipefail
+
+here="$(cd "$(dirname "$0")" && pwd)"          # clients/nvim/tests
+plugin_dir="$(dirname "$here")"                # clients/nvim
+repo_root="$(dirname "$(dirname "$plugin_dir")")"
+
+lsp="${EPH_TEST_LSP:-$repo_root/target/debug/epher-lsp}"
+if [ ! -x "$lsp" ]; then
+  echo "epher-lsp is not executable at $lsp" >&2
+  echo "set EPH_TEST_LSP or run: cargo build -p epher-lsp" >&2
+  exit 1
+fi
+if ! command -v nvim >/dev/null; then
+  echo "nvim is not on PATH" >&2
+  exit 1
+fi
+
+export EPH_TEST_LSP="$lsp"
+export EPH_PLUGIN_DIR="$plugin_dir"
+
+fail=0
+for test in gate.lua e2e.lua; do
+  echo "== $test =="
+  nvim --headless -l "$here/$test" || fail=1
+done
+exit "$fail"

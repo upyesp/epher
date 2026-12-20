@@ -1,0 +1,79 @@
+# Test the Neovim client (clients/nvim) on every change: the markdown
+# gate matrix and the server-backed end-to-end run.
+#
+# The suite exists because of two defects the ADR-0088 verification
+# pass found in v0.9.42 that no lint could catch: the markdown fence
+# gate used a vim-regex quantifier in a Lua pattern (`{3,}` matches
+# literally in Lua), so the plugin never attached to any markdown
+# buffer; and the run pane set the window-local 'foldmethod' through
+# vim.bo, which throws on Neovim 0.12 and left the pane's variables
+# and mappings unwired. tests/gate.lua pins the fence edge cases the
+# server projection also covers (crates/lsp/tests/markdown.rs);
+# tests/e2e.lua runs the real epher-lsp headlessly and asserts the
+# full markdown pipeline plus the run-pane wiring.
+#
+# The Neovim release is pinned so a new Neovim release cannot break
+# this build by surprise; bump deliberately after running the suite
+# locally. The pin is 0.13.x, newer than the 0.12 API strictness the
+# foldmethod regression needs. The plugin's own floor stays Neovim
+# 0.9 (the README documents it); the suite uses the modern
+# client:request shape, so it runs where inline answers also run.
+#
+# Triggers mirror emacs-lint.yml: the suite exercises the server
+# crates through epher-lsp, so their paths trigger it too.
+# workflow_dispatch re-runs the checks on demand.
+name: nvim client tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "clients/nvim/**"
+      - "crates/lsp/**"
+      - "crates/projection/**"
+      - "crates/core/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/nvim-test.yml"
+  pull_request:
+    paths:
+      - "clients/nvim/**"
+      - "crates/lsp/**"
+      - "crates/projection/**"
+      - "crates/core/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/nvim-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: gate matrix + server e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: install neovim 0.13.0
+        run: |
+          set -euo pipefail
+          curl -sL https://github.com/neovim/neovim/releases/download/v0.13.0/nvim-linux-x86_64.tar.gz \
+            -o /tmp/nvim.tar.gz
+          tar xzf /tmp/nvim.tar.gz -C /tmp
+          echo /tmp/nvim-linux-x86_64/bin >> "$GITHUB_PATH"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      # The e2e suite spawns the real server; the runner refuses to
+      # start without an executable binary, so a broken build fails
+      # here rather than skips anything.
+      - name: build epher-lsp
+        run: cargo build -p epher-lsp
+
+      - name: nvim test suite
+        run: clients/nvim/tests/run
