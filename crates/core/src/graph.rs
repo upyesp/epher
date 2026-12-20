@@ -243,7 +243,7 @@ pub fn sample_implicit(
     let n = points.max(2);
     let mut grid = vec![f64::NAN; (n + 1) * (n + 1)];
     let at = |i: usize, j: usize| -> f64 {
-        let mut child = Env::new_child(env);
+        let mut child = env.sampling_child();
         let x = a + (b - a) * i as f64 / n as f64;
         let y = a + (b - a) * j as f64 / n as f64;
         child.set("x", Value::float(x));
@@ -400,10 +400,12 @@ pub fn cartesian_expr(kind: &CurveKind) -> Option<&Expression> {
     }
 }
 
-/// Evaluate `expr` with `x` bound in a child environment (constant tables
-/// and function tables stay visible; session bindings do not).
+/// Evaluate `expr` with `x` bound in a sampling child: the session's
+/// bindings ride along (the curve is the session's mathematics), the
+/// constant and function tables stay shared, and the plot's own `x`
+/// shadows any scratchpad binding of the same name.
 fn eval_at(expr: &Expression, x: f64, env: &Env) -> Option<f64> {
-    let mut child = Env::new_child(env);
+    let mut child = env.sampling_child();
     child.set("x", Value::float(x));
     match eval(expr, &child) {
         Ok(Value::Float(v)) if v.is_finite() => Some(v),
@@ -1444,10 +1446,11 @@ pub fn parse_surface_source(source: &str) -> Result<(Expression, (f64, f64)), Ep
     Ok((expr, domain.unwrap_or((-5.0, 5.0))))
 }
 
-/// Evaluate `expr` with `x` and `y` bound in a child environment (constant
-/// tables and function tables stay visible; session bindings do not).
+/// Evaluate `expr` with `x` and `y` bound in a sampling child: the
+/// session's bindings ride along, the tables stay shared, and the
+/// surface's own coordinates shadow same-named bindings.
 fn eval_at_xy(expr: &Expression, x: f64, y: f64, env: &Env) -> Result<Option<f64>, EpherError> {
-    let mut child = Env::new_child(env);
+    let mut child = env.sampling_child();
     child.set("x", Value::float(x));
     child.set("y", Value::float(y));
     match eval(expr, &child) {
@@ -1896,7 +1899,7 @@ pub fn sample_space_curve(
     env: &Env,
 ) -> Result<SpaceCurve, EpherError> {
     let (x, y, z, domain) = parse_space_curve_source(source)?;
-    let mut child = Env::new_child(env);
+    let mut child = env.sampling_child();
     let mut out: Vec<[f64; 3]> = Vec::with_capacity(points);
     for i in 0..points {
         let t = if points == 1 {

@@ -112,6 +112,24 @@ fn a_graph_statement_keeps_its_own_snapshot() {
 }
 
 #[test]
+fn a_graph_that_samples_to_nothing_drops_no_document() {
+    // A curve whose source names nothing the session can bind samples
+    // to zero points. The renderer returns the empty string for
+    // nothing to draw, and the run report must not carry it: a client
+    // saves whatever arrives, and an empty document arrives as a
+    // 0-byte file (#402).
+    let empty = run("graph nosuch * sin(x) from 0 to 6");
+    assert!(
+        empty.svgs.iter().all(|doc| !doc.is_empty()),
+        "no empty documents in the run report, got {:?}",
+        empty.svgs
+    );
+    let drawn = run("amp = 3\ngraph amp * sin(x) from 0 to 6");
+    assert_eq!(drawn.svgs.len(), 1, "the session's variable draws");
+    assert!(drawn.svgs[0].contains("<polyline"), "the sampled curve is drawn");
+}
+
+#[test]
 fn two_graph_statements_snapshot_cumulatively() {
     let run = run("graph sin(x) from 0 to 6\ngraph cos(x) from 0 to 6");
     assert_eq!(run.lines.len(), 2);
