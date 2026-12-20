@@ -42,7 +42,7 @@ cleanup:
   - /app/wasm-std-manifest.json
 modules:
   # The wasm32 standard library, pinned to exactly the rustc version the
-  # Sdk extension carries (1.98.1 at time of writing). When the extension
+  # Sdk extension carries (1.100.1 at time of writing). When the extension
   # bumps rustc, bump this archive in the same commit. The host rustlib is
   # symlinked in so build scripts and proc macros keep working under the
   # sysroot the epher module selects with RUSTFLAGS.
@@ -52,11 +52,11 @@ modules:
       - install -d /app/dev-sysroot/lib/rustlib
       - cp -r rust-std-wasm32-unknown-unknown/lib/rustlib/wasm32-unknown-unknown /app/dev-sysroot/lib/rustlib/
       - ln -s /usr/lib/sdk/rust-stable/lib/rustlib/${FLATPAK_ARCH}-unknown-linux-gnu /app/dev-sysroot/lib/rustlib/${FLATPAK_ARCH}-unknown-linux-gnu
-      - 'printf ''{"rustc":"1.98.1"}'' > /app/dev-sysroot/version.json'
+      - 'printf ''{"rustc":"1.100.1"}'' > /app/dev-sysroot/version.json'
     sources:
       - type: archive
-        url: https://static.rust-lang.org/dist/rust-std-1.98.1-wasm32-unknown-unknown.tar.xz
-        sha256: cf1fcf68880d8b2b90128cede7416cfb82ad3584357ce9fb668f2b6244c26e55
+        url: https://static.rust-lang.org/dist/rust-std-1.100.1-wasm32-unknown-unknown.tar.xz
+        sha256: 8021de8ffd8f11cd1f745fc9ea3cb3f48f6f4de453684aea7fd6e6d75c37a1f1
   # wasm-bindgen-cli, built offline from the same 0.2.127 release our
   # wasm-bindgen crate pins. The upstream repo commits no lockfile, so the
   # resolved lock travels with the manifest (wasm-bindgen-Cargo.lock).
