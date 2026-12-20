@@ -254,6 +254,37 @@ The fold count rides the first tail row, the overlay's anchor."
     (should (null (car pair)))
     (should (null (cdr pair)))))
 
+;;; The fold toggle (pure, no server)
+
+(ert-deftest epher-test/run/toggle-fold-survives-the-default-spec ()
+  "The `t' toggle works on the default t spec too (ticket #401).
+A fresh special-mode buffer's invisibility spec is the default t,
+not a list, and `epher-run--toggle-fold' used to raise there
+before the run pane ever got to shape it.  In a buffer shaped
+like the run pane, the toggle folds, unfolds, and refolds without
+error."
+  (with-temp-buffer
+    (should (eq buffer-invisibility-spec t))
+    (insert "head row\nhidden tail row\n")
+    (let ((overlay (make-overlay (progn (goto-char (point-min))
+                                        (forward-line 1)
+                                        (point))
+                                 (point-max))))
+      (overlay-put overlay 'invisible 'epher-run-fold)
+      ;; fold on: the default t installs as a list naming the fold
+      (epher-run--toggle-fold)
+      (should (and (listp buffer-invisibility-spec)
+                   (memq 'epher-run-fold buffer-invisibility-spec)))
+      (should (invisible-p 12))
+      ;; fold off: the fold leaves the spec, the tail shows
+      (epher-run--toggle-fold)
+      (should-not (memq 'epher-run-fold buffer-invisibility-spec))
+      (should-not (invisible-p 12))
+      ;; fold on again
+      (epher-run--toggle-fold)
+      (should (memq 'epher-run-fold buffer-invisibility-spec))
+      (should (invisible-p 12)))))
+
 ;;; The full path (real server, real attach, real run command)
 
 (defconst epher-test--full-script
@@ -276,13 +307,10 @@ the way `epher--maybe-start-lsp' would, sends the script through
 the transcript echoes, the pane tier faces, the answer mark, the
 fold overlays.
 
-`epher-run' crashes at its final invisibility-spec append today:
-the spec's default t is not a sequence (ticket #401, reproduced by
-this test on every run).  Everything before that line, the
-transcript, faces, and fold overlays, is already in the buffer,
-and every assertion below holds with and without the crash, so
-#401's fix cannot green this test by surprise: any new error leaves
-the buffer incomplete and the assertions fail."
+The run itself goes through bare, no tolerance (ticket #401):
+`epher-run' used to crash on every run at the invisibility-spec
+install and this test shielded it with a condition-case; now any
+error inside the run fails the test outright."
   :tags '(:server)
   (skip-unless (file-executable-p epher-test--lsp-path))
   (epher-test--with-script epher-test--full-script
@@ -290,7 +318,7 @@ the buffer incomplete and the assertions fail."
     ;; hints on (the inline answers), the server live
     (should (bound-and-true-p eglot-inlay-hints-mode))
     (should (eglot-current-server))
-    (condition-case nil (epher-run) (error nil))
+    (epher-run)
     (let ((run (get-buffer "*epher run*")))
       (should run)
       (with-current-buffer run
@@ -328,6 +356,46 @@ the buffer incomplete and the assertions fail."
                            (eq (overlay-get overlay 'invisible)
                                'epher-run-fold))
                          (overlays-in (point-min) (point-max))))))))
+
+(ert-deftest epher-test/full-path/run-completes-and-folds-toggle-cleanly ()
+  "A run completes without a Lisp error and the pane works (ticket #401).
+`epher-run' used to abort on every run: the fresh run buffer's
+invisibility spec is the default t, not a sequence, so the fold
+install's append raised.  The run here goes through bare, no
+tolerance: no Lisp error, the point sits on the final answer row,
+the long list's tail actually hides behind the fold, and the `t'
+toggle unfolds and refolds it without error."
+  :tags '(:server)
+  (skip-unless (file-executable-p epher-test--lsp-path))
+  (epher-test--with-script epher-test--full-script
+    (epher-run)
+    (let ((run (get-buffer "*epher run*")))
+      (should run)
+      (with-current-buffer run
+        ;; the run reached its end: the fold spec installed as a
+        ;; list naming the fold, not the default t
+        (should (listp buffer-invisibility-spec))
+        (should (memq 'epher-run-fold buffer-invisibility-spec))
+        ;; the point landed on the final answer row
+        (let ((answer (epher-test--find-row (regexp-quote "  true"))))
+          (should answer)
+          (should (= (line-beginning-position) (car answer)))
+          (should (eq (get-text-property (car answer) 'epher-answer) t)))
+        ;; the long list folds its tail, actually hidden on display
+        (let ((tail (epher-test--find-row
+                     (regexp-quote "  21, 22, 23, 24"))))
+          (should tail)
+          (should (eq (get-char-property (car tail) 'invisible)
+                      'epher-run-fold))
+          (should (invisible-p (car tail)))
+          ;; `t' unfolds cleanly: the tail shows again
+          (epher-run--toggle-fold)
+          (should-not (memq 'epher-run-fold buffer-invisibility-spec))
+          (should-not (invisible-p (car tail)))
+          ;; and `t' folds it back
+          (epher-run--toggle-fold)
+          (should (memq 'epher-run-fold buffer-invisibility-spec))
+          (should (invisible-p (car tail))))))))
 
 ;;; Local Variables:
 ;;; no-byte-compile: t
