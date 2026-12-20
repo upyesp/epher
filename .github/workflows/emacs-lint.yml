@@ -18,6 +18,16 @@
 #   - the package.el tarball built by scripts/build-emacs-tarball
 #     installs with package-install-file and provides epher-mode.
 #
+# A second job runs the elisp ERT suite (clients/emacs/tests): it
+# spawns the real epher-lsp, attaches eglot in batch, runs a script,
+# and asserts on the run buffer (#400), the verification backbone the
+# run-pane tickets build on. The suite needs a built server binary, so
+# that job builds epher-lsp first (rust-cache keeps the build warm) and
+# runs as its own job so the fast lint checks never queue behind a Rust
+# build. The workflow therefore also triggers on the crates the suite
+# exercises through the server: lsp (the run request), projection (the
+# transcript), core (the pane shapes).
+#
 # The Emacs version is pinned to a stable 30.x release so a new Emacs
 # release cannot break this build by surprise. Bump the pin
 # deliberately, after running all checks locally against
@@ -33,11 +43,21 @@ on:
     paths:
       - "clients/emacs/**"
       - "scripts/build-emacs-tarball"
+      - "crates/lsp/**"
+      - "crates/projection/**"
+      - "crates/core/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
       - ".github/workflows/emacs-lint.yml"
   pull_request:
     paths:
       - "clients/emacs/**"
       - "scripts/build-emacs-tarball"
+      - "crates/lsp/**"
+      - "crates/projection/**"
+      - "crates/core/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
       - ".github/workflows/emacs-lint.yml"
   workflow_dispatch:
 
@@ -113,3 +133,27 @@ jobs:
                            (package-version-join (package-desc-version desc))
                            (getenv "EXPECTED_VERSION"))))
                 (princ "package.el tarball install ok\n"))'
+
+  ert:
+    name: ert suite (real epher-lsp)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: purcell/setup-emacs@master
+        with:
+          version: 30.1
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      # The suite's full-path test spawns the real server; the runner
+      # refuses to start without an executable binary, so a broken
+      # build fails here rather than skips anything.
+      - name: build epher-lsp
+        run: cargo build -p epher-lsp
+
+      - name: ert suite
+        run: clients/emacs/tests/run

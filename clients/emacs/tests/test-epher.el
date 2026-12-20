@@ -1,0 +1,337 @@
+;;; test-epher.el --- ERT suite for the epher Emacs client -*- lexical-binding: t; -*-
+
+;; SPDX-License-Identifier: MIT
+
+;;; Commentary:
+
+;; The elisp suite for clients/emacs/epher.el, run by clients/emacs/tests
+;; (one command, emacs --batch, `ert-run-tests-batch-and-exit').  It is the
+;; verification backbone for the run-pane tickets (#400).
+;;
+;; Two layers, the seams the client actually exposes:
+;;
+;; - Pure render tests over the pane plists the language server puts on
+;;   the `epher/run' wire (the shapes `epher-run--pane-line-rows' and
+;;   `epher-run--statement-rows' consume): the pane tier faces, the
+;;   verdict glyphs, the list fold, the answer mark, the silent const
+;;   (ADR-0078, ADR-0079, ADR-0080).  No server needed.
+;;
+;; - One full-path test that spawns the real epher-lsp binary, attaches
+;;   eglot to a visiting buffer the way `epher--maybe-start-lsp' drives
+;;   `eglot-ensure' (batch has no command loop, so the deferred connect
+;;   runs directly), sends the script through `epher-run', and asserts on
+;;   the `*epher run*' buffer: transcript echoes, tier faces, the answer
+;;   mark, the fold overlays.
+;;
+;; The full-path tests need a built server; the runner defaults to the
+;; repository's target/debug/epher-lsp and accepts a path or EPH_TEST_LSP.
+
+;;; Code:
+
+(require 'ert)
+(require 'cl-lib)
+(require 'eglot)
+(require 'epher)
+
+(defconst epher-test--this-file (or load-file-name buffer-file-name)
+  "This file's location; anchors the default server path.")
+
+(defconst epher-test--lsp-path
+  (or (getenv "EPH_TEST_LSP")
+      (expand-file-name "target/debug/epher-lsp"
+                        (expand-file-name "../../.."
+                                          (file-name-directory
+                                           epher-test--this-file))))
+  "The epher-lsp binary the full-path tests spawn.
+The runner sets EPH_TEST_LSP; without it, the repository's debug
+build.")
+
+(defun epher-test--attach ()
+  "Attach eglot to the current epher-mode buffer, without a command loop.
+`epher--maybe-start-lsp' hands off to `eglot-ensure', which defers
+the connect to post-command-hook; batch has no command loop.  The
+same connect path runs directly here: the public `eglot' entry, a
+thin `eglot--connect' wrapper whose five arguments kept their shape
+from Emacs 29's eglot through Emacs 31's, then
+`eglot--maybe-activate-editing-mode', the function `eglot-ensure'
+defers to, which flips the buffer to managed and signals
+textDocument/didOpen.  Returns the server."
+  (let* ((default-directory (file-name-directory buffer-file-name))
+         ;; the project the way eglot computes it for a file outside
+         ;; any vc repository, the temporary script's case
+         (project (or (project-current)
+                      (cons 'transient default-directory))))
+    (eglot '(epher-mode) project 'eglot-lsp-server
+           (list epher-test--lsp-path) '("epher")))
+  (eglot--maybe-activate-editing-mode)
+  (or (eglot-current-server)
+      (ert-skip "eglot did not attach to the script buffer")))
+
+(defvar epher-test--dir nil)
+(defvar epher-test--file nil)
+(defvar epher-test--script-buffer nil)
+(defvar epher-test--server nil)
+
+(defmacro epher-test--with-script (text &rest body)
+  "Run BODY with TEXT visited in an epher-mode buffer, server attached.
+The script buffer, the server, the run buffer, eglot's event
+buffers, and the temporary directory all clean up, error or not."
+  (declare (indent 1))
+  `(let* ((epher-test--dir (make-temp-file "epher-ert" t))
+          (epher-test--file (expand-file-name "script.epher" epher-test--dir))
+          (epher-test--script-buffer
+           (progn (with-temp-file epher-test--file (insert ,text))
+                  (find-file-noselect epher-test--file)))
+          (epher-test--server nil))
+     (unwind-protect
+         (with-current-buffer epher-test--script-buffer
+           ;; the autostart path defers to post-command-hook, which
+           ;; batch has none of; the tests attach directly instead.
+           (let ((epher-lsp-autostart nil))
+             (epher-mode))
+           (setq epher-test--server (epher-test--attach))
+           ,@body)
+       (when epher-test--server
+         (ignore-errors (eglot-shutdown epher-test--server)))
+       (let ((kill-buffer-query-functions nil))
+         (when (buffer-live-p epher-test--script-buffer)
+           (kill-buffer epher-test--script-buffer))
+         (ignore-errors (kill-buffer "*epher run*"))
+         (dolist (buffer (buffer-list))
+           (when (string-match-p "\\`\\*EGLOT" (buffer-name buffer))
+             (ignore-errors (kill-buffer buffer)))))
+       (ignore-errors (delete-directory epher-test--dir t)))))
+
+(defun epher-test--find-row (regexp)
+  "The first line of the current buffer matching REGEXP: (BEG . TEXT).
+The row's text properties ride BEG.  nil when nothing matches."
+  (save-excursion
+    (goto-char (point-min))
+    (catch 'epher-test-row
+      (while (not (eobp))
+        (let ((beg (line-beginning-position))
+              (text (buffer-substring (line-beginning-position)
+                                      (line-end-position))))
+          (when (string-match regexp text)
+            (throw 'epher-test-row (cons beg text))))
+        (forward-line 1))
+      nil)))
+
+;;; The pane contract (pure render, ADR-0078)
+
+(ert-deftest epher-test/pane/setup-echo-dims ()
+  "The setup echo renders dim: the tier face, the verbatim copy."
+  (let ((pair (epher-run--pane-line-rows
+               '(:kind "setup" :text "= 10" :segments ["= 10"])
+               78 "= 10")))
+    (should (= (length (car pair)) 1))
+    (let ((row (car (car pair))))
+      (should (equal row "  = 10"))
+      (should (eq (get-text-property 0 'face row) 'epher-run-setup-face))
+      (should (equal (get-text-property 0 'epher-verbatim row) "= 10")))))
+
+(ert-deftest epher-test/pane/labeled-result-keeps-the-success-color ()
+  "A labeled result renders full weight: the success face."
+  (let ((pair (epher-run--pane-line-rows
+               '(:kind "labeled"
+                 :text "sample mean: 81.3"
+                 :segments ["= sample mean: 81.3"])
+               78 "= sample mean: 81.3")))
+    (should (eq (get-text-property 0 'face (car (car pair))) 'success))))
+
+(ert-deftest epher-test/pane/error-is-its-own-tier ()
+  "A failure keeps its raw message and renders the error face (ADR-0079).
+The wire carries no `error: ' prefix; the display alone is the
+failure's text."
+  (let ((message "parse error: unexpected end of input")
+        (pair (epher-run--pane-line-rows
+               '(:kind "error"
+                 :text "parse error: unexpected end of input"
+                 :segments ["parse error: unexpected end of input"])
+               78 "parse error: unexpected end of input")))
+    (should (= (length (car pair)) 1))
+    (let ((row (car (car pair))))
+      (should (equal row (concat "  " message)))
+      (should (eq (get-text-property 0 'face row) 'error))
+      (should (equal (get-text-property 0 'epher-verbatim row) message)))))
+
+(ert-deftest epher-test/pane/verdict-wears-its-glyph ()
+  "A verdict line opens with its glyph (ADR-0078 R6): check or cross."
+  (let ((yes (epher-run--pane-line-rows
+              '(:kind "labeled" :verdict t
+                :text "prime : true" :segments ["= prime : true"])
+              78 "= prime : true"))
+        (no (epher-run--pane-line-rows
+             '(:kind "labeled" :verdict :json-false
+               :text "prime : false" :segments ["= prime : false"])
+             78 "= prime : false")))
+    ;; the two-space voice prefix rides the glyph row
+    (should (string-prefix-p "  ✓ " (car (car yes))))
+    (should (string-prefix-p "  ✗ " (car (car no))))))
+
+(ert-deftest epher-test/pane/matrix-grid-pads-its-columns ()
+  "A matrix renders as padded, right-aligned grid rows (ADR-0078 R3)."
+  (let ((pair (epher-run--pane-line-rows
+               '(:kind "setup" :text "matrix"
+                 :segments ["matrix"]
+                 :grid (:cells [["1" "200"] ["30" "4"]]
+                        :widths [2 3]
+                        :prefix ""
+                        :suffix ""))
+               78 "matrix")))
+    (should (= (length (car pair)) 2))
+    (should (equal (nth 0 (car pair)) "   1  200"))
+    (should (equal (nth 1 (car pair)) "  30    4"))))
+
+(ert-deftest epher-test/pane/empty-grid-is-prefix-and-suffix ()
+  "An empty matrix collapses to its wire prefix and suffix."
+  (let ((pair (epher-run--pane-line-rows
+               '(:kind "setup" :text "empty" :segments ["empty"]
+                 :grid (:cells [] :widths [] :prefix "= " :suffix " end"))
+               78 "empty")))
+    (should (equal (car pair) (list "  =  end")))))
+
+(ert-deftest epher-test/pane/long-list-folds-its-tail ()
+  "A list past the fold threshold shows the head with (+n more) (ADR-0078 R3).
+The fold count rides the first tail row, the overlay's anchor."
+  (let* ((elements (vconcat (mapcar #'number-to-string (number-sequence 1 24))))
+         (pair (epher-run--pane-line-rows
+                (list :kind "setup" :text "list" :segments []
+                      :list (list :elements elements :hidden 4
+                                  :prefix "= " :suffix ""))
+                78 "list")))
+    (should (string-match-p (regexp-quote "(+4 more)") (nth 0 (car pair))))
+    ;; the four hidden elements wrap onto one continuation row here
+    (should (= (cdr pair) 1))
+    (should (equal (nth 1 (car pair)) "  21, 22, 23, 24"))
+    (should (= (get-text-property 0 'epher-fold-count (nth 1 (car pair))) 1))))
+
+(ert-deftest epher-test/pane/wrap-keeps-rows-inside-the-width ()
+  "Soft-break rows never exceed the width; continuations indent (ADR-0078 R2)."
+  (let* ((text "alpha beta gamma delta epsilon zeta")
+         (rows (car (epher-run--pane-line-rows
+                     (list :kind "setup" :text text :segments (vector text))
+                     12 text))))
+    (should (> (length rows) 1))
+    (should (string-prefix-p "  " (nth 0 rows)))
+    (dolist (row (cdr rows))
+      (should (<= (length row) 12))
+      (should (string-prefix-p "  " row)))))
+
+;;; The statement contract (ADR-0078 R4, ADR-0080)
+
+(ert-deftest epher-test/statement/answer-carries-the-mark ()
+  "The run's answer statement marks its rows for the answer tier."
+  (let ((pair (epher-run--statement-rows
+               '(:source "r > 1" :display "= true" :error :json-false
+                 :presentation (:answer t
+                                :lines [(:kind "setup"
+                                          :text "true"
+                                          :segments ["= true"])]))
+               78)))
+    (should (eq (cdr pair) t))
+    (should (> (length (car pair)) 0))
+    (dolist (row (car pair))
+      (should (eq (get-text-property 0 'epher-answer row) t)))))
+
+(ert-deftest epher-test/statement/non-answer-rows-unmarked ()
+  "A statement that is not the answer carries no answer mark."
+  (let ((pair (epher-run--statement-rows
+               '(:source "r * 2" :display "= 10" :error :json-false
+                 :presentation (:answer :json-false
+                                :lines [(:kind "setup"
+                                          :text "= 10"
+                                          :segments ["= 10"])]))
+               78)))
+    (should (null (cdr pair)))
+    (dolist (row (car pair))
+      (should (null (get-text-property 0 'epher-answer row))))))
+
+(ert-deftest epher-test/statement/silent-const-has-no-rows ()
+  "A silent const binds without a display (ADR-0080): no rows at all."
+  (let ((pair (epher-run--statement-rows
+               '(:source "const r = 5" :display nil :error :json-false) 78)))
+    (should (null (car pair)))
+    (should (null (cdr pair)))))
+
+;;; The full path (real server, real attach, real run command)
+
+(defconst epher-test--full-script
+  (concat "const r = 5\n"
+          "r * 2\n"
+          "{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24}\n"
+          "r > 1\n"
+          "nope +\n")
+  "One script touching every pane tier.
+The silent const (ADR-0080), the setup echo, the 24-element list
+whose tail folds (four past the threshold of 20), the verdict that
+becomes the run's answer, and the failure that keeps its own tier
+(ADR-0079).")
+
+(ert-deftest epher-test/full-path/run-buffer-transcript ()
+  "The whole user path: server process, attach, run, run buffer.
+Spawns the real epher-lsp, attaches eglot to an epher-mode buffer
+the way `epher--maybe-start-lsp' would, sends the script through
+`epher-run', and asserts what lands in the `*epher run*' buffer:
+the transcript echoes, the pane tier faces, the answer mark, the
+fold overlays.
+
+`epher-run' crashes at its final invisibility-spec append today:
+the spec's default t is not a sequence (ticket #401, reproduced by
+this test on every run).  Everything before that line, the
+transcript, faces, and fold overlays, is already in the buffer,
+and every assertion below holds with and without the crash, so
+#401's fix cannot green this test by surprise: any new error leaves
+the buffer incomplete and the assertions fail."
+  :tags '(:server)
+  (skip-unless (file-executable-p epher-test--lsp-path))
+  (epher-test--with-script epher-test--full-script
+    ;; the managed buffer carries the client's LSP surface: inlay
+    ;; hints on (the inline answers), the server live
+    (should (bound-and-true-p eglot-inlay-hints-mode))
+    (should (eglot-current-server))
+    (condition-case nil (epher-run) (error nil))
+    (let ((run (get-buffer "*epher run*")))
+      (should run)
+      (with-current-buffer run
+        (should (derived-mode-p 'epher-run-mode))
+        (should (eq epher-run--script-buffer epher-test--script-buffer))
+        ;; the header names the script, bold
+        (let ((header (epher-test--find-row "epher run: script\\.epher")))
+          (should header)
+          (should (eq (get-text-property (car header) 'face) 'bold)))
+        ;; every statement echoes its source, the silent const too
+        (should (epher-test--find-row "\\`const r = 5\\'"))
+        (should (epher-test--find-row "\\`r \\* 2\\'"))
+        ;; the setup echo: dim tier
+        (let ((setup (epher-test--find-row (regexp-quote "  = 10"))))
+          (should setup)
+          (should (eq (get-text-property (car setup) 'face)
+                      'epher-run-setup-face))
+          (should (equal (get-text-property (car setup) 'epher-verbatim)
+                         "= 10")))
+        ;; the answer: the verdict's value, marked as the answer
+        (let ((answer (epher-test--find-row (regexp-quote "  true"))))
+          (should answer)
+          (should (eq (get-text-property (car answer) 'epher-answer) t))
+          (should (equal (get-text-property (car answer) 'epher-verbatim)
+                         "= true")))
+        ;; the failure: its own tier, the raw message (ADR-0079)
+        (let ((failure (epher-test--find-row
+                        "parse error: unexpected end of input")))
+          (should failure)
+          (should (eq (get-text-property (car failure) 'face) 'error)))
+        ;; the folded list: (+n more) on the head, the hidden tail
+        ;; behind an overlay keyed to the fold toggle
+        (should (epher-test--find-row (regexp-quote "(+4 more)")))
+        (should (cl-some (lambda (overlay)
+                           (eq (overlay-get overlay 'invisible)
+                               'epher-run-fold))
+                         (overlays-in (point-min) (point-max))))))))
+
+;;; Local Variables:
+;;; no-byte-compile: t
+;;; End:
+
+(provide 'test-epher)
+;;; test-epher.el ends here
