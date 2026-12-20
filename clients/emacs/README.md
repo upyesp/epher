@@ -52,8 +52,10 @@ side panel, no print statements: the editor *is* the calculator.
 
 - **Definition jumps**: `xref` jumps for names defined in the file.
 - **Run the script**: `C-c C-c` sends the same `epher/run` request the
-  VS Code results pane uses. The per-statement transcript lands in the
-  `*epher run*` buffer with the result pane's presentation applied:
+  VS Code results pane uses. The per-statement transcript lands in a
+  per-script run buffer, `*epher run: SCRIPT*` (two different scripts
+  keep two reachable transcripts; re-running one script reuses its
+  buffer), with the result pane's presentation applied:
   setup echo dim, failures red, verdict glyphs, matrices as padded
   grids, long lists folded (`t` unfolds), and the run's answer bold
   under the point. Every graph the script produced is saved as an SVG
