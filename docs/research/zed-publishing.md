@@ -1,8 +1,13 @@
 # Publishing epher to the Zed extensions marketplace: the PR-to-submodule flow, what Zed's own CI does, and what we must change first
 
-Research of 2026-09-29, in preparation for publishing `clients/zed` to the
-official marketplace at zed.dev/extensions, the gallery the in-editor
-Extension Gallery searches. Three questions: how an extension gets into the
+Historical research of 2026-09-29, in preparation for publishing
+`clients/zed` to the official marketplace at zed.dev/extensions, the
+gallery the in-editor Extension Gallery searches. It records the state
+when extension 0.5.57 was current: some statements below (the `0.5.57`
+version example, version lockstep, the grammar absence, and the
+lockstep CI workflow sketch) are superseded by the ADR-0066 / ADR-0069
+amendments of 2026-12-21. Current state and verification live in
+`clients/zed/listing/`. Three questions: how an extension gets into the
 registry in the first place, what the listing page renders (and what it does
 not), and how our release train drives updates once the listing exists. The
 headline: the old "zed-extension-action publishes for you" world is gone;

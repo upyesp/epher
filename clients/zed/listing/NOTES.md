@@ -1,12 +1,19 @@
 # Zed listing captures; how they were taken (2026-09-29)
 
+> **Historical record.** These captures were taken on 2026-09-29 with
+> extension 0.5.57 and epher-lsp 0.5.57, before the 2026-12-21 Zed
+> amendments: the independent newest-release downloader, the explicit
+> binary override, the run task/runnable, and the current extension
+> version 0.9.43. The current state and verification record are in the
+> last section of this file.
+
 All five deliverables in `clients/zed/images/` are exactly 1244x900, window-only
 captures of Zed stable rendering on the headless rig (display :99, Xvnc
 1920x1200x24, Mesa 25.0.7 software Vulkan, `ZED_ALLOW_EMULATED_GPU=1`). Dark
 theme = Zed's default One Dark; buffer font size 15. No image was resized
 except the GIF frames, which were already 1244x900.
 
-## What was installed
+## What was installed (historical, 2026-09-29)
 
 - **Zed stable 1.21.0** (`/home/pete/.local/bin/zed`, build 33c95853).
 - **epher extension 0.5.57** as a **dev extension**: command palette →
@@ -62,11 +69,12 @@ you click through the trust dialog).
 
 ## results.png, honestly
 
-The extension exposes **no run surface**: Zed's extension API has no
-commands, panels, or webviews (ADR-0069; see clients/zed/README,
-"Running scripts, honestly"). So results.png shows the run surface Zed
-users actually have per the README: the **integrated terminal** running
-the calculator over the same file;
+At capture time (extension 0.5.57) the extension exposed **no run
+surface**: Zed's extension API has no commands, panels, or webviews
+(ADR-0069), and the README section was then titled "Running scripts,
+honestly". So results.png shows the run surface Zed users had per the
+README: the **integrated terminal** running the calculator over the same
+file;
 
 ```
 /home/pete/code/epher/target/release/epher-cli /home/pete/zed-demo/demo.epher
@@ -75,6 +83,14 @@ the calculator over the same file;
 It prints the same transcript the editor shows inline (`= 6371 km` …
 `= 1`, `graph: sin(x)`), with the editor and its inline answers still
 visible above. It is a real terminal run, not a mock pane.
+
+Current extension (0.9.43): the extension ships
+`languages/epher/tasks.json` and `languages/epher/runnables.scm`, so an
+`.epher` buffer offers a runnable indicator and the task
+`epher: run current file`, which runs `epher run $ZED_FILE` in the
+integrated terminal (the `epher` CLI must be on PATH). Zed still has no
+extension-API commands, panels, or webviews, so the historical terminal
+shot remains a real run.
 
 ## Quirks a re-shoot must know
 
@@ -97,20 +113,113 @@ visible above. It is a real terminal run, not a mock pane.
    pane. The popup in completion.png is exactly what a user gets; do not
    wait for a docs pane.
 4. **Comment auto-continuation**: Zed inserts `// ` on Return after a
-   comment line (epher has no grammar, but the language config declares
-   line comments). For the typed demo.gif, `"extend_comment_on_newline":
-   false` was set during capture and reverted afterwards; a human typing
-   the demo would hit this too.
-5. `/usr/bin/epher` on this box is a stale **0.5.38** with no `run`
-   subcommand. The terminal run in results.png uses the repo release
-   build `target/release/epher-cli` (0.5.57, matching the pinned server
-   train). A future box should install 0.5.57 to PATH and shorten the
-   command.
-6. Zed's install-time compile rewrites the `epher-zed` version entry in
-   `clients/zed/Cargo.lock` (it was stale at 0.5.49 against a Cargo.toml
-   at 0.5.57). The lock was reverted after capture to keep the tree as
-   found; expect the same one-line rewrite on a re-shoot.
+   comment line (the language config declares line comments). At capture
+   time the extension did not yet declare a grammar; the current
+   `extension.toml` declares `[grammars.epher]` pinned to
+   `upyesp/tree-sitter-epher`, so a re-shoot also compiles/resolves the
+   grammar through wasi-sdk. For the typed demo.gif,
+   `"extend_comment_on_newline": false` was set during capture and
+   reverted afterwards; a human typing the demo would hit this too.
+5. **Historical CLI**: `/usr/bin/epher` on the capture box was stale
+   0.5.38 with no `run` subcommand. The terminal run in results.png uses
+   the repo release build `target/release/epher-cli` (0.5.57, matching
+   the then-pinned server train). The extension version is no longer
+   tied to the server release (ADR-0066 as amended 2026-12-21); a
+   current box needs a recent `epher` CLI on PATH for the run task, and
+   the extension downloads the newest `epher-lsp` independently.
+6. **Cargo.lock churn** (still true on 2026-12-21): Zed's install-time
+   compile, and any cargo command without `--locked`, rewrites the
+   `epher-zed` version entry in `clients/zed/Cargo.lock`. The lock still
+   records 0.5.49 against `Cargo.toml` at 0.9.43. Restore or revert the
+   lock after builds/captures to keep the tree as found.
 7. The trusted-worktree prompt and the first-run onboarding (theme/keymap
    page) both need clicking through on a fresh data dir; the update nag
    ("Failed to Update", no rsync on this box) appears in the title bar
    until dismissed.
+
+## Current state and verification record (2026-12-21)
+
+### Current extension state
+
+- Extension version `0.9.43` in `clients/zed/extension.toml` and
+  `clients/zed/Cargo.toml`; `scripts/check-version-lock` checks the two
+  agree and are strict `x.y.z` semver.
+- `clients/zed/extension.toml` declares `[grammars.epher]` against
+  `https://github.com/upyesp/tree-sitter-epher` at rev
+  `be8433c35d7eab04b99fa55f997f5c1dab1c9adc` (repository `main` HEAD
+  when checked).
+- `languages/epher/semantic_token_rules.json` exists for the custom
+  `unit` semantic token type.
+- `languages/epher/tasks.json` and `runnables.scm` provide the
+  `epher: run current file` task and runnable.
+- The extension resolves the newest `epher-lsp` release independently
+  of its own version (server-version cache directories, pruning, offline
+  cache fallback), and `lsp.epher-lsp.binary.path` overrides the
+  download; both documented in `clients/zed/README.md` and ADR-0066 /
+  ADR-0069 amendments.
+- Registry PR `zed-industries/extensions#7812` is still the stale
+  0.5.57 submission (submodule `9e1da3c8021355b99b996cfc3fe654f29835b9c0`,
+  `extensions.toml` `version = "0.5.57"`). It needs the exact public
+  commit and matching version once approved. No push or comment was
+  made.
+
+### Local checks actually run (2026-12-21, macOS aarch64, Rust 1.99.1)
+
+- `scripts/check-version-lock`: exit 0; both Zed manifests are `0.9.43`.
+- Native tests:
+  `cd clients/zed && CARGO_TARGET_DIR=/tmp/epher-zed-421-target-native cargo test --offline`
+  → 29 passed, 0 failed (includes the task/runnable tests reading
+  `languages/epher/tasks.json` and `runnables.scm`).
+- Wasm build:
+  `cd clients/zed && CARGO_TARGET_DIR=/tmp/epher-zed-421-target-wasm cargo build --target wasm32-wasip2 --release --offline`
+  → exit 0, produced `epher_zed.wasm` (383K) outside the repo.
+- Packaging: followed the `build-installers.yml` tar rules
+  (`tar --exclude=./target --exclude=./*.wasm -cf - .` from
+  `clients/zed`, unpacked under `epher-zed/`, zipped) into
+  `/tmp/epher-zed-421-package/artifacts/epher-zed.zip`. Verified it
+  contains `extension.toml`, `LICENSE`, `README.md`, `src/lib.rs`,
+  `languages/epher/{config.toml,highlights.scm,tasks.json,runnables.scm,semantic_token_rules.json}`,
+  has no `target/` or `.wasm` entries, and both `extension.toml` and
+  `Cargo.toml` inside the zip say `0.9.43`.
+- Listing payload/manifest consistency: checked the `[epher]`
+  `version` key in `extensions-entry.toml` against `extension.toml` and
+  `Cargo.toml`; all carry `0.9.43`. The grammar rev `be8433c...` in
+  `extensions-entry.toml` agrees with `extension.toml`, and all referenced files
+  (`LICENSE`, `languages/epher/{config.toml,highlights.scm,tasks.json,runnables.scm,semantic_token_rules.json}`,
+  `src/lib.rs`, `README.md`) exist in the source tree and in the
+  packaged zip.
+- `clients/zed/Cargo.lock` was restored after the cargo runs; it remains
+  stale at `epher-zed` 0.5.49 as noted in quirk 6.
+
+### Live dev-extension smoke test: NOT RUN (pending)
+
+No live Zed UI verification was run locally: this machine has no Zed
+binary on PATH or in `/Applications`, no display rig, and no
+Linux/Windows/macOS UI matrix. Do not record any of these as passing
+until a real run at the exact submitted commit:
+
+- [ ] Linux x86_64 and Linux ARM64
+- [ ] macOS Apple silicon
+- [ ] Windows x86_64
+
+On each supported platform, install the extension as a dev extension at
+the exact commit the registry submodule pins (dev installs resolve
+wasi-sdk locally for the declared grammar), open a trusted worktree
+with an `.epher` file and semantic tokens/inlay hints enabled, and
+verify:
+
+- [ ] language server starts (`Zed.log`; `epher-lsp` downloaded or
+      cached under the work directory keyed by the newest server release
+      version)
+- [ ] diagnostics
+- [ ] inlay hints
+- [ ] hover
+- [ ] completion
+- [ ] semantic tokens (`unit` styling, `"semantic_tokens": "full"`)
+- [ ] runnable indicator and `epher: run current file` runs
+      `epher run <file>` with the `epher` CLI on PATH
+- [ ] optional: `lsp.epher-lsp.binary.path` override starts a local
+      binary with no download
+
+The 2026-09-29 Linux rig procedure above (Xvnc :99, xdg-desktop-portal,
+trusted worktree, settings) is the starting point for a Linux re-shoot.
