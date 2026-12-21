@@ -3,10 +3,11 @@
 # server to it. The languages list matches the `name` field in
 # languages/epher/config.toml, not the directory name.
 #
-# The version is locked to epher's 0.5.x train (ADR-0066): the Rust
-# crate reads its own version at compile time and downloads the
-# matching epher-lsp release, so these two versions must move
-# together. Bump this file and Cargo.toml in the same commit.
+# The version is the extension's independent strict x.y.z semver for
+# the Zed registry (ADR-0066 as amended 2026-12-21), not tied to the
+# epher release train: at runtime the extension resolves the newest
+# epher-lsp release independently of its own version. Keep this in
+# agreement with Cargo.toml; CI checks both are strict semver.
 id = "epher"
 name = "epher"
 version = "0.9.43"

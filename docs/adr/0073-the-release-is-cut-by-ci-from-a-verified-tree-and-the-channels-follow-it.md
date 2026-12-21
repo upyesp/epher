@@ -48,9 +48,10 @@ verifies, on the dispatched ref (main in production):
 
 - the `VERSION` file equals the requested version, and every copy of
   the train version (the check-version-lock manifest: the two crate
-  manifests, the lock entries, the zed manifests, the vscode
-  package.json, the jetbrains fallback, the sublime placeholder)
-  agrees with it;
+  manifests, the lock entries, the vscode package.json, the jetbrains
+  fallback, the sublime placeholder; the Zed extension version is
+  independent strict semver, not a train copy, per ADR-0066 as amended
+  2026-12-21) agrees with it;
 - a fresh `epher-lsp` build reports that version (a tree that cannot
   produce the right binary fails in minutes, not after the desktop
   matrix);
@@ -65,11 +66,13 @@ all: a tag pushed by hand publishes nothing.
 ### The version has one source, and the lock is checked on the PR
 
 `VERSION` is the single train source. `scripts/train <version>`
-rewrites every copy from one manifest; `scripts/check-version-lock`
-fails on any drift; `version-lock.yml` runs the check on every pull
-request into staging or main, so the class of failure that burned
-three trains now fails the PR that would have caused it. The
-release-time guard stays as defense in depth.
+rewrites every train-owned copy from one manifest;
+`scripts/check-version-lock` fails on any drift (and separately checks
+that the Zed extension's independent version is strict semver and
+agrees between its two manifests); `version-lock.yml` runs the check
+on every pull request into staging or main, so the class of failure
+that burned three trains now fails the PR that would have caused it.
+The release-time guard stays as defense in depth.
 
 ### The channels follow the release
 

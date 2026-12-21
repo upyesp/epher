@@ -121,8 +121,10 @@ plot exactly as everywhere else.
   through rustup when it is missing) and resolves a wasi-sdk toolchain
   for the declared grammar. Gallery installs are prebuilt and need no
   toolchain.
-- First use needs the network once, to fetch the server binary for
-  your platform. After that everything is local.
+- The first use with no valid installed server needs the network to
+  fetch the newest released `epher-lsp` for your platform. The
+  installed binary is then reused across restarts, including offline;
+  after that everything is local.
 
 ## Troubleshooting
 
@@ -170,7 +172,10 @@ cargo build --target wasm32-wasip2 --release
 
 `wasm32-wasip2` is the target Zed compiles dev extensions with, and
 Zed adds the target through rustup when it is missing. The version in
-`extension.toml` and `Cargo.toml` is kept in lockstep and must match
-the `v<version>` release tag; CI fails the build when the locks drift.
+`extension.toml` and `Cargo.toml` is the extension's independent strict
+`x.y.z` semver for the Zed registry (the two must agree, never
+decrease, and CI checks both); it does not track the server release.
+At runtime the extension resolves the newest released `epher-lsp` from
+`upyesp/epher` for your platform, independent of its own version.
 
 </details>
