@@ -64,7 +64,8 @@ As a dev extension, today:
    the [releases page](https://github.com/upyesp/epher/releases/latest)).
 2. In Zed, open the command palette and run `zed: install dev
    extension`.
-3. Select this directory (`clients/zed`).
+3. Select the extension directory: `clients/zed` in the repository,
+   or the unzipped `epher-zed` folder.
 
 Either way, turn semantic tokens and inlay hints on, or nothing will
 be colored and no answers will appear:

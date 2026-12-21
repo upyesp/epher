@@ -322,6 +322,6 @@ window.EPHER_I18N["pt"] = {
   "ide-vs-p1": "Instale-o a partir do Visual Studio Marketplace: Extensions, Manage Extensions, procure epher. Funciona no Visual Studio 2022. O servidor viaja dentro da extensão; sem transferências, tudo permanece local.",
   "ide-vs-p2": "Run Epher Script, no menu Tools, avalia o script inteiro; os resultados abrem num separador ao lado do seu script: respostas em texto, erros e cada gráfico 2D ou 3D.",
   "ide-vs-link": "encontre epher no Visual Studio Marketplace",
-  "ide-zed-p2": "O passo do Rust pertence às extensões de desenvolvimento, não ao epher: as extensões publicadas no registo de extensões do Zed são compiladas pelo próprio Zed e instalam-se com um clique, sem Rust. A publicação aí está planeada; até lá, o caminho da extensão de desenvolvimento acima é a entrada.",
-  "ide-zed-p3": "A API de extensões do Zed não tem lugar para um painel de resultados, por isso os scripts inteiros correm no terminal (`epher run script.epher`); as respostas em linha junto a cada instrução continuam vivas enquanto escreve."
+  "ide-zed-p2": "O passo do Rust pertence às extensões de desenvolvimento, não ao epher: as extensões publicadas no registo de extensões do Zed são compiladas pelo próprio Zed e instalam-se com um clique, sem Rust. Uma ficha no registo está em análise; até ser fundida, o caminho da extensão de desenvolvimento acima é a entrada.",
+  "ide-zed-p3": "A API de extensões do Zed não tem lugar para um painel de resultados, por isso os scripts inteiros correm através da tarefa `epher: run current file` incluída, que precisa do CLI `epher`; as respostas em linha junto a cada instrução continuam vivas enquanto escreve."
 };
