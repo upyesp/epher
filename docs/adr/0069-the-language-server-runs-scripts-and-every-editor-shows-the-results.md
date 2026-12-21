@@ -120,13 +120,16 @@ real limits:
   SVG and opened with the system viewer; `<CR>` on a result row jumps
   to its statement, and on a graph row reopens the file. Rerunning
   from the results window re-runs the script it belongs to.
-- **Zed** stays within its extension API's limits, recorded in its
-  README: no commands, no panels, no webviews, so there is no pane to
-  fill and no action to register. The live inline answers and
-  `epher run script.epher` in Zed's terminal are the honest
-  substitute until the API grows a surface. The extension's version
-  lock (it downloads tag v<its own version>) is now guarded in CI,
-  after riding six releases stale. After the 0.5.47 field reports,
+- **Zed** has no extension-API commands, panels, or webviews, so
+  there is no pane to fill and no extension command to register. Its
+  language-extension task templates do expose the language's run
+  task: an `.epher` buffer offers a runnable indicator and the task
+  `epher: run current file`, which runs `epher run <current file>` in
+  Zed's integrated terminal. That task needs the `epher` CLI on PATH;
+  the live inline answers come from the extension's downloaded
+  language server and need no CLI. The extension's version lock (it
+  downloads tag v<its own version>) is now guarded in CI, after
+  riding six releases stale. After the 0.5.47 field reports,
   the optional tree-sitter grammar left the extension too: Zed's
   install-time grammar build (a downloaded wasi-sdk toolchain) fails
   in real environments; the Flatpak sandbox among them; with a bare
@@ -223,8 +226,11 @@ the padded grid (R3); a folded list keeps its hidden tail reachable
 behind the toolkit's native fold (R3); the answer is emphasized and
 the pane opens scrolled to it (R4/R5). Units stay undimmed in the
 plain-text surfaces; a monospace row has no second weight for
-them. Zed stays where its extension API leaves it (no run surface,
-no pane); Eclipse takes this rendering when its run story lands.
+them. Zed has no extension-API commands, panels, or webviews, so no
+pane for this rendering; it does expose the language's run task via
+its language-extension task template, `epher: run current file`,
+which needs the `epher` CLI on PATH in the integrated terminal.
+Eclipse takes this rendering when its run story lands.
 
 Copy still sends the transcript verbatim everywhere; the shaped
 display never feeds a copy path.
