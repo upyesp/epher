@@ -88,7 +88,8 @@ standard token types use Zed's built-in rules.
 ## Using a local epher-lsp binary
 
 By default the extension downloads the newest released `epher-lsp`
-for your platform and reuses the cached copy across restarts. To use
+for your platform and reuses the cached copy across restarts, with a
+release recheck at most once every 24 hours for a newer server. To use
 a locally built or locally installed server instead, point Zed at it
 with its official language-server binary path setting:
 
@@ -108,21 +109,23 @@ with its official language-server binary path setting:
 not the display name `epher`. When `binary.path` is set, the
 configured executable takes precedence over the downloaded server: it
 starts directly, and the extension performs no release lookup,
-download, cache update, or installation status call. The chosen
-binary's version is not checked against the `epher-lsp` release, so
-the path may point at any build you choose. The target must be
-executable; Zed resolves absolute paths, `~/...` paths,
-project-relative paths, and bare command names on `PATH` for this
-setting. A missing or non-executable path fails with an error naming
-the setting and path instead of falling back to a download.
-`binary.arguments` and `binary.env` in the same table are passed to
-the configured binary.
+download, cache update, or installation status call. Only
+`binary.path` is read from the binary table. The chosen binary's
+version is not checked against the `epher-lsp` release, so the path
+may point at any build you choose. The extension validates the
+configured path through the worktree: absolute paths, project-relative
+paths, and paths using `~`, `~/...`, or `~\...` (expanded from the
+worktree's home directory) must resolve to an executable. A
+missing or non-executable path, or a tilde path whose home directory
+cannot be resolved, fails with an extension error naming
+`lsp.epher-lsp.binary.path` and the configured path instead of falling
+back to a download.
 
 To restore the default download and cache behavior, remove
 `lsp.epher-lsp.binary.path` (or the whole `binary` entry) from your
-settings. The extension never searches `PATH` for `epher-lsp` on its
-own; that search happens only when you explicitly configure a bare
-command name.
+settings. With no setting, the extension never searches `PATH` for
+`epher-lsp` on its own and downloads the newest release when no cached
+server is usable.
 
 ## Running a script
 
@@ -164,7 +167,9 @@ A whole script run prints the same transcript and writes every
   fetch the newest released `epher-lsp` for your platform, unless
   `lsp.epher-lsp.binary.path` points at an executable local server
   (see above). The installed binary is then reused across restarts,
-  including offline; after that everything is local.
+  including offline; it rechecks GitHub for a newer server release at
+  most once every 24 hours, and a failed check still starts the cached
+  server.
 
 ## Troubleshooting
 
@@ -213,9 +218,11 @@ cargo build --target wasm32-wasip2 --release
 `wasm32-wasip2` is the target Zed compiles dev extensions with, and
 Zed adds the target through rustup when it is missing. The version in
 `extension.toml` and `Cargo.toml` is the extension's independent strict
-`x.y.z` semver for the Zed registry (the two must agree, never
-decrease, and CI checks both); it does not track the server release.
-At runtime the extension resolves the newest released `epher-lsp` from
-`upyesp/epher` for your platform, independent of its own version.
+`x.y.z` semver for the Zed registry; `scripts/check-version-lock`
+checks that both carry strict semver and agree with each other (the
+registry version must never decrease, which Zed's registry enforces).
+It does not track the server release. At runtime the extension resolves
+the newest released `epher-lsp` from `upyesp/epher` for your platform,
+independent of its own version.
 
 </details>

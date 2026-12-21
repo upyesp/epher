@@ -23,22 +23,28 @@ Artifacts in this directory:
 ## Current extension state (2026-12-21)
 
 - **Version**: `0.9.43` in `clients/zed/extension.toml` and
-  `clients/zed/Cargo.toml`, checked equal by
-  `scripts/check-version-lock`. It is the extension's independent
-  strict `x.y.z` semver for the registry (ADR-0066 as amended
-  2026-12-21), not tied to the epher release train, and it must never
-  decrease.
+  `clients/zed/Cargo.toml`, checked for strict `x.y.z` semver and
+  agreement by `scripts/check-version-lock`. It is the extension's
+  independent semver for the registry (ADR-0066 as amended 2026-12-21),
+  not tied to the epher release train, and the registry requires it to
+  never decrease.
 - **Server release policy**: at runtime the extension resolves the
   newest non-prerelease `upyesp/epher` release with assets
   (`latest_github_release`, independent of its own version), downloads
   the platform asset into a cache directory keyed by the server release
   version, prunes older server version directories, and reuses a valid
-  installed binary across restarts, including offline. A server release
-  needs no extension version bump or registry update.
+  installed binary across restarts, including offline. A 24-hour
+  freshness marker controls when it rechecks GitHub: a newer release is
+  downloaded and pruned, the same version is reused without a download,
+  and a lookup failure or missing platform asset falls back to the
+  cached binary. A server release needs no extension version bump or
+  registry update.
 - **Explicit local server**: `lsp.epher-lsp.binary.path` takes
   precedence over download, skips release lookup, network, and status
-  calls, and errors when the path is missing or not executable; no
-  automatic PATH search is added. Documented in
+  calls, and errors when the path is missing or not executable (tilde
+  forms `~`, `~/...`, `~\...` expand from the worktree home directory;
+  an unresolvable home also errors); only the path is read from the
+  binary table, and no automatic PATH search is added. Documented in
   `clients/zed/README.md`.
 - **Grammar pin**: `clients/zed/extension.toml` declares
   `[grammars.epher]` with repository

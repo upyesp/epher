@@ -8,8 +8,9 @@ description = "The epher language extension for Zed: downloads the shared epher-
 # Version note: this is the extension's independent strict x.y.z
 # semver for the Zed registry (ADR-0066 as amended 2026-12-21), not the
 # release it resolves: at runtime the extension downloads the newest
-# epher-lsp release. It must agree with extension.toml; CI checks both
-# are strict semver.
+# epher-lsp release. It must agree with extension.toml;
+# scripts/check-version-lock checks both are strict x.y.z semver and
+# agree.
 
 [lib]
 crate-type = ["cdylib"]

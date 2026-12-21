@@ -10,7 +10,8 @@
 # the Zed registry (ADR-0066 as amended 2026-12-21), not tied to the
 # epher release train: at runtime the extension resolves the newest
 # epher-lsp release independently of its own version. Keep this in
-# agreement with Cargo.toml; CI checks both are strict semver.
+# agreement with Cargo.toml; scripts/check-version-lock checks both are
+# strict x.y.z semver and agree.
 id = "epher"
 name = "epher"
 version = "0.9.43"

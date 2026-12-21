@@ -71,10 +71,8 @@ you click through the trust dialog).
 
 At capture time (extension 0.5.57) the extension exposed **no run
 surface**: Zed's extension API has no commands, panels, or webviews
-(ADR-0069), and the README section was then titled "Running scripts,
-honestly". So results.png shows the run surface Zed users had per the
-README: the **integrated terminal** running the calculator over the same
-file;
+(ADR-0069), so results.png shows the **integrated terminal** running
+the calculator over the same file;
 
 ```
 /home/pete/code/epher/target/release/epher-cli /home/pete/zed-demo/demo.epher
@@ -153,10 +151,14 @@ shot remains a real run.
 - `languages/epher/tasks.json` and `runnables.scm` provide the
   `epher: run current file` task and runnable.
 - The extension resolves the newest `epher-lsp` release independently
-  of its own version (server-version cache directories, pruning, offline
-  cache fallback), and `lsp.epher-lsp.binary.path` overrides the
-  download; both documented in `clients/zed/README.md` and ADR-0066 /
-  ADR-0069 amendments.
+  of its own version (server-version cache directories, pruning, a
+  24-hour freshness-marker release recheck, offline cache fallback),
+  documented in `clients/zed/README.md` and the ADR-0066 / ADR-0069
+  amendments.
+- `lsp.epher-lsp.binary.path` overrides the download and is validated
+  through the worktree (including `~`, `~/...`, and `~\...` expansion
+  from the worktree home directory); only the path is read from the
+  binary table. Documented in `clients/zed/README.md`.
 - Registry PR `zed-industries/extensions#7812` is still the stale
   0.5.57 submission (submodule `9e1da3c8021355b99b996cfc3fe654f29835b9c0`,
   `extensions.toml` `version = "0.5.57"`). It needs the exact public
@@ -166,13 +168,25 @@ shot remains a real run.
 ### Local checks actually run (2026-12-21, macOS aarch64, Rust 1.99.1)
 
 - `scripts/check-version-lock`: exit 0; both Zed manifests are `0.9.43`.
+- Windows asset layout (#416 AC4): extracted the shipped v0.9.43 asset
+  `/tmp/epher-zed-notes/assets/epher-lsp-windows-x86_64.zip` with
+  `unzip -q /tmp/epher-zed-notes/assets/epher-lsp-windows-x86_64.zip -d /tmp/epher-zed-416-verify/epher-lsp-0.9.43`
+  (archive lists one root entry `epher-lsp.exe`, 3966976 bytes; zip
+  sha256 `b4b51f53cfe6f6d69c5f0f0559f42661dc7bae79f3e87e9f407ff5a855fca7d4`).
+  `test -f .../epher-lsp-0.9.43/epher-lsp.exe` and `test ! -d` pass;
+  Python `stat.S_ISREG(os.lstat(...).st_mode)` is `True` (`is_dir=False`,
+  size 3966976, sha256
+  `5e9ce358c209c7201e342af94b351c266ff5a919f7e5296dba7b05add907dc1b`).
+  The regular file lands at the exact path handed to Zed after extracting
+  the Zip into the version directory.
 - Native tests:
   `cd clients/zed && CARGO_TARGET_DIR=/tmp/epher-zed-421-target-native cargo test --offline`
-  → 29 passed, 0 failed (includes the task/runnable tests reading
-  `languages/epher/tasks.json` and `runnables.scm`).
+  → 34 passed, 0 failed (includes the task/runnable tests reading
+  `languages/epher/tasks.json` and `runnables.scm`, the freshness-marker
+  cache/recheck tests, and the tilde-path validation tests).
 - Wasm build:
   `cd clients/zed && CARGO_TARGET_DIR=/tmp/epher-zed-421-target-wasm cargo build --target wasm32-wasip2 --release --offline`
-  → exit 0, produced `epher_zed.wasm` (383K) outside the repo.
+  → exit 0, produced `epher_zed.wasm` (388K) outside the repo.
 - Packaging: followed the `build-installers.yml` tar rules
   (`tar --exclude=./target --exclude=./*.wasm -cf - .` from
   `clients/zed`, unpacked under `epher-zed/`, zipped) into
