@@ -1,7 +1,10 @@
 # The Zed extension manifest. The language directory (languages/epher)
 # registers the epher language; this table binds the shared language
-# server to it. The languages list matches the `name` field in
-# languages/epher/config.toml, not the directory name.
+# server to it. The table key `epher-lsp` is the language server id
+# used by `lsp.epher-lsp.*` settings (including binary.path, which
+# points at a local server instead of downloading one). The languages
+# list matches the `name` field in languages/epher/config.toml, not
+# the directory name.
 #
 # The version is the extension's independent strict x.y.z semver for
 # the Zed registry (ADR-0066 as amended 2026-12-21), not tied to the
