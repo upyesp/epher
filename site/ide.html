@@ -249,39 +249,6 @@ solve x^2 == 5*x + 6
         <a href="https://marketplace.visualstudio.com/items?itemName=upyesp.EpherVisualStudio" data-i18n="ide-vs-link">find epher on the Visual Studio Marketplace</a>
       </p>
 
-      <h2><img class="ide-logo" src="ide-logos/zed.png" alt="" width="24" height="24" loading="lazy" /><span data-i18n="ide-zed-title">Zed</span></h2>
-      <p data-i18n="ide-zed-p1">
-        Install it as a dev extension: in Zed, run the `zed: install
-        dev extension` command and pick the unzipped `epher-zed`
-        folder. Zed compiles the extension itself, which needs Rust
-        installed. No grammar build is part of the install. Two Zed
-        defaults need flipping as part of installing: Zed ships
-        semantic tokens disabled (and with no grammar there is no
-        other colorer), and it ships inlay hints disabled (the inline
-        answers ride on them). Add this to your settings:
-        `"languages": { "epher": { "semantic_tokens": "full",
-        "inlay_hints": { "enabled": true } } }`
-      </p>
-      <p data-i18n="ide-zed-p2">
-        The Rust step belongs to dev extensions, not to epher:
-        extensions published to Zed's extension registry are
-        compiled by Zed itself and install in one click, with no
-        Rust. Publication there is planned; until it lands, the
-        dev-extension route above is the way in.
-      </p>
-      <p data-i18n="ide-zed-p3">
-        Zed's extension API has no room for a results pane, so
-        whole-script runs happen in the terminal (`epher run
-        script.epher`); the inline answers beside every
-        statement stay live as you type.
-      </p>
-      <p class="prereq" data-i18n="ide-zed-prereq">
-        The extension downloads the `epher-lsp` server itself on first use; nothing to put on your PATH. For `epher run` in Zed's terminal, install the `epher` CLI from the GitHub releases.
-      </p>
-      <p>
-        <a href="https://github.com/upyesp/epher/releases/latest/download/epher-zed.zip" data-i18n="ide-zed-link">Download epher-zed.zip</a>
-      </p>
-
       <h2><img class="ide-logo" src="ide-logos/neovim.svg" alt="" width="24" height="24" loading="lazy" /><span data-i18n="ide-nvim-title">Neovim</span></h2>
       <p data-i18n="ide-nvim-p1">
         Install the rock with `:Rocks install epher` (rocks.nvim), or
@@ -327,24 +294,6 @@ solve x^2 == 5*x + 6
         <a href="https://www.vim.org/scripts/script.php?script_id=6195" data-i18n="ide-vim-link">find epher on vim.org</a>
       </p>
 
-      <h2><img class="ide-logo" src="ide-logos/sublime.svg" alt="" width="24" height="24" loading="lazy" /><span data-i18n="ide-sublime-title">Sublime Text</span></h2>
-      <p data-i18n="ide-sublime-p1">
-        Listed on Package Control: `Package Control: Install Package`,
-        then search for LSP-epher (the LSP package is a prerequisite;
-        install it the same way). The package carries the shared
-        grammar in Sublime's own form and the client definition for
-        LSP, and the server manages itself: on first start it
-        downloads the `epher-lsp` binary for your platform into the
-        package storage.
-      </p>
-      <p>
-        <a href="https://packagecontrol.io/packages/LSP-epher" data-i18n="ide-sublime-packagecontrol">find epher on the Package Control package manager</a>
-      </p>
-
-      <p>
-        <a href="https://github.com/upyesp/epher/releases/latest/download/epher-sublime.zip" data-i18n="ide-sublime-link">Download epher-sublime.zip</a>
-      </p>
-
       <h2><img class="ide-logo" src="ide-logos/emacs.svg" alt="" width="24" height="24" loading="lazy" /><span data-i18n="ide-emacs-title">Emacs</span></h2>
       <p data-i18n="ide-emacs-p1">
         Ready-made Emacs glue: an `epher-mode` with baseline
@@ -380,6 +329,24 @@ unzip -o epher-emacs.zip</pre>
         <a href="https://github.com/upyesp/epher/releases/latest/download/epher-emacs.zip" data-i18n="ide-emacs-link">Download epher-emacs.zip</a>
       </p>
 
+      <h2><img class="ide-logo" src="ide-logos/sublime.svg" alt="" width="24" height="24" loading="lazy" /><span data-i18n="ide-sublime-title">Sublime Text</span></h2>
+      <p data-i18n="ide-sublime-p1">
+        Listed on Package Control: `Package Control: Install Package`,
+        then search for LSP-epher (the LSP package is a prerequisite;
+        install it the same way). The package carries the shared
+        grammar in Sublime's own form and the client definition for
+        LSP, and the server manages itself: on first start it
+        downloads the `epher-lsp` binary for your platform into the
+        package storage.
+      </p>
+      <p>
+        <a href="https://packagecontrol.io/packages/LSP-epher" data-i18n="ide-sublime-packagecontrol">find epher on the Package Control package manager</a>
+      </p>
+
+      <p>
+        <a href="https://github.com/upyesp/epher/releases/latest/download/epher-sublime.zip" data-i18n="ide-sublime-link">Download epher-sublime.zip</a>
+      </p>
+
       <h2><img class="ide-logo" src="ide-logos/eclipse.svg" alt="" width="24" height="24" loading="lazy" /><span data-i18n="ide-eclipse-title">Eclipse IDE</span></h2>
       <p data-i18n="ide-eclipse-p1">
         A ready-made Eclipse plugin: it registers the `.epher` file
@@ -400,6 +367,39 @@ unzip -o epher-emacs.zip</pre>
       </p>
 
       <span id="any-ide" aria-hidden="true"></span>
+
+      <h2><img class="ide-logo" src="ide-logos/zed.png" alt="" width="24" height="24" loading="lazy" /><span data-i18n="ide-zed-title">Zed</span></h2>
+      <p data-i18n="ide-zed-p1">
+        Install it as a dev extension: in Zed, run the `zed: install
+        dev extension` command and pick the unzipped `epher-zed`
+        folder. Zed compiles the extension itself, which needs Rust
+        installed. No grammar build is part of the install. Two Zed
+        defaults need flipping as part of installing: Zed ships
+        semantic tokens disabled (and with no grammar there is no
+        other colorer), and it ships inlay hints disabled (the inline
+        answers ride on them). Add this to your settings:
+        `"languages": { "epher": { "semantic_tokens": "full",
+        "inlay_hints": { "enabled": true } } }`
+      </p>
+      <p data-i18n="ide-zed-p2">
+        The Rust step belongs to dev extensions, not to epher:
+        extensions published to Zed's extension registry are
+        compiled by Zed itself and install in one click, with no
+        Rust. Publication there is planned; until it lands, the
+        dev-extension route above is the way in.
+      </p>
+      <p data-i18n="ide-zed-p3">
+        Zed's extension API has no room for a results pane, so
+        whole-script runs happen in the terminal (`epher run
+        script.epher`); the inline answers beside every
+        statement stay live as you type.
+      </p>
+      <p class="prereq" data-i18n="ide-zed-prereq">
+        The extension downloads the `epher-lsp` server itself on first use; nothing to put on your PATH. For `epher run` in Zed's terminal, install the `epher` CLI from the GitHub releases.
+      </p>
+      <p>
+        <a href="https://github.com/upyesp/epher/releases/latest/download/epher-zed.zip" data-i18n="ide-zed-link">Download epher-zed.zip</a>
+      </p>
       <h2 id="any-lsp" data-i18n="ide-manual-title">Any LSP client</h2>
       <p data-i18n="ide-manual-p">
         The server speaks the Language Server Protocol over stdio, so
