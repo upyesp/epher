@@ -251,3 +251,28 @@ binaries; the release's native `epher-lsp` assets continue for them.
   vsix payload decision (the exe is single-arch); the download could
   pick per-arch, the bundle picks one. The machine base is x86_64
   today.
+
+## Amendment (2026-12-21): the Zed extension resolves the newest server release
+
+Decision 2's version-keyed URL is amended for the **Zed extension
+only**; the other clients' version locks are unchanged. The Zed
+extension no longer downloads the release matching its own crate or
+registry version. On a start with no valid installed `epher-lsp` in
+its work directory, it asks GitHub for the newest non-prerelease
+`upyesp/epher` release with assets (`latest_github_release` with
+`require_assets: true`, `pre_release: false`), selects the stable
+platform asset name, and installs it under a cache directory keyed by
+the server release version (leading `v` normalized away). A freshly
+downloaded server prunes older server version directories.
+
+The installed binary remains authoritative and cache-first: a valid
+installed `epher-lsp` is reused on later starts, including offline
+starts with no GitHub or status call. If a release lookup or platform
+asset lookup does fail, a valid installed binary is still used; with
+no cache the error names the release tag and missing asset. The
+extension keeps its own strict `x.y.z` semver in `extension.toml` and
+`Cargo.toml` (the two must agree and the registry version never
+decreases), independent of the release train; the train rewrite and
+CI version-lock no longer require the Zed extension version to equal
+the server version. Automatic resolution still downloads — no
+automatic PATH search is added.

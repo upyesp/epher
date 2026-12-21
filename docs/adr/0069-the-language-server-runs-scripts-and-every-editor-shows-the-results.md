@@ -234,3 +234,17 @@ Eclipse takes this rendering when its run story lands.
 
 Copy still sends the transcript verbatim everywhere; the shaped
 display never feeds a copy path.
+
+## Amendment (2026-12-21): the Zed extension is independent of the server train
+
+The 2026-09-21 milestone-two amendment's sentence that Zed's version
+lock "downloads tag v<its own version>" and was guarded in CI is
+superseded (ADR-0066 as amended 2026-12-21). The Zed extension
+resolves the newest non-prerelease `epher-lsp` release at runtime,
+independent of its own crate and registry version; its cache
+directories follow the server release version and older server
+versions are pruned; a cached server still starts when the release
+lookup fails or the platform asset is missing. Its own version is an
+independent strict-semver registry version, validated in both
+manifests instead of being tied to the release train. Other clients'
+version locks are unchanged.

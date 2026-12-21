@@ -52,10 +52,13 @@ Artifacts in this directory:
    sandboxed dev-extension installs; that reasoning is dev-only and
    flips for the registry, where installs download a finished package.
 
-3. **Version lockstep**: `clients/zed/extension.toml` and
-   `clients/zed/Cargo.toml` both carry `0.5.57`; keep them moving
-   together with `crates/cli`. The registry version is strict semver
-   with no `v` prefix and must never decrease.
+3. **Extension version**: `clients/zed/extension.toml` and
+   `clients/zed/Cargo.toml` must carry the same strict `x.y.z` semver
+   (no `v` prefix), and the registry version must never decrease. The
+   version is independent of the server release train: at runtime the
+   extension resolves the newest released `epher-lsp` for the platform
+   from `upyesp/epher`, so a server release needs no extension version
+   bump or registry update.
 
 4. **Test at the exact commit you submit**: install the extension as a
    dev extension at the pinned submodule commit and verify the language
@@ -110,7 +113,11 @@ Artifacts in this directory:
 
 ## Every later release train
 
-One `v0.5.x` tag across all clients, then the registry update:
+A new epher release train does not require a Zed extension version
+bump or registry update: the installed extension resolves the newest
+released `epher-lsp` for the platform at runtime. When the extension
+itself changes, publish its independent strict-semver version with a
+registry update:
 
 - The documented community automation is
   `huacnlee/zed-extension-action@v1` with `push-to: upyesp/extensions`
@@ -128,7 +135,8 @@ One `v0.5.x` tag across all clients, then the registry update:
   ```
 
 - The update workflow sketched in `docs/research/zed-publishing.md`
-  also verifies lockstep and that the `v<version>` release carries the
-  `epher-lsp` assets the extension downloads at runtime. It is gated on
-  `ZED_EXTENSIONS_TOKEN` and skips with a notice until the secret
+  also verifies that the newest release carries the `epher-lsp` assets
+  the extension downloads at runtime (the extension version is
+  independent strict semver, not tied to the release tag). It is gated
+  on `ZED_EXTENSIONS_TOKEN` and skips with a notice until the secret
   exists.

@@ -5,10 +5,11 @@ edition = "2021"
 license = "MIT"
 description = "The epher language extension for Zed: downloads the shared epher-lsp binary and starts it per the Zed extension API."
 
-# Version note: this version is the release the extension resolves
-# (tag v<version>), and it must stay in lockstep with extension.toml.
-# Both ride epher's 0.5.x train (ADR-0066); CI fails the build when
-# they drift from crates/cli.
+# Version note: this is the extension's independent strict x.y.z
+# semver for the Zed registry (ADR-0066 as amended 2026-12-21), not the
+# release it resolves: at runtime the extension downloads the newest
+# epher-lsp release. It must agree with extension.toml; CI checks both
+# are strict semver.
 
 [lib]
 crate-type = ["cdylib"]

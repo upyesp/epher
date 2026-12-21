@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # The train's version lives in VERSION (ADR-0073); these are the places
-# that carry a copy. The check fails loudly on the first mismatch, on a
-# PR (version-lock.yml) instead of at release time, which is where the
-# jetbrains fallback's three burned trains (v0.5.73 to v0.5.75) were
-# actually discovered.
+# that carry a train copy. The Zed extension has an independent strict
+# semver (ADR-0066 as amended 2026-12-21), checked separately below.
+# The check fails loudly on mismatches on a PR (version-lock.yml)
+# instead of at release time, which is where the jetbrains fallback's
+# three burned trains (v0.5.73 to v0.5.75) were actually discovered.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -32,9 +33,33 @@ check() {
   fi
 }
 
+# The Zed extension resolves the newest epher-lsp release at runtime,
+# so its own version is not tied to the train (ADR-0066 as amended
+# 2026-12-21). It still needs a strict x.y.z registry semver, and
+# extension.toml and Cargo.toml must agree with each other.
+read_manifest_version() {
+  local file="$1"
+  grep -m1 '^version = "' "$file" 2>/dev/null | cut -d'"' -f2
+}
+zed_manifest_version="$(read_manifest_version clients/zed/extension.toml || true)"
+zed_crate_version="$(read_manifest_version clients/zed/Cargo.toml || true)"
+for pair in "clients/zed/extension.toml:$zed_manifest_version" "clients/zed/Cargo.toml:$zed_crate_version"; do
+  file="${pair%%:*}"
+  found="${pair#*:}"
+  if [ ! -f "$file" ]; then
+    echo "zed extension version check failed: $file is missing"
+    status=1
+  elif ! printf '%s\n' "$found" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+    echo "zed extension version in $file is not strict x.y.z semver: ${found:-missing}"
+    status=1
+  fi
+done
+if [ -n "$zed_manifest_version" ] && [ -n "$zed_crate_version" ] && [ "$zed_manifest_version" != "$zed_crate_version" ]; then
+  echo "zed extension versions disagree: extension.toml is $zed_manifest_version, Cargo.toml is $zed_crate_version"
+  status=1
+fi
+
 check "vscode package.json"         clients/vscode/package.json "\"version\": \"$VERSION\""
-check "zed Cargo.toml"              clients/zed/Cargo.toml "^version = \"$VERSION\""
-check "zed extension.toml"          clients/zed/extension.toml "^version = \"$VERSION\""
 check "epher-cli Cargo.toml"        crates/cli/Cargo.toml "^version = \"$VERSION\""
 check "epher-lsp Cargo.toml"        crates/lsp/Cargo.toml "^version = \"$VERSION\""
 check "epher-projection Cargo.toml" crates/projection/Cargo.toml "^version = \"$VERSION\""
@@ -57,6 +82,7 @@ lock_entry epher-projection
 lock_entry epher-hosted
 
 if [ "$status" -ne 0 ]; then
-  echo "fix with: scripts/train <the version> (ADR-0073)"
+  echo "fix train-owned copies with: scripts/train <the version> (ADR-0073)"
+  echo "fix the Zed extension version in clients/zed/extension.toml and Cargo.toml by hand"
 fi
 exit "$status"

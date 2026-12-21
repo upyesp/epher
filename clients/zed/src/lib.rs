@@ -1,21 +1,24 @@
 //! The epher extension for Zed: one job, faithfully.
 //!
 //! On language-server start the extension reuses a valid installed
-//! `epher-lsp` from the extension's work directory when one exists.
-//! Otherwise it resolves the platform binary from the GitHub release
-//! that matches the crate's own version (the locked 0.5.x train,
-//! ADR-0066), downloads it into the work directory, and hands the path
-//! to Zed. If the release lookup fails, a valid installed binary is
-//! still used. Everything the editor sees after that (diagnostics,
-//! inline answers, hover signatures, completion with snippets,
-//! semantic tokens) comes from the server itself.
+//! `epher-lsp` from the extension's work directory when one exists,
+//! with no network or status calls. Otherwise it resolves the newest
+//! non-prerelease `epher-lsp` release from GitHub, independent of the
+//! extension's own version (ADR-0066 as amended 2026-12-21), downloads
+//! the platform binary into a cache directory keyed by the server
+//! release version, prunes older server version directories, and hands
+//! the path to Zed. If a release lookup or platform asset lookup fails,
+//! a valid installed binary is still used; without one the error names
+//! the release tag and missing asset. Everything the editor sees after
+//! that (diagnostics, inline answers, hover signatures, completion with
+//! snippets, semantic tokens) comes from the server itself.
 
 use std::path::{Path, PathBuf};
 
 use zed_extension_api::{
-    self as zed, current_platform, github_release_by_tag_name, make_file_executable,
-    set_language_server_installation_status, Command, DownloadedFileType, LanguageServerId,
-    LanguageServerInstallationStatus,
+    self as zed, current_platform, latest_github_release, make_file_executable,
+    set_language_server_installation_status, Command, DownloadedFileType, GithubReleaseOptions,
+    LanguageServerId, LanguageServerInstallationStatus,
 };
 
 /// The repository carrying the `epher-lsp` release assets.
@@ -66,7 +69,6 @@ impl EpherExtension {
             &mut host,
             Path::new("."),
             &target,
-            env!("CARGO_PKG_VERSION"),
             self.cached_binary_path.as_deref(),
         )?;
         self.cached_binary_path = Some(path.clone());
@@ -91,9 +93,16 @@ impl Host for ZedHost<'_> {
         set_language_server_installation_status(self.language_server_id, &status);
     }
 
-    fn release_by_tag(&mut self, repo: &str, tag: &str) -> Result<Release, String> {
-        let release = github_release_by_tag_name(repo, tag)?;
+    fn latest_release(&mut self, repo: &str) -> Result<Release, String> {
+        let release = latest_github_release(
+            repo,
+            GithubReleaseOptions {
+                require_assets: true,
+                pre_release: false,
+            },
+        )?;
         Ok(Release {
+            tag: release.version,
             assets: release
                 .assets
                 .into_iter()
@@ -181,6 +190,7 @@ enum InstallStatus {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Release {
+    tag: String,
     assets: Vec<ReleaseAsset>,
 }
 
@@ -194,7 +204,7 @@ struct ReleaseAsset {
 /// wrapper so the resolution logic is testable natively.
 trait Host {
     fn set_installation_status(&mut self, status: InstallStatus);
-    fn release_by_tag(&mut self, repo: &str, tag: &str) -> Result<Release, String>;
+    fn latest_release(&mut self, repo: &str) -> Result<Release, String>;
     fn download_file(
         &mut self,
         url: &str,
@@ -264,7 +274,6 @@ fn resolve_server_binary(
     host: &mut impl Host,
     work_dir: &Path,
     target: &PlatformTarget,
-    version: &str,
     cached_binary_path: Option<&str>,
 ) -> Result<String, String> {
     if let Some(path) = cached_binary_path {
@@ -273,19 +282,15 @@ fn resolve_server_binary(
         }
     }
 
-    if let Some(path) = installed_binary_for_version(work_dir, version, target.binary_name) {
+    if let Some(path) = find_installed_binary(work_dir, target.binary_name) {
         return path_to_string(&path);
     }
 
     host.set_installation_status(InstallStatus::CheckingForUpdate);
-    let tag = format!("v{version}");
-    let release = match host.release_by_tag(GITHUB_REPO, &tag) {
+    let release = match host.latest_release(GITHUB_REPO) {
         Ok(release) => release,
         Err(error) => {
-            let message = format!(
-                "could not find the epher release {tag} on GitHub: {error}; \
-                 the extension version and the release must move together"
-            );
+            let message = format!("could not find the latest epher release on GitHub: {error}");
             return match fallback_to_installed_binary(message, work_dir, target.binary_name) {
                 Ok(path) => {
                     host.set_installation_status(InstallStatus::None);
@@ -298,6 +303,7 @@ fn resolve_server_binary(
             };
         }
     };
+    let tag = release.tag;
     let asset = match release
         .assets
         .iter()
@@ -306,8 +312,7 @@ fn resolve_server_binary(
         Some(asset) => asset,
         None => {
             let message = format!(
-                "the epher release {tag} has no asset named {}; \
-                 this build of the extension does not match the release",
+                "the epher release {tag} has no asset named {}",
                 target.asset_name
             );
             return match fallback_to_installed_binary(message, work_dir, target.binary_name) {
@@ -325,7 +330,7 @@ fn resolve_server_binary(
     let download_url = asset.download_url.clone();
 
     host.set_installation_status(InstallStatus::Downloading);
-    let version_dir = version_dir_name(version);
+    let version_dir = version_dir_name(&tag);
     let version_dir_path = work_dir.join(&version_dir);
     // Zed's download_file does not create intermediate directories
     // (it only preopens the extension work dir), so the per-version
@@ -362,18 +367,6 @@ fn resolve_server_binary(
 /// directory: `epher-lsp-<version>`.
 fn version_dir_name(version: &str) -> String {
     format!("epher-lsp-{}", version.trim_start_matches('v'))
-}
-
-/// Look for the installed binary of a specific server version in the
-/// extension work directory. The returned path is relative to the work
-/// directory (the path form handed to Zed).
-fn installed_binary_for_version(
-    work_dir: &Path,
-    version: &str,
-    binary_name: &str,
-) -> Option<PathBuf> {
-    let relative = Path::new(&version_dir_name(version)).join(binary_name);
-    is_regular_file(&work_dir.join(&relative)).then_some(relative)
 }
 
 /// Look for any valid installed server binary in the extension work
@@ -596,31 +589,6 @@ mod tests {
     }
 
     #[test]
-    fn installed_binary_for_version_finds_regular_file() {
-        let temp = TempDir::new();
-        let binary_path = temp.path().join("epher-lsp-0.9.43").join("epher-lsp");
-        fs::create_dir_all(binary_path.parent().unwrap()).unwrap();
-        fs::write(&binary_path, b"binary").unwrap();
-
-        assert_eq!(
-            installed_binary_for_version(temp.path(), "0.9.43", "epher-lsp"),
-            Some(PathBuf::from("epher-lsp-0.9.43/epher-lsp"))
-        );
-    }
-
-    #[test]
-    fn installed_binary_for_version_rejects_directory_at_binary_path() {
-        let temp = TempDir::new();
-        let binary_path = temp.path().join("epher-lsp-0.9.43").join("epher-lsp.exe");
-        fs::create_dir_all(binary_path.join("epher-lsp.exe")).unwrap();
-
-        assert_eq!(
-            installed_binary_for_version(temp.path(), "0.9.43", "epher-lsp.exe"),
-            None
-        );
-    }
-
-    #[test]
     fn find_installed_binary_returns_newest_valid_version() {
         let temp = TempDir::new();
         for version in ["0.9.42", "0.9.43"] {
@@ -692,7 +660,7 @@ mod tests {
         binary_name: String,
         release: Result<Release, String>,
         statuses: Vec<InstallStatus>,
-        release_lookups: Vec<(String, String)>,
+        release_lookups: Vec<String>,
         downloads: Vec<(String, String, DownloadedFileType)>,
         executable_paths: Vec<String>,
     }
@@ -716,9 +684,8 @@ mod tests {
             self.statuses.push(status);
         }
 
-        fn release_by_tag(&mut self, repo: &str, tag: &str) -> Result<Release, String> {
-            self.release_lookups
-                .push((repo.to_string(), tag.to_string()));
+        fn latest_release(&mut self, repo: &str) -> Result<Release, String> {
+            self.release_lookups.push(repo.to_string());
             self.release.clone()
         }
 
@@ -754,7 +721,7 @@ mod tests {
         let target = platform_target((zed::Os::Linux, zed::Architecture::X8664)).unwrap();
         let mut host = FakeHost::new(temp.path(), &target.binary_name, Err("offline".to_string()));
 
-        let path = resolve_server_binary(&mut host, temp.path(), &target, "0.9.43", None).unwrap();
+        let path = resolve_server_binary(&mut host, temp.path(), &target, None).unwrap();
 
         assert_eq!(path, "epher-lsp-0.9.43/epher-lsp");
         assert!(host.statuses.is_empty());
@@ -764,13 +731,14 @@ mod tests {
     }
 
     #[test]
-    fn fresh_install_resolves_downloads_makes_executable_prunes_and_reports_status() {
+    fn installed_binary_is_reused_even_when_a_newer_release_exists() {
         let temp = TempDir::new();
-        let old = temp.path().join("epher-lsp-0.9.42");
-        fs::create_dir_all(&old).unwrap();
-        fs::write(old.join("epher-lsp"), b"old").unwrap();
+        let binary_path = temp.path().join("epher-lsp-0.9.42").join("epher-lsp");
+        fs::create_dir_all(binary_path.parent().unwrap()).unwrap();
+        fs::write(&binary_path, b"installed").unwrap();
         let target = platform_target((zed::Os::Linux, zed::Architecture::X8664)).unwrap();
         let release = Release {
+            tag: "v0.9.43".to_string(),
             assets: vec![ReleaseAsset {
                 name: "epher-lsp-linux-x86_64.gz".to_string(),
                 download_url: "https://example.test/epher-lsp-linux-x86_64.gz".to_string(),
@@ -778,7 +746,57 @@ mod tests {
         };
         let mut host = FakeHost::new(temp.path(), &target.binary_name, Ok(release));
 
-        let path = resolve_server_binary(&mut host, temp.path(), &target, "0.9.43", None).unwrap();
+        let path = resolve_server_binary(&mut host, temp.path(), &target, None).unwrap();
+
+        assert_eq!(path, "epher-lsp-0.9.42/epher-lsp");
+        assert!(host.statuses.is_empty());
+        assert!(host.release_lookups.is_empty());
+        assert!(host.downloads.is_empty());
+        assert!(host.executable_paths.is_empty());
+    }
+
+    #[test]
+    fn fresh_install_uses_latest_release_independent_of_extension_version() {
+        let temp = TempDir::new();
+        let target = platform_target((zed::Os::Linux, zed::Architecture::X8664)).unwrap();
+        let release = Release {
+            tag: "v9.9.9".to_string(),
+            assets: vec![ReleaseAsset {
+                name: "epher-lsp-linux-x86_64.gz".to_string(),
+                download_url: "https://example.test/epher-lsp-linux-x86_64.gz".to_string(),
+            }],
+        };
+        let mut host = FakeHost::new(temp.path(), &target.binary_name, Ok(release));
+
+        let path = resolve_server_binary(&mut host, temp.path(), &target, None).unwrap();
+
+        assert_ne!(path, "epher-lsp-0.9.43/epher-lsp");
+        assert_eq!(path, "epher-lsp-9.9.9/epher-lsp");
+        assert_eq!(host.release_lookups, vec!["upyesp/epher".to_string()]);
+        assert_eq!(host.downloads[0].1, "epher-lsp-9.9.9/epher-lsp");
+        assert_eq!(
+            host.executable_paths,
+            vec!["epher-lsp-9.9.9/epher-lsp".to_string()]
+        );
+    }
+
+    #[test]
+    fn fresh_install_resolves_downloads_makes_executable_prunes_and_reports_status() {
+        let temp = TempDir::new();
+        let old = temp.path().join("epher-lsp-0.9.42");
+        fs::create_dir_all(old.join("epher-lsp")).unwrap();
+        fs::write(old.join("epher-lsp").join("partial"), b"old").unwrap();
+        let target = platform_target((zed::Os::Linux, zed::Architecture::X8664)).unwrap();
+        let release = Release {
+            tag: "v0.9.43".to_string(),
+            assets: vec![ReleaseAsset {
+                name: "epher-lsp-linux-x86_64.gz".to_string(),
+                download_url: "https://example.test/epher-lsp-linux-x86_64.gz".to_string(),
+            }],
+        };
+        let mut host = FakeHost::new(temp.path(), &target.binary_name, Ok(release));
+
+        let path = resolve_server_binary(&mut host, temp.path(), &target, None).unwrap();
 
         assert_eq!(path, "epher-lsp-0.9.43/epher-lsp");
         assert_eq!(
@@ -789,10 +807,7 @@ mod tests {
                 InstallStatus::None,
             ]
         );
-        assert_eq!(
-            host.release_lookups,
-            vec![("upyesp/epher".to_string(), "v0.9.43".to_string())]
-        );
+        assert_eq!(host.release_lookups, vec!["upyesp/epher".to_string()]);
         assert_eq!(host.downloads.len(), 1);
         assert_eq!(
             host.downloads[0].0,
@@ -821,13 +836,11 @@ mod tests {
         let target = platform_target((zed::Os::Linux, zed::Architecture::X8664)).unwrap();
         let mut host = FakeHost::new(temp.path(), &target.binary_name, Err("offline".to_string()));
 
-        let path = resolve_server_binary(&mut host, temp.path(), &target, "0.9.43", None).unwrap();
+        let path = resolve_server_binary(&mut host, temp.path(), &target, None).unwrap();
 
         assert_eq!(path, "epher-lsp-0.9.42/epher-lsp");
-        assert_eq!(
-            host.statuses,
-            vec![InstallStatus::CheckingForUpdate, InstallStatus::None]
-        );
+        assert!(host.statuses.is_empty());
+        assert!(host.release_lookups.is_empty());
         assert!(host.downloads.is_empty());
         assert!(host.executable_paths.is_empty());
         assert!(!temp.path().join("epher-lsp-0.9.43").exists());
@@ -839,10 +852,9 @@ mod tests {
         let target = platform_target((zed::Os::Linux, zed::Architecture::X8664)).unwrap();
         let mut host = FakeHost::new(temp.path(), &target.binary_name, Err("offline".to_string()));
 
-        let error =
-            resolve_server_binary(&mut host, temp.path(), &target, "0.9.43", None).unwrap_err();
+        let error = resolve_server_binary(&mut host, temp.path(), &target, None).unwrap_err();
 
-        assert!(error.contains("v0.9.43"));
+        assert!(error.contains("latest epher release"));
         assert!(error.contains("offline"));
         assert_eq!(
             host.statuses,
@@ -859,9 +871,10 @@ mod tests {
         let temp = TempDir::new();
         let old = temp.path().join("epher-lsp-0.9.42");
         fs::create_dir_all(&old).unwrap();
-        fs::write(old.join("epher-lsp.exe"), b"old").unwrap();
+        fs::write(old.join("epher-lsp"), b"old").unwrap();
         let target = platform_target((zed::Os::Windows, zed::Architecture::X8664)).unwrap();
         let release = Release {
+            tag: "v0.9.43".to_string(),
             assets: vec![ReleaseAsset {
                 name: "epher-lsp-windows-x86_64.zip".to_string(),
                 download_url: "https://example.test/epher-lsp-windows-x86_64.zip".to_string(),
@@ -869,7 +882,7 @@ mod tests {
         };
         let mut host = FakeHost::new(temp.path(), &target.binary_name, Ok(release));
 
-        let path = resolve_server_binary(&mut host, temp.path(), &target, "0.9.43", None).unwrap();
+        let path = resolve_server_binary(&mut host, temp.path(), &target, None).unwrap();
 
         assert_eq!(path, "epher-lsp-0.9.43/epher-lsp.exe");
         assert_eq!(host.downloads[0].1, "epher-lsp-0.9.43");
@@ -891,6 +904,7 @@ mod tests {
         fs::write(binary_path.join("epher-lsp.exe").join("old"), b"old").unwrap();
         let target = platform_target((zed::Os::Windows, zed::Architecture::X8664)).unwrap();
         let release = Release {
+            tag: "v0.9.43".to_string(),
             assets: vec![ReleaseAsset {
                 name: "epher-lsp-windows-x86_64.zip".to_string(),
                 download_url: "https://example.test/epher-lsp-windows-x86_64.zip".to_string(),
@@ -898,7 +912,7 @@ mod tests {
         };
         let mut host = FakeHost::new(temp.path(), &target.binary_name, Ok(release));
 
-        let path = resolve_server_binary(&mut host, temp.path(), &target, "0.9.43", None).unwrap();
+        let path = resolve_server_binary(&mut host, temp.path(), &target, None).unwrap();
 
         assert_eq!(path, "epher-lsp-0.9.43/epher-lsp.exe");
         assert!(binary_path.is_file());
@@ -912,6 +926,7 @@ mod tests {
         fs::write(&installed, b"installed").unwrap();
         let target = platform_target((zed::Os::Linux, zed::Architecture::X8664)).unwrap();
         let release = Release {
+            tag: "v0.9.43".to_string(),
             assets: vec![ReleaseAsset {
                 name: "epher-lsp-windows-x86_64.zip".to_string(),
                 download_url: "https://example.test/epher-lsp-windows-x86_64.zip".to_string(),
@@ -919,14 +934,40 @@ mod tests {
         };
         let mut host = FakeHost::new(temp.path(), &target.binary_name, Ok(release));
 
-        let path = resolve_server_binary(&mut host, temp.path(), &target, "0.9.43", None).unwrap();
+        let path = resolve_server_binary(&mut host, temp.path(), &target, None).unwrap();
 
         assert_eq!(path, "epher-lsp-0.9.42/epher-lsp");
         assert!(host.downloads.is_empty());
+        assert!(host.statuses.is_empty());
+        assert!(host.release_lookups.is_empty());
+    }
+
+    #[test]
+    fn missing_release_asset_without_cache_error_names_release_and_asset() {
+        let temp = TempDir::new();
+        let target = platform_target((zed::Os::Linux, zed::Architecture::X8664)).unwrap();
+        let release = Release {
+            tag: "v9.9.9".to_string(),
+            assets: vec![ReleaseAsset {
+                name: "epher-lsp-windows-x86_64.zip".to_string(),
+                download_url: "https://example.test/epher-lsp-windows-x86_64.zip".to_string(),
+            }],
+        };
+        let mut host = FakeHost::new(temp.path(), &target.binary_name, Ok(release));
+
+        let error = resolve_server_binary(&mut host, temp.path(), &target, None).unwrap_err();
+
+        assert!(error.contains("v9.9.9"));
+        assert!(error.contains("epher-lsp-linux-x86_64.gz"));
+        assert!(!error.contains("this build of the extension"));
         assert_eq!(
             host.statuses,
-            vec![InstallStatus::CheckingForUpdate, InstallStatus::None]
+            vec![
+                InstallStatus::CheckingForUpdate,
+                InstallStatus::Failed(error.clone()),
+            ]
         );
+        assert!(host.downloads.is_empty());
     }
 
     fn language_dir() -> PathBuf {
