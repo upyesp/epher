@@ -242,7 +242,8 @@ extension.
   register. Its language-extension task templates do expose the
   language's run task: an `.epher` buffer offers a runnable indicator
   and the task `epher: run current file`, which runs
-  `epher run <current file>` in Zed's integrated terminal. The task
+  `epher <current file>` in Zed's integrated terminal (the CLI takes
+  the script path directly, with no `run` subcommand). The task
   ships in the extension's language directory
   (`languages/epher/tasks.json` and `runnables.scm`), not as a
   user-local Zed tasks file. It needs the `epher` CLI on PATH; the

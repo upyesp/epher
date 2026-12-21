@@ -63,32 +63,31 @@ Artifacts in this directory:
   hints likewise.
 - **Run surface**: `clients/zed/languages/epher/tasks.json` and
   `runnables.scm` ship an `.epher` runnable and the task
-  `epher: run current file`, which runs `epher run $ZED_FILE` in Zed's
+  `epher: run current file`, which runs `epher $ZED_FILE` in Zed's
   integrated terminal. It needs the `epher` CLI on PATH; the inline
   answers come from `epher-lsp` and need no CLI. Zed has no
   extension-API commands, panels, or webviews; this task template is
   its language-extension run surface.
 
-## Registry PR #7812 (stale; update after the code is public)
+## Registry PR #7812 (updated to 0.9.43)
 
 `zed-industries/extensions#7812` ("Add epher", from `upyesp/extensions`
-branch `add-epher`) is the already-open first-publication PR. It is
-stale: it pins submodule commit
-`9e1da3c8021355b99b996cfc3fe654f29835b9c0` (extension 0.5.57) and
-`extensions.toml` version `0.5.57`. That commit predates the independent
-server-release downloader, the explicit binary override, the run
-task/runnable, and this listing refresh; it is also not reachable from
-any current public branch of `upyesp/epher`, which the registry
-requires. Its CLA check is signed, and its packaging and danger checks
-passed at the old commit.
+branch `add-epher`) is the open first-publication PR. It was updated
+from the old 0.5.57 submission to the amended extension commit: the
+`extensions/epher` submodule points at the exact public commit of this
+version (`0.9.43`), `extensions.toml` has `version = "0.9.43"`, and
+that commit carries the grammar pin, semantic token rules, run
+task/runnable, independent newest-release downloader, and explicit
+binary override described above. The PR's CLA check is signed, and its
+packaging and danger checks pass at the updated head. Its old head was
+an unreachable commit, which the update removes.
 
-Do not push or comment on the PR without Pete's explicit go-ahead. Once
-the amended extension is public on a branch of `upyesp/epher`:
+For later updates, the procedure is:
 
 1. Point the fork's `extensions/epher` submodule at the exact public
    commit (a commit reachable from a branch, not a detached commit).
 2. Bump `[epher] version` in `extensions.toml` to the version in
-   `clients/zed/extension.toml` at that commit (`0.9.43` today).
+   `clients/zed/extension.toml` at that commit.
 3. Run `pnpm sort-extensions`; commit and push to `add-epher`.
 4. Verify the registry's package and danger checks pass.
 5. If `add-epher` can no longer be updated, open a fresh PR from the
@@ -140,11 +139,12 @@ the amended extension is public on a branch of `upyesp/epher`:
 4. **Test at the exact commit you submit**: install the extension as a
    dev extension at the pinned submodule commit and verify language
    start, diagnostics, inlay hints, hover, completion, semantic tokens,
-   and the `epher run` task on the supported platforms. Compile the wasm
+   and the `epher: run current file` task on the supported platforms. Compile the wasm
    once (`wasm32-wasip2`) as a smoke test; `zed-extension` from Zed's
    `crates/extension_cli` is the packaging CLI Zed's CI pins. The
-   local checks actually run and the live smoke checklist still pending
-   are recorded in `NOTES.md`.
+   macOS Apple silicon live smoke test passed on 2026-12-21; the local
+   checks and the Linux/Windows pending matrix are recorded in
+   `NOTES.md`.
 
 5. **README split**: the registry listing renders no README, so the
    README's job is the repository audience. Keep install-by-search

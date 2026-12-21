@@ -2,7 +2,7 @@
   {
     "label": "epher: run current file",
     "command": "epher",
-    "args": ["run", "$ZED_FILE"],
+    "args": ["$ZED_FILE"],
     "tags": ["epher-run"],
     "save": "current",
     "reveal": "always"

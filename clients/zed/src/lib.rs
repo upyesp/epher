@@ -1796,7 +1796,7 @@ mod tests {
             .iter()
             .map(|arg| arg.as_str().expect("task args must be strings"))
             .collect();
-        assert_eq!(args, ["run", "$ZED_FILE"]);
+        assert_eq!(args, ["$ZED_FILE"]);
         assert!(
             task_tags(task).contains(&"epher-run"),
             "the task must bind the `epher-run` runnable tag"
@@ -1834,8 +1834,8 @@ mod tests {
 
         let normalized = collapse_whitespace(&query);
         assert!(
-            normalized.contains("(source) @run"),
-            "runnables.scm must capture the grammar root `source` as @run, got: {normalized}"
+            normalized.contains("(source . (_) @run)"),
+            "runnables.scm must capture the first node under `source` as @run (a bare `(source) @run` capture produced no gutter indicator in Zed 1.33), got: {normalized}"
         );
         let rest = normalized
             .split_once("(#set! tag ")

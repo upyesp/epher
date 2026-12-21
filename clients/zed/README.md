@@ -137,7 +137,7 @@ and the task `epher: run current file`, which runs the current file
 through the `epher` CLI in Zed's integrated terminal:
 
 ```sh
-epher run <current file>
+epher <current file>
 ```
 
 The task template ships with the extension's language directory, not

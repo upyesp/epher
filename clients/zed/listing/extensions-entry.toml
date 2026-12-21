@@ -2,15 +2,13 @@
 #
 # Zed's registry does not accept uploads or tokens: publication is the
 # PR to zed-industries/extensions described in SUBMISSION.md. The first
-# submission is already open as zed-industries/extensions#7812 from
-# upyesp/extensions branch add-epher, but it is stale: it pins old
-# extension 0.5.57 (commit 9e1da3c8021355b99b996cfc3fe654f29835b9c0)
-# and 0.5.57 in extensions.toml. Do not push or comment on it without
-# Pete's explicit go-ahead; update its submodule pointer and version
-# once the amended extension is public. No registry update workflow is
-# implemented in this repository yet (docs/research/zed-publishing.md
-# has a historical sketch); Zed's own CI packages and publishes on
-# merge to main.
+# submission is open as zed-industries/extensions#7812 from
+# upyesp/extensions branch add-epher. It pins the amended extension
+# 0.9.43 commit and extensions.toml version "0.9.43"; the CLA check is
+# signed and the registry's package and danger checks pass at the
+# updated head. No registry update workflow is implemented in this
+# repository yet (docs/research/zed-publishing.md has a historical
+# sketch); Zed's own CI packages and publishes on merge to main.
 #
 # This file is a staging document, not a file to copy wholesale into
 # one location. It has two parts, plus the submodule setup that is a
@@ -93,7 +91,6 @@ version = "0.9.43"
 # custom `unit` semantic token type, plus languages/epher/tasks.json
 # and runnables.scm for the `epher: run current file` task.
 #
-# Existing PR #7812 already carries the same grammar pin at its old
-# 0.5.57 commit. When updating it, point the submodule at the exact
-# public commit of the amended extension and bump the version above to
-# match clients/zed/extension.toml at that commit (`0.9.43` today).
+# PR #7812 was updated from its old 0.5.57 submission to the public
+# commit of the amended extension; the submodule points at that commit
+# and the version above matches clients/zed/extension.toml there.

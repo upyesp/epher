@@ -85,7 +85,7 @@ visible above. It is a real terminal run, not a mock pane.
 Current extension (0.9.43): the extension ships
 `languages/epher/tasks.json` and `languages/epher/runnables.scm`, so an
 `.epher` buffer offers a runnable indicator and the task
-`epher: run current file`, which runs `epher run $ZED_FILE` in the
+`epher: run current file`, which runs `epher $ZED_FILE` in the
 integrated terminal (the `epher` CLI must be on PATH). Zed still has no
 extension-API commands, panels, or webviews, so the historical terminal
 shot remains a real run.
@@ -149,7 +149,10 @@ shot remains a real run.
 - `languages/epher/semantic_token_rules.json` exists for the custom
   `unit` semantic token type.
 - `languages/epher/tasks.json` and `runnables.scm` provide the
-  `epher: run current file` task and runnable.
+  `epher: run current file` task (`epher $ZED_FILE`) and a runnable
+  indicator on the first node of the `.epher` document. The first-node
+  capture is deliberate: a bare root `(source) @run` capture produced no
+  gutter indicator in Zed 1.33.
 - The extension resolves the newest `epher-lsp` release independently
   of its own version (server-version cache directories, pruning, a
   24-hour freshness-marker release recheck, offline cache fallback),
@@ -159,11 +162,13 @@ shot remains a real run.
   through the worktree (including `~`, `~/...`, and `~\...` expansion
   from the worktree home directory); only the path is read from the
   binary table. Documented in `clients/zed/README.md`.
-- Registry PR `zed-industries/extensions#7812` is still the stale
-  0.5.57 submission (submodule `9e1da3c8021355b99b996cfc3fe654f29835b9c0`,
-  `extensions.toml` `version = "0.5.57"`). It needs the exact public
-  commit and matching version once approved. No push or comment was
-  made.
+- Registry PR `zed-industries/extensions#7812` pins the amended
+  extension commit at version `0.9.43`: the `extensions/epher`
+  submodule points at the public commit, `extensions.toml` has
+  `version = "0.9.43"`, and the commit carries the grammar pin,
+  semantic token rules, task/runnable files, independent newest-release
+  downloader, and explicit binary override. Its CLA check is signed;
+  the registry's package and danger checks pass at the updated head.
 
 ### Local checks actually run (2026-12-21, macOS aarch64, Rust 1.99.1)
 
@@ -183,7 +188,10 @@ shot remains a real run.
   `cd clients/zed && CARGO_TARGET_DIR=/tmp/epher-zed-421-target-native cargo test --offline`
   → 34 passed, 0 failed (includes the task/runnable tests reading
   `languages/epher/tasks.json` and `runnables.scm`, the freshness-marker
-  cache/recheck tests, and the tilde-path validation tests).
+  cache/recheck tests, and the tilde-path validation tests). The task
+  test asserts the CLI invocation is `epher $ZED_FILE` without a `run`
+  subcommand, and the runnable test asserts the first-node capture used
+  by Zed 1.33.
 - Wasm build:
   `cd clients/zed && CARGO_TARGET_DIR=/tmp/epher-zed-421-target-wasm cargo build --target wasm32-wasip2 --release --offline`
   → exit 0, produced `epher_zed.wasm` (388K) outside the repo.
@@ -205,35 +213,92 @@ shot remains a real run.
 - `clients/zed/Cargo.lock` was restored after the cargo runs; it remains
   stale at `epher-zed` 0.5.49 as noted in quirk 6.
 
-### Live dev-extension smoke test: NOT RUN (pending)
+### Live dev-extension smoke test (2026-12-21, macOS Apple silicon): PASS, Linux/Windows pending
 
-No live Zed UI verification was run locally: this machine has no Zed
-binary on PATH or in `/Applications`, no display rig, and no
-Linux/Windows/macOS UI matrix. Do not record any of these as passing
-until a real run at the exact submitted commit:
+Host: macOS 27.2.1 arm64 (Mac mini), Zed 1.33.0 installed from the
+Homebrew cask (`/Applications/Zed.app`, `/opt/homebrew/bin/zed`),
+`epher` CLI 0.9.43 installed at `/opt/homebrew/bin/epher`, and Zed's
+login shell `/bin/zsh` saw both `/opt/homebrew/bin` and the CLI on PATH.
+The dev extension was installed from `/Users/pete/Developer/code/epher/clients/zed`
+through `zed: install dev extension`; Zed downloaded wasi-sdk, compiled
+the Rust extension and the pinned grammar, and finished in 7.45 s
+(log line: `finished compiling extension ... in 7.45s`). The worktree
+`/Users/pete/zed-demo` was trusted, with the `One Dark` theme,
+`buffer_font_size` 15, `inlay_hints.enabled` true, and language settings
+`epher.semantic_tokens = "full"` plus `epher.inlay_hints.enabled = true`.
 
-- [ ] Linux x86_64 and Linux ARM64
-- [ ] macOS Apple silicon
-- [ ] Windows x86_64
+Defects found and fixed during the smoke test:
 
-On each supported platform, install the extension as a dev extension at
-the exact commit the registry submodule pins (dev installs resolve
-wasi-sdk locally for the declared grammar), open a trusted worktree
-with an `.epher` file and semantic tokens/inlay hints enabled, and
-verify:
+1. `epher run $ZED_FILE` was not a valid CLI invocation: the CLI's
+   subcommands are `repl`, `tui`, `gui`, and `help`; a script path is
+   passed directly. The task now runs `epher $ZED_FILE`, and the README,
+   ADR-0069 amendment, and listing notes say `epher <current file>`.
+2. The bare `((source) @run)` runnable query produced no gutter
+   indicator in Zed 1.33. Capturing the first node
+   (`((source . (_) @run) (#set! tag epher-run))`) makes the run
+   indicator appear at line 1, with the tag bound to the task.
 
-- [ ] language server starts (`Zed.log`; `epher-lsp` downloaded or
-      cached under the work directory keyed by the newest server release
-      version)
-- [ ] diagnostics
-- [ ] inlay hints
-- [ ] hover
-- [ ] completion
-- [ ] semantic tokens (`unit` styling, `"semantic_tokens": "full"`)
-- [ ] runnable indicator and `epher: run current file` runs
-      `epher run <file>` with the `epher` CLI on PATH
+Observed on screen:
+
+- **Language start and cache:** first activation downloaded
+  `epher-lsp` v0.9.43 to
+  `~/Library/Application Support/Zed/extensions/work/epher/epher-lsp-0.9.43/epher-lsp`
+  (3,433,024 bytes, executable) and wrote `.epher-lsp-last-check`
+  (`1797878262`, 18:37:42 UTC). `Zed.log` recorded `starting language
+  server process. binary path: .../epher-lsp-0.9.43/epher-lsp`. A
+  restart at 19:00 reused the same cached binary and unchanged marker
+  without a new download.
+- **Diagnostics:** opening `diagnostics.epher` showed a red squiggle
+  under `2 m + 3 kg` on line 2; hovering it showed the popup
+  `dimension error: cannot add 2 m and 3 kg (epher)`.
+- **Inlay hints:** `demo.epher` showed `= 40030173.592 m` on the
+  circumference line, `= 24873.5966904 mile` on the conversion line,
+  `= 4 m` on the height line, and `= 1` on the `disc` call.
+- **Hover:** hovering `height` on line 12 showed
+  `height: a variable in this document` and `= 4 m`.
+- **Completion:** typing `sq` on a new line of `triangle.epher` and
+  invoking `editor: show completions` (macOS reserves Ctrl+Space for
+  input switching) showed `sqrt`, `september_equinox`, and `chisq_gof`
+  with their signature/documentation detail strings.
+- **Semantic tokens:** with `"semantic_tokens": "full"`, `unit` tokens
+  (`km`, `m`, `mile`) and the server's refined token classes render with
+  Zed's semantic styling. Toggling the setting to `"off"` changed 5,415
+  pixels in the editor text region; restoring `"full"` matched the first
+  capture except for the 48-pixel cursor blink.
+- **Runnable and run task:** the play indicator appeared in the gutter
+  on line 1. Clicking it ran `epher: run current file` in the integrated
+  terminal; the task saved the buffer, ran `epher /Users/pete/zed-demo/demo.epher`,
+  printed `= 40030173.592 m`, `= 24873.5966904 mile`, `= 4 m`, `= 1`,
+  and `graph: sin(x)` matching the inline answers, and finished with
+  exit 0 (`Task 'epher: run current file' finished successfully`).
+
+The screenshots inspected during this run are kept on the Mac mini
+under `/tmp/epher-zed-notes/macos-2026-12-21/` (`editor-inlays.png`,
+`diagnostics.png`, `hover.png`, `completion.png`, `run-task.png`,
+`semantic-off.png`, and `semantic-full.png`). They are local evidence,
+not committed package content.
+
+Platform and feature matrix:
+
+- [x] macOS Apple silicon (Zed 1.33.0, arm64)
+- [ ] Linux x86_64 and Linux ARM64: no Linux UI rig on this machine
+- [ ] Windows x86_64: no Windows UI rig on this machine
+
+On the verified macOS platform, at the submitted extension commit:
+
+- [x] language server starts (`Zed.log`; `epher-lsp` downloaded on
+      first use and reused from the work directory keyed by 0.9.43)
+- [x] diagnostics
+- [x] inlay hints
+- [x] hover
+- [x] completion
+- [x] semantic tokens (`unit` styling, `"semantic_tokens": "full"`)
+- [x] runnable indicator and `epher: run current file` runs
+      `epher <file>` with the `epher` CLI on PATH
 - [ ] optional: `lsp.epher-lsp.binary.path` override starts a local
-      binary with no download
+      binary with no download (covered by the native tests; not part of
+      the visual smoke run)
 
 The 2026-09-29 Linux rig procedure above (Xvnc :99, xdg-desktop-portal,
-trusted worktree, settings) is the starting point for a Linux re-shoot.
+trusted worktree, settings) is the starting point for a Linux re-shoot;
+Linux and Windows live runs remain pending until those rigs exist.
