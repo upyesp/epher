@@ -109,7 +109,7 @@ impl EpherExtension {
             .to_string();
 
         if self.cached_binary_path.as_deref() == Some(binary_path.as_str())
-            && Path::new(&binary_path).exists()
+            && is_regular_file(Path::new(&binary_path))
         {
             return Ok(binary_path);
         }
@@ -145,8 +145,15 @@ impl EpherExtension {
         } else {
             DownloadedFileType::Gzip
         };
-        zed::download_file(&asset.download_url, &binary_path, file_type)
+        clear_stale_binary_path(Path::new(&binary_path))?;
+        let destination = download_destination(file_type, &version_dir, &binary_path);
+        zed::download_file(&asset.download_url, destination, file_type)
             .map_err(|error| format!("failed to download {asset_name}: {error}"))?;
+        if !is_regular_file(Path::new(&binary_path)) {
+            return Err(format!(
+                "downloading {asset_name} did not produce a regular file at {binary_path}"
+            ));
+        }
 
         if os != "windows" {
             make_file_executable(&binary_path)
@@ -163,14 +170,174 @@ impl EpherExtension {
     }
 }
 
+/// The destination path handed to Zed's `download_file`.
+///
+/// Zed decompresses Gzip assets directly into the destination file, but
+/// treats a Zip destination as the directory to extract the archive
+/// into. Passing the binary path as a Zip destination extracts the binary
+/// into a directory of that name, so Zip archives must target the
+/// version directory.
+fn download_destination<'a>(
+    file_type: DownloadedFileType,
+    version_dir: &'a str,
+    binary_path: &'a str,
+) -> &'a str {
+    match file_type {
+        DownloadedFileType::Zip => version_dir,
+        _ => binary_path,
+    }
+}
+
+/// Only a regular file counts as an installed language server; a
+/// directory at the binary path (for example the nested layout left by
+/// extracting the Zip into the binary path) is not usable.
+fn is_regular_file(path: &Path) -> bool {
+    std::fs::metadata(path).is_ok_and(|metadata| metadata.is_file())
+}
+
+/// Remove a stale entry at the binary path that is not a regular file.
+///
+/// The old Zip destination made Zed create a directory at the binary
+/// path and extract the archive inside it. Re-extraction cannot place the
+/// binary while that directory is in the way, so clear it first.
+fn clear_stale_binary_path(binary_path: &Path) -> Result<(), String> {
+    let metadata = match std::fs::symlink_metadata(binary_path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => {
+            return Err(format!(
+                "failed to inspect {}: {error}",
+                binary_path.display()
+            ))
+        }
+    };
+    if metadata.is_file() {
+        return Ok(());
+    }
+    let result = if metadata.is_dir() {
+        std::fs::remove_dir_all(binary_path)
+    } else {
+        std::fs::remove_file(binary_path)
+    };
+    result.map_err(|error| format!("failed to clear stale {}: {error}", binary_path.display()))
+}
+
 zed::register_extension!(EpherExtension);
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use std::fs;
     use std::path::PathBuf;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     use zed_extension_api::serde_json::Value;
+
+    struct TempDir(PathBuf);
+
+    impl TempDir {
+        fn new() -> Self {
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            let path = std::env::temp_dir().join(format!(
+                "epher-zed-test-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            fs::create_dir_all(&path).unwrap();
+            Self(path)
+        }
+
+        fn path(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn zip_asset_downloads_into_the_version_directory() {
+        let destination = download_destination(
+            DownloadedFileType::Zip,
+            "epher-lsp-0.9.43",
+            "epher-lsp-0.9.43/epher-lsp.exe",
+        );
+
+        assert_eq!(destination, "epher-lsp-0.9.43");
+    }
+
+    #[test]
+    fn gzip_asset_downloads_to_the_binary_file_path() {
+        let destination = download_destination(
+            DownloadedFileType::Gzip,
+            "epher-lsp-0.9.43",
+            "epher-lsp-0.9.43/epher-lsp",
+        );
+
+        assert_eq!(destination, "epher-lsp-0.9.43/epher-lsp");
+    }
+
+    #[test]
+    fn directory_at_binary_path_is_not_an_installed_binary() {
+        let temp = TempDir::new();
+        let binary_path = temp.path().join("epher-lsp-0.9.43").join("epher-lsp.exe");
+        fs::create_dir_all(binary_path.join("epher-lsp.exe")).unwrap();
+
+        assert!(!is_regular_file(&binary_path));
+    }
+
+    #[test]
+    fn regular_file_at_binary_path_is_an_installed_binary() {
+        let temp = TempDir::new();
+        let binary_path = temp.path().join("epher-lsp");
+        fs::write(&binary_path, b"binary").unwrap();
+
+        assert!(is_regular_file(&binary_path));
+    }
+
+    #[test]
+    fn missing_binary_path_is_not_an_installed_binary() {
+        let temp = TempDir::new();
+        let binary_path = temp.path().join("epher-lsp");
+
+        assert!(!is_regular_file(&binary_path));
+    }
+
+    #[test]
+    fn stale_directory_at_binary_path_is_removed() {
+        let temp = TempDir::new();
+        let version_dir = temp.path().join("epher-lsp-0.9.43");
+        let binary_path = version_dir.join("epher-lsp.exe");
+        fs::create_dir_all(binary_path.join("epher-lsp.exe")).unwrap();
+        fs::write(binary_path.join("epher-lsp.exe").join("old"), b"old").unwrap();
+
+        clear_stale_binary_path(&binary_path).unwrap();
+
+        assert!(!binary_path.exists());
+        assert!(version_dir.is_dir());
+    }
+
+    #[test]
+    fn regular_file_at_binary_path_is_left_in_place() {
+        let temp = TempDir::new();
+        let binary_path = temp.path().join("epher-lsp");
+        fs::write(&binary_path, b"existing").unwrap();
+
+        clear_stale_binary_path(&binary_path).unwrap();
+
+        assert_eq!(fs::read(&binary_path).unwrap(), b"existing");
+    }
+
+    #[test]
+    fn missing_binary_path_needs_no_clearing() {
+        let temp = TempDir::new();
+        let binary_path = temp.path().join("epher-lsp-0.9.43").join("epher-lsp");
+
+        clear_stale_binary_path(&binary_path).unwrap();
+    }
 
     fn language_dir() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
