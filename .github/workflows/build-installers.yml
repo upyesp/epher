@@ -105,14 +105,17 @@ jobs:
           makensis crates/tauri-app/src-tauri/nsis-theme-check.nsi
 
   client-version-lock:
-    # The extensions that resolve epher-lsp by their own version must
-    # not drift from the release they will ride (ADR-0066): the Zed
-    # extension downloads tag v<its version>, and the JetBrains
-    # downloader's fallback constant must name the same train. A
-    # forgotten bump ships users an old server with a new release;
-    # this fails the build instead. The version inputs that CI always
-    # stamps (the vscode package.json, the gradle/csproj defaults) are
-    # deliberately not guarded: they are not runtime contracts.
+    # The JetBrains downloader's fallback constant must name the same
+    # train as the release (ADR-0066); a forgotten bump ships users an
+    # old server with a new release, so this fails the build instead.
+    # The Zed extension resolves the newest epher-lsp release at
+    # runtime (ADR-0066 as amended 2026-12-21), so its version is not
+    # tied to the train. Its strict x.y.z registry semver and the
+    # agreement of extension.toml with Cargo.toml are checked once in
+    # scripts/check-version-lock (the version-lock workflow), not
+    # reimplemented here. The version inputs that CI always stamps (the
+    # vscode package.json, the gradle/csproj defaults) are deliberately
+    # not guarded: they are not runtime contracts.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -122,18 +125,11 @@ jobs:
         run: |
           set -e
           cli_version="$(grep -m1 '^version = ' crates/cli/Cargo.toml | cut -d'"' -f2)"
-          zed_manifest="$(grep -m1 '^version = ' clients/zed/extension.toml | cut -d'"' -f2)"
-          zed_crate="$(grep -m1 '^version = ' clients/zed/Cargo.toml | cut -d'"' -f2)"
           jetbrains_fallback="$(grep -m1 'DEFAULT_VERSION = ' clients/jetbrains/src/main/kotlin/io/epher/jetbrains/EpherServerDownloader.kt | sed 's/.*"\(.*\)".*/\1/')"
-          status=0
-          for pair in "zed/extension.toml:$zed_manifest" "zed/Cargo.toml:$zed_crate" "jetbrains fallback:$jetbrains_fallback"; do
-            name="${pair%%:*}"; found="${pair#*:}"
-            if [ "$found" != "$cli_version" ]; then
-              echo "version lock broken: $name is $found, the release is $cli_version"
-              status=1
-            fi
-          done
-          exit $status
+          if [ "$jetbrains_fallback" != "$cli_version" ]; then
+            echo "version lock broken: jetbrains fallback is $jetbrains_fallback, the release is $cli_version"
+            exit 1
+          fi
 
   desktop:
     name: desktop (${{ matrix.target }})

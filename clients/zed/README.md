@@ -64,7 +64,8 @@ As a dev extension, today:
    the [releases page](https://github.com/upyesp/epher/releases/latest)).
 2. In Zed, open the command palette and run `zed: install dev
    extension`.
-3. Select this directory (`clients/zed`).
+3. Select the extension directory: `clients/zed` in the repository,
+   or the unzipped `epher-zed` folder.
 
 Either way, turn semantic tokens and inlay hints on, or nothing will
 be colored and no answers will appear:
@@ -85,19 +86,71 @@ the unit suffix styled by meaning. The extension ships
 `semantic_token_rules.json` for the custom `unit` token type; the
 standard token types use Zed's built-in rules.
 
-## Running a script
+## Using a local epher-lsp binary
 
-Zed's extension API has no commands, no panels, and no webviews, so
-there is no run button in the editor. Short scripts need none: the
-inline answers stay live beside every statement as you type. Whole
-script runs happen in Zed's integrated terminal with the calculator:
+By default the extension downloads the newest released `epher-lsp`
+for your platform and reuses the cached copy across restarts, with a
+release recheck at most once every 24 hours for a newer server. To use
+a locally built or locally installed server instead, point Zed at it
+with its official language-server binary path setting:
 
-```sh
-epher run my-script.epher
+```json
+{
+  "lsp": {
+    "epher-lsp": {
+      "binary": {
+        "path": "/absolute/path/to/epher-lsp"
+      }
+    }
+  }
+}
 ```
 
-The run prints the same transcript and writes every `graph save` plot
-exactly as everywhere else.
+`epher-lsp` is the language server id declared in `extension.toml`,
+not the display name `epher`. When `binary.path` is set, the
+configured executable takes precedence over the downloaded server: it
+starts directly, and the extension performs no release lookup,
+download, cache update, or installation status call. Only
+`binary.path` is read from the binary table. The chosen binary's
+version is not checked against the `epher-lsp` release, so the path
+may point at any build you choose. The extension validates the
+configured path through the worktree: absolute paths, project-relative
+paths, and paths using `~`, `~/...`, or `~\...` (expanded from the
+worktree's home directory) must resolve to an executable. A
+missing or non-executable path, or a tilde path whose home directory
+cannot be resolved, fails with an extension error naming
+`lsp.epher-lsp.binary.path` and the configured path instead of falling
+back to a download.
+
+To restore the default download and cache behavior, remove
+`lsp.epher-lsp.binary.path` (or the whole `binary` entry) from your
+settings. With no setting, the extension never searches `PATH` for
+`epher-lsp` on its own and downloads the newest release when no cached
+server is usable.
+
+## Running a script
+
+Zed has no extension-API commands, panels, or webviews, so the
+extension registers no command or results pane of its own. Its
+language-extension task templates do expose the language's run task:
+with an `.epher` buffer active, the editor offers a runnable indicator
+and the task `epher: run current file`, which runs the current file
+through the `epher` CLI in Zed's integrated terminal:
+
+```sh
+epher <current file>
+```
+
+The task template ships with the extension's language directory, not
+in a user-local Zed tasks file. The task saves the active buffer first
+and passes its `$ZED_FILE` path as the argument. It requires the
+`epher` CLI to be installed and on your `PATH` (Zed tasks run in a
+login shell). That differs from the inline answers: diagnostics, inlay hints, hover, completion, and
+semantic tokens come from the extension's downloaded or configured
+`epher-lsp` server and need no CLI. Short scripts often need no run at
+all; the inline answers stay live beside every statement as you type.
+A whole script run prints the same transcript and writes every
+`graph save` plot exactly as everywhere else.
 
 ![The script running in Zed's integrated terminal, the transcript matching the inline answers](https://github.com/upyesp/epher/raw/HEAD/clients/zed/images/results.png)
 
@@ -111,8 +164,13 @@ exactly as everywhere else.
   through rustup when it is missing) and resolves a wasi-sdk toolchain
   for the declared grammar. Gallery installs are prebuilt and need no
   toolchain.
-- First use needs the network once, to fetch the server binary for
-  your platform. After that everything is local.
+- The first use with no valid installed server needs the network to
+  fetch the newest released `epher-lsp` for your platform, unless
+  `lsp.epher-lsp.binary.path` points at an executable local server
+  (see above). The installed binary is then reused across restarts,
+  including offline; it rechecks GitHub for a newer server release at
+  most once every 24 hours, and a failed check still starts the cached
+  server.
 
 ## Troubleshooting
 
@@ -160,7 +218,12 @@ cargo build --target wasm32-wasip2 --release
 
 `wasm32-wasip2` is the target Zed compiles dev extensions with, and
 Zed adds the target through rustup when it is missing. The version in
-`extension.toml` and `Cargo.toml` is kept in lockstep and must match
-the `v<version>` release tag; CI fails the build when the locks drift.
+`extension.toml` and `Cargo.toml` is the extension's independent strict
+`x.y.z` semver for the Zed registry; `scripts/check-version-lock`
+checks that both carry strict semver and agree with each other (the
+registry version must never decrease, which Zed's registry enforces).
+It does not track the server release. At runtime the extension resolves
+the newest released `epher-lsp` from `upyesp/epher` for your platform,
+independent of its own version.
 
 </details>

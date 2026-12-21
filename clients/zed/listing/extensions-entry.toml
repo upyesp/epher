@@ -1,10 +1,14 @@
 # The zed-industries/extensions PR payload for the extension id `epher`.
 #
-# Zed's registry does not accept uploads or tokens: first publication is
-# the PR to zed-industries/extensions described in SUBMISSION.md, and
-# after that the registry update workflow (gated on
-# ZED_EXTENSIONS_TOKEN) opens update PRs on each release train. Zed's
-# own CI packages and publishes on merge to main.
+# Zed's registry does not accept uploads or tokens: publication is the
+# PR to zed-industries/extensions described in SUBMISSION.md. The first
+# submission is open as zed-industries/extensions#7812 from
+# upyesp/extensions branch add-epher. It pins the amended extension
+# 0.9.43 commit and extensions.toml version "0.9.43"; the CLA check is
+# signed and the registry's package and danger checks pass at the
+# updated head. No registry update workflow is implemented in this
+# repository yet (docs/research/zed-publishing.md has a historical
+# sketch); Zed's own CI packages and publishes on merge to main.
 #
 # This file is a staging document, not a file to copy wholesale into
 # one location. It has two parts, plus the submodule setup that is a
@@ -23,6 +27,16 @@
 # pinned commit reachable from a branch (no detached commits). Zed's
 # validation checks all of it.
 #
+# To update the already-open PR #7812, update the fork's submodule
+# instead of adding it again:
+#
+#     git -C extensions/epher fetch origin
+#     git -C extensions/epher checkout <exact public commit>
+#
+# (or the upstream shortcut `git submodule update --remote
+# extensions/epher`), commit the new gitlink, and bump the version
+# below to match clients/zed/extension.toml at that commit.
+#
 # git writes this into .gitmodules:
 #
 #     [submodule "extensions/epher"]
@@ -38,53 +52,45 @@
 # `path` field is relative to the submodule root, which is how a
 # monorepo extension is a first-class case. `version` must be strict
 # semver with no leading v and must match clients/zed/extension.toml at
-# the pinned submodule commit.
+# the pinned submodule commit. The extension version is independent of
+# the epher server release train (ADR-0066 as amended 2026-12-21); it
+# never decreases.
 
 [epher]
 submodule = "extensions/epher"
 path = "clients/zed"
-version = "0.5.57"
+version = "0.9.43"
 
 # ============================================================
-# PART 3: the grammar pin, BLOCKED on a repository that does not exist
+# PART 3: the grammar pin (present at the current revision)
 # ============================================================
 #
-# LOUD DEPENDENCY: this part cannot ship until
-# https://github.com/upyesp/tree-sitter-epher exists and has a pinned
-# revision. Zed's packaging pipeline clones the declared grammar
-# repository and compiles it with its own wasi-sdk on Zed's CI, so a
-# pin to a missing repository fails the merge-to-main packaging for the
-# whole registry.
+# Zed requires a `[grammars.epher]` declaration for every language a
+# language extension provides. The pin is already in
+# clients/zed/extension.toml at the pinned submodule commit, against
+# the existing upyesp/tree-sitter-epher repository (its main HEAD when
+# checked 2026-12-21):
 #
-# Zed's prerequisites make a grammar declaration effectively mandatory
-# for a language extension ("define a grammar in `extension.toml` for
-# every language you provide"), so completing this pin is part of the
-# first-publication checklist, not an optional extra.
+#     [grammars.epher]
+#     repository = "https://github.com/upyesp/tree-sitter-epher"
+#     rev = "be8433c35d7eab04b99fa55f997f5c1dab1c9adc"
 #
-# The pin goes into clients/zed/extension.toml in THIS repository (the
-# file at the pinned submodule commit), NOT into the registry's
-# extensions.toml. It must be added before the PR, in the same commit
-# history that the submodule pins, because Zed's builder reads
-# extension.toml from the checked-out submodule.
+# The pin lives in this repository's clients/zed/extension.toml (the
+# file at the pinned submodule commit), NOT in the registry's
+# extensions.toml. It must stay in the commit the submodule pins,
+# because Zed's builder reads extension.toml from the checked-out
+# submodule.
 #
-# When upyesp/tree-sitter-epher exists:
+# Registry packaging note: Zed's packaging pipeline clones the declared
+# grammar repository at the pinned rev and compiles it with its own
+# wasi-sdk on Zed's CI, so a registry install downloads a finished
+# package with no toolchain on the user's machine. A dev-extension
+# install resolves wasi-sdk locally instead (the 0.5.47 field report;
+# documented in clients/zed/README.md). The language directory also
+# carries languages/epher/semantic_token_rules.json for the server's
+# custom `unit` semantic token type, plus languages/epher/tasks.json
+# and runnables.scm for the `epher: run current file` task.
 #
-#   1. push the grammar, get the commit sha of the release revision;
-#   2. add to clients/zed/extension.toml:
-#
-#          [grammars.epher]
-#          repository = "https://github.com/upyesp/tree-sitter-epher"
-#          rev = "<commit sha>"
-#
-#   3. point the submodule at that new commit (git submodule update
-#      --remote extensions/epher) and bump version here to match;
-#   4. note in clients/zed/README.md that the grammar absence is a
-#      dev-extension-only limitation from now on: registry installs
-#      download a finished package, so the wasi-sdk resolution that
-#      forced the grammar out of the manifest no longer applies to
-#      them.
-#
-# Until then, coloring in the registry package would ride the language
-# server's semantic tokens alone (off by default in Zed), which does
-# not meet the registry's language-extension expectations. Do NOT open
-# the first-publication PR before the grammar pin is real.
+# PR #7812 was updated from its old 0.5.57 submission to the public
+# commit of the amended extension; the submodule points at that commit
+# and the version above matches clients/zed/extension.toml there.

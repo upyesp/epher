@@ -251,3 +251,46 @@ binaries; the release's native `epher-lsp` assets continue for them.
   vsix payload decision (the exe is single-arch); the download could
   pick per-arch, the bundle picks one. The machine base is x86_64
   today.
+
+## Amendment (2026-12-21): the Zed extension resolves the newest server release
+
+Decision 2's version-keyed URL is amended for the **Zed extension
+only**; the other clients' version locks are unchanged. The Zed
+extension no longer downloads the release matching its own crate or
+registry version. It asks GitHub for the newest non-prerelease
+`upyesp/epher` release with assets (`latest_github_release` with
+`require_assets: true`, `pre_release: false`) and installs the stable
+platform asset name under a cache directory keyed by the server
+release version (`epher-lsp-<version>`, leading `v` normalized away).
+Old server version directories are pruned when a cached binary is
+reused or a newer one is installed.
+
+Cache-first resolution uses a freshness marker,
+`.epher-lsp-last-check` in the extension work directory, containing
+unix seconds with a 24-hour TTL. With a valid installed `epher-lsp`
+and a fresh marker, a start reuses that binary with no GitHub call,
+download, or installation status call, including offline starts. When
+the marker is missing or older than 24 hours, the extension sets
+`CheckingForUpdate` and queries the newest release. On a newer release
+with the platform asset it downloads into the new release version
+directory (Zip assets extract into the version directory, Gzip assets
+to the binary file path), marks Unix binaries executable, prunes older
+server version directories, updates the marker, and clears the
+status. On the same or an older release it reuses the cached binary
+without downloading and updates the marker. On a release lookup
+failure or a release without the platform asset it falls back to the
+cached binary and clears the status. With no cached server, a fresh
+install resolves and downloads the newest release; a lookup failure
+returns a clear error, and a missing platform asset error names the
+release tag and the missing asset.
+
+The extension keeps its own strict `x.y.z` semver in `extension.toml`
+and `Cargo.toml`; `scripts/check-version-lock` checks that both carry
+strict semver and agree with each other, independent of the release
+train, and the train rewrite no longer touches the Zed manifests. The
+Zed registry requires the extension version never to decrease; that
+monotonicity rule is enforced by registry submission, not by this
+repository's CI, which checks format and agreement. An explicitly
+configured `lsp.epher-lsp.binary.path` bypasses automatic resolution
+(README documents the setting). Automatic resolution still downloads:
+no automatic PATH search is added.

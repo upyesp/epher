@@ -1,0 +1,10 @@
+[
+  {
+    "label": "epher: run current file",
+    "command": "epher",
+    "args": ["$ZED_FILE"],
+    "tags": ["epher-run"],
+    "save": "current",
+    "reveal": "always"
+  }
+]

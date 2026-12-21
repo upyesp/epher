@@ -178,3 +178,18 @@ habit is the staging draft before every promotion, and the hard stop
 is the release's silicon job. Nothing else in this ADR changes: the
 tag is still cut by CI, versions are still locked, and the channels
 still follow the release.
+
+## Amendment (2026-12-21): the Zed extension is not a train copy
+
+The train-version copy list in the Decision section and the PR-lock
+paragraph above describe the state before the Zed extension's server
+release became independent (ADR-0066 as amended 2026-12-21). The Zed
+extension's version is no longer a train copy: `scripts/train` does
+not rewrite its manifests, and `VERSION` does not need to equal
+`clients/zed/extension.toml` or `clients/zed/Cargo.toml`. The
+strict-semver and manifest-agreement check for the Zed extension
+remains in `scripts/check-version-lock`: both manifests must carry
+strict `x.y.z` semver and agree with each other. The registry rule
+that the extension version never decrease is enforced by Zed registry
+submission, not by this repository's CI. Every other train-owned copy
+and the release-time guard are unchanged.

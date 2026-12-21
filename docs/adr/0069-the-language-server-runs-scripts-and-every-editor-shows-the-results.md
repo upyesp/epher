@@ -228,3 +228,48 @@ no pane); Eclipse takes this rendering when its run story lands.
 
 Copy still sends the transcript verbatim everywhere; the shaped
 display never feeds a copy path.
+
+## Amendment (2026-12-21): Zed's run task, grammar pin, and independent server release
+
+This amendment supersedes three present-tense statements in the
+2026-09-21 milestone-two amendment and the 2026-11-05 text-first
+amendment: that Zed has no run surface, that Zed's version lock is
+guarded in CI, and that the optional tree-sitter grammar left the
+extension.
+
+- **Run surface.** Zed has no extension-API commands, panels, or
+  webviews, so there is no pane to fill and no extension command to
+  register. Its language-extension task templates do expose the
+  language's run task: an `.epher` buffer offers a runnable indicator
+  and the task `epher: run current file`, which runs
+  `epher <current file>` in Zed's integrated terminal (the CLI takes
+  the script path directly, with no `run` subcommand). The task
+  ships in the extension's language directory
+  (`languages/epher/tasks.json` and `runnables.scm`), not as a
+  user-local Zed tasks file. It needs the `epher` CLI on PATH; the
+  live inline answers come from the extension's language server and
+  need no CLI.
+- **Grammar and color.** The extension declares `[grammars.epher]` in
+  `clients/zed/extension.toml`, pinned to
+  `https://github.com/upyesp/tree-sitter-epher` at rev
+  `be8433c35d7eab04b99fa55f997f5c1dab1c9adc`, and ships
+  `languages/epher/semantic_token_rules.json` for the custom `unit`
+  semantic token type. Zed's registry packaging compiles the declared
+  grammar with its own wasi-sdk; a dev-extension install resolves
+  wasi-sdk locally (the 0.5.47 field report still applies to dev
+  installs). Semantic tokens still refine the grammar coloring and are
+  enabled with `"languages": { "epher": { "semantic_tokens": "full" } }`.
+- **Server release and version lock.** The 2026-09-21 sentence that
+  Zed's version lock "downloads tag v<its own version>" and was guarded
+  in CI is superseded (ADR-0066 as amended 2026-12-21). The Zed
+  extension resolves the newest non-prerelease `epher-lsp` release at
+  runtime, independent of its own crate and registry version; its
+  cache directories follow the server release version and older server
+  versions are pruned; a valid cached server starts offline and falls
+  back when the release lookup fails or the platform asset is missing,
+  with a 24-hour freshness-marker recheck for newer server releases.
+  Its own version is an independent strict-semver registry version;
+  `scripts/check-version-lock` checks that `extension.toml` and
+  `Cargo.toml` carry strict `x.y.z` semver and agree (the registry
+  rule that it never decrease is not a repository CI check). Other
+  clients' version locks are unchanged.

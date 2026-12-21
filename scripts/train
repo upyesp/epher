@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Move the train to a new version: rewrite VERSION and every file that
-carries a copy (ADR-0073). The rewrite list and scripts/check-version-lock
-must agree; the check is what CI runs, so a miss here surfaces there.
+"""Move the train to a new version: rewrite VERSION and every train-owned
+file that carries a copy (ADR-0073). The rewrite list and
+scripts/check-version-lock must agree for train-owned copies; the Zed
+extension's version is independent of the train (ADR-0066 as amended
+2026-12-21) and checked separately for strict semver in both manifests.
 
 Usage: scripts/train 0.5.80   (a leading v is accepted and stripped)
 """
@@ -32,13 +34,11 @@ def main() -> int:
         return 0
 
     # (path, pattern anchored to the current version, replacement template)
+    # Train-owned copies only: the Zed extension version is independent
+    # (ADR-0066 as amended 2026-12-21).
     edits = [
         ("clients/vscode/package.json", r'"version": "%s"' % re.escape(old),
          '"version": "%s"', 1),
-        ("clients/zed/Cargo.toml", r'^version = "%s"' % re.escape(old),
-         'version = "%s"', 1),
-        ("clients/zed/extension.toml", r'^version = "%s"' % re.escape(old),
-         'version = "%s"', 1),
         ("crates/cli/Cargo.toml", r'^version = "%s"' % re.escape(old),
          'version = "%s"', 1),
         ("crates/lsp/Cargo.toml", r'^version = "%s"' % re.escape(old),
