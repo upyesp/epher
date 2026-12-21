@@ -85,6 +85,45 @@ the unit suffix styled by meaning. The extension ships
 `semantic_token_rules.json` for the custom `unit` token type; the
 standard token types use Zed's built-in rules.
 
+## Using a local epher-lsp binary
+
+By default the extension downloads the newest released `epher-lsp`
+for your platform and reuses the cached copy across restarts. To use
+a locally built or locally installed server instead, point Zed at it
+with its official language-server binary path setting:
+
+```json
+{
+  "lsp": {
+    "epher-lsp": {
+      "binary": {
+        "path": "/absolute/path/to/epher-lsp"
+      }
+    }
+  }
+}
+```
+
+`epher-lsp` is the language server id declared in `extension.toml`,
+not the display name `epher`. When `binary.path` is set, the
+configured executable takes precedence over the downloaded server: it
+starts directly, and the extension performs no release lookup,
+download, cache update, or installation status call. The chosen
+binary's version is not checked against the `epher-lsp` release, so
+the path may point at any build you choose. The target must be
+executable; Zed resolves absolute paths, `~/...` paths,
+project-relative paths, and bare command names on `PATH` for this
+setting. A missing or non-executable path fails with an error naming
+the setting and path instead of falling back to a download.
+`binary.arguments` and `binary.env` in the same table are passed to
+the configured binary.
+
+To restore the default download and cache behavior, remove
+`lsp.epher-lsp.binary.path` (or the whole `binary` entry) from your
+settings. The extension never searches `PATH` for `epher-lsp` on its
+own; that search happens only when you explicitly configure a bare
+command name.
+
 ## Running a script
 
 Zed has no extension-API commands, panels, or webviews, so the
@@ -103,11 +142,11 @@ in a user-local Zed tasks file. The task saves the active buffer first
 and passes its `$ZED_FILE` path as the argument. It requires the
 `epher` CLI to be installed and on your `PATH` (Zed tasks run in a
 login shell). That differs from the inline answers: diagnostics, inlay hints, hover, completion, and
-semantic tokens come from the extension's downloaded `epher-lsp`
-server and need no CLI. Short scripts often need no run at all; the
-inline answers stay live beside every statement as you type. A whole
-script run prints the same transcript and writes every `graph save`
-plot exactly as everywhere else.
+semantic tokens come from the extension's downloaded or configured
+`epher-lsp` server and need no CLI. Short scripts often need no run at
+all; the inline answers stay live beside every statement as you type.
+A whole script run prints the same transcript and writes every
+`graph save` plot exactly as everywhere else.
 
 ![The script running in Zed's integrated terminal, the transcript matching the inline answers](https://github.com/upyesp/epher/raw/HEAD/clients/zed/images/results.png)
 
@@ -122,9 +161,10 @@ plot exactly as everywhere else.
   for the declared grammar. Gallery installs are prebuilt and need no
   toolchain.
 - The first use with no valid installed server needs the network to
-  fetch the newest released `epher-lsp` for your platform. The
-  installed binary is then reused across restarts, including offline;
-  after that everything is local.
+  fetch the newest released `epher-lsp` for your platform, unless
+  `lsp.epher-lsp.binary.path` points at an executable local server
+  (see above). The installed binary is then reused across restarts,
+  including offline; after that everything is local.
 
 ## Troubleshooting
 
