@@ -87,17 +87,27 @@ standard token types use Zed's built-in rules.
 
 ## Running a script
 
-Zed's extension API has no commands, no panels, and no webviews, so
-there is no run button in the editor. Short scripts need none: the
-inline answers stay live beside every statement as you type. Whole
-script runs happen in Zed's integrated terminal with the calculator:
+Zed has no extension-API commands, panels, or webviews, so the
+extension registers no command or results pane of its own. Its
+language-extension task templates do expose the language's run task:
+with an `.epher` buffer active, the editor offers a runnable indicator
+and the task `epher: run current file`, which runs the current file
+through the `epher` CLI in Zed's integrated terminal:
 
 ```sh
-epher run my-script.epher
+epher run <current file>
 ```
 
-The run prints the same transcript and writes every `graph save` plot
-exactly as everywhere else.
+The task template ships with the extension's language directory, not
+in a user-local Zed tasks file. The task saves the active buffer first
+and passes its `$ZED_FILE` path as the argument. It requires the
+`epher` CLI to be installed and on your `PATH` (Zed tasks run in a
+login shell). That differs from the inline answers: diagnostics, inlay hints, hover, completion, and
+semantic tokens come from the extension's downloaded `epher-lsp`
+server and need no CLI. Short scripts often need no run at all; the
+inline answers stay live beside every statement as you type. A whole
+script run prints the same transcript and writes every `graph save`
+plot exactly as everywhere else.
 
 ![The script running in Zed's integrated terminal, the transcript matching the inline answers](https://github.com/upyesp/epher/raw/HEAD/clients/zed/images/results.png)
 

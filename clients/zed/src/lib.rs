@@ -487,6 +487,8 @@ mod tests {
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
+    use zed_extension_api::serde_json::Value;
+
     struct TempDir(PathBuf);
 
     impl TempDir {
@@ -924,6 +926,124 @@ mod tests {
         assert_eq!(
             host.statuses,
             vec![InstallStatus::CheckingForUpdate, InstallStatus::None]
+        );
+    }
+
+    fn language_dir() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("languages")
+            .join("epher")
+    }
+
+    fn read_language_file(name: &str) -> String {
+        let path = language_dir().join(name);
+        fs::read_to_string(&path)
+            .unwrap_or_else(|error| panic!("failed to read {}: {error}", path.display()))
+    }
+
+    fn task_tags<'a>(task: &'a Value) -> Vec<&'a str> {
+        task.get("tags")
+            .and_then(Value::as_array)
+            .expect("task must declare tags as an array")
+            .iter()
+            .map(|tag| tag.as_str().expect("task tags must be strings"))
+            .collect()
+    }
+
+    #[test]
+    fn language_extension_ships_epher_run_task() {
+        let tasks = read_language_file("tasks.json");
+        let parsed: Value = zed_extension_api::serde_json::from_str(&tasks)
+            .expect("languages/epher/tasks.json must be valid JSON");
+        let tasks = parsed
+            .as_array()
+            .expect("languages/epher/tasks.json must be a JSON array of tasks");
+
+        let task = tasks
+            .iter()
+            .find(|task| {
+                task.get("label").and_then(Value::as_str) == Some("epher: run current file")
+            })
+            .expect("tasks.json must declare the `epher: run current file` task");
+
+        assert_eq!(task.get("command").and_then(Value::as_str), Some("epher"));
+        let args: Vec<&str> = task
+            .get("args")
+            .and_then(Value::as_array)
+            .expect("task must declare args as an array")
+            .iter()
+            .map(|arg| arg.as_str().expect("task args must be strings"))
+            .collect();
+        assert_eq!(args, ["run", "$ZED_FILE"]);
+        assert!(
+            task_tags(task).contains(&"epher-run"),
+            "the task must bind the `epher-run` runnable tag"
+        );
+    }
+
+    fn query_without_comments(source: &str) -> String {
+        source
+            .lines()
+            .filter(|line| !line.trim_start().starts_with(';'))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    fn collapse_whitespace(source: &str) -> String {
+        source.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
+    #[test]
+    fn language_extension_ships_runnable_bound_to_epher_run_task() {
+        let query = query_without_comments(&read_language_file("runnables.scm"));
+        let mut depth = 0usize;
+        for ch in query.chars() {
+            match ch {
+                '(' => depth += 1,
+                ')' => {
+                    depth = depth
+                        .checked_sub(1)
+                        .expect("runnables.scm has an unmatched closing parenthesis")
+                }
+                _ => {}
+            }
+        }
+        assert_eq!(depth, 0, "runnables.scm has unclosed parentheses");
+
+        let normalized = collapse_whitespace(&query);
+        assert!(
+            normalized.contains("(source) @run"),
+            "runnables.scm must capture the grammar root `source` as @run, got: {normalized}"
+        );
+        let rest = normalized
+            .split_once("(#set! tag ")
+            .map(|(_, rest)| rest)
+            .expect("runnables.scm must set a runnable tag with (#set! tag ...)");
+        let tag = rest
+            .split(|ch: char| ch.is_whitespace() || ch == ')')
+            .next()
+            .unwrap_or_default();
+        assert_eq!(tag, "epher-run");
+
+        let tasks = read_language_file("tasks.json");
+        let parsed: Value = zed_extension_api::serde_json::from_str(&tasks)
+            .expect("languages/epher/tasks.json must be valid JSON");
+        let task = parsed
+            .as_array()
+            .and_then(|tasks| {
+                tasks.iter().find(|task| {
+                    task.get("label").and_then(Value::as_str) == Some("epher: run current file")
+                })
+            })
+            .expect("tasks.json must declare the associated `epher: run current file` task");
+        assert!(
+            task_tags(task).contains(&tag),
+            "runnables.scm tag `{tag}` must match a tag on the run task"
+        );
+
+        assert!(
+            read_language_file("config.toml").contains("grammar = \"epher\""),
+            "the epher language config must declare the grammar the runnable query runs against"
         );
     }
 }
