@@ -125,10 +125,15 @@ namespace Epher.VisualStudio
                 string text;
                 buffer.GetLineText(0, 0, lastLine, lastColumn, out text);
 
+                // One theme reading feeds both ends (ADR-0102): the
+                // run asks the graph documents to wear the shell's
+                // palette, and the results page pins itself to the same
+                // reading, so the page and its graphs always agree.
+                string palette = EpherRun.PaletteForTheme();
                 var report = await EpherRun.RunAsync(
-                    EpherLanguageClient.BundledServerPath(), path, text);
+                    EpherLanguageClient.BundledServerPath(), path, text, palette);
                 EchoTranscript(report);
-                var resultsPath = EpherRun.WriteResultsHtml(path, report);
+                var resultsPath = EpherRun.WriteResultsHtml(path, report, palette);
                 NavigateToResults(resultsPath);
             }
             catch (Exception ex)

@@ -24,6 +24,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.TextFieldWithBrowseButton
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.ui.LabeledComponent
+import com.intellij.ui.JBColor
 import org.jdom.Element
 import java.awt.BorderLayout
 import java.io.File
@@ -184,6 +185,10 @@ private class EpherRunProfileState(
             EpherUris.rootUri(file),
             text,
             EpherMarkdown.languageId(file),
+            // The graph documents wear the IDE theme's palette and
+            // paint it as their canvas (ADR-0102), the same reading the
+            // results pane's own palette() makes.
+            if (JBColor.isBright()) "light" else "dark",
         )
         for (statement in report.statements) {
             val display = statement.display ?: continue

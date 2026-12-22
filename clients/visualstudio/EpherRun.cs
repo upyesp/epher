@@ -129,15 +129,16 @@ namespace Epher.VisualStudio
         // own shell state) and keeps it off the long-lived session the
         // editor's inline features ride on.
         public static Task<RunReport> RunAsync(
-            string serverPath, string scriptPath, string scriptText)
+            string serverPath, string scriptPath, string scriptText, string palette)
         {
             // The hand-rolled session blocks on its reads and writes:
             // keep that work off the thread the command starts on (the
             // UI thread), exactly as the async transport did.
-            return Task.Run(() => Run(serverPath, scriptPath, scriptText));
+            return Task.Run(() => Run(serverPath, scriptPath, scriptText, palette));
         }
 
-        private static RunReport Run(string serverPath, string scriptPath, string scriptText)
+        private static RunReport Run(
+            string serverPath, string scriptPath, string scriptText, string palette)
         {
             var start = new ProcessStartInfo
             {
@@ -162,7 +163,7 @@ namespace Epher.VisualStudio
                 var session = new LspSession(process);
                 try
                 {
-                    return session.Converse(scriptPath, scriptText);
+                    return session.Converse(scriptPath, scriptText, palette);
                 }
                 catch (Exception ex)
                 {
@@ -234,7 +235,7 @@ namespace Epher.VisualStudio
             // The conversation: initialize, initialized, didOpen,
             // `epher/run`, shutdown, exit — the handshake the run has
             // always driven, hand-framed now.
-            internal RunReport Converse(string scriptPath, string scriptText)
+            internal RunReport Converse(string scriptPath, string scriptText, string palette)
             {
                 var documentUri = new Uri(scriptPath).AbsoluteUri;
                 var rootUri = new Uri(Path.GetDirectoryName(scriptPath)).AbsoluteUri;
@@ -271,6 +272,11 @@ namespace Epher.VisualStudio
                 var response = Request("epher/run", new Dictionary<string, object>
                 {
                     { "textDocument", new Dictionary<string, object> { { "uri", documentUri } } },
+                    // The graph documents wear the detected theme's
+                    // palette and paint it as their canvas (ADR-0102),
+                    // so the results page paints nothing behind the
+                    // picture it inlines.
+                    { "palette", palette },
                 });
 
                 Request("shutdown", null);
@@ -727,17 +733,45 @@ namespace Epher.VisualStudio
         // %TEMP%\epher, overwritten per run, opened in the shell's
         // internal browser. The port of clients/vscode/src/results.ts
         // reportHtml(): only statements with output are rows, every row
-        // anchors to its line, every SVG inlines. No CSS variables — a
-        // fixed light palette plus a dark override for browsers that
-        // report a dark scheme.
-        public static string WriteResultsHtml(string scriptPath, RunReport report)
+        // anchors to its line, every SVG inlines. No CSS variables and
+        // no media query — the page wears the theme the run detected
+        // from the shell (ADR-0102), the same theme the run asked the
+        // graph documents to wear, so text and graphs always agree.
+        public static string WriteResultsHtml(
+            string scriptPath, RunReport report, string palette)
         {
             var dir = Path.Combine(Path.GetTempPath(), "epher");
             Directory.CreateDirectory(dir);
             var name = Path.GetFileNameWithoutExtension(scriptPath);
             var file = Path.Combine(dir, name + ".results.html");
-            File.WriteAllText(file, ReportHtml(name, report), new UTF8Encoding(false));
+            File.WriteAllText(file, ReportHtml(name, report, palette), new UTF8Encoding(false));
             return file;
+        }
+
+        // The palette the run asks for (ADR-0102): the shell's
+        // tool-window background decides, so any IDE theme - dark,
+        // light, or a custom one - gets the palette drawn for it. A
+        // luminance split at one half keeps the reading continuous:
+        // near-mid greys land on whichever side they lean. Any failure
+        // (a shell flavor without the themed-color service) stays on
+        // the light reading, which is what the results page wore
+        // before; the graph documents are legible either way, because
+        // each paints its own canvas.
+        public static string PaletteForTheme()
+        {
+            try
+            {
+                var background = Microsoft.VisualStudio.PlatformUI.VSColorTheme.GetThemedColor(
+                    Microsoft.VisualStudio.PlatformUI.EnvironmentColors.ToolWindowBackgroundColorKey);
+                double luminance = (0.2126 * background.R
+                    + 0.7152 * background.G
+                    + 0.0722 * background.B) / 255.0;
+                return luminance >= 0.5 ? "light" : "dark";
+            }
+            catch
+            {
+                return "light";
+            }
         }
 
         private static string EscapeHtml(string text)
@@ -829,8 +863,22 @@ namespace Epher.VisualStudio
                 + "<span class=\"line-body\">" + body + "</span></div>";
         }
 
-        private static string ReportHtml(string scriptName, RunReport report)
+        private static string ReportHtml(string scriptName, RunReport report, string palette)
         {
+            // One page palette per theme, inlined: the shell's internal
+            // browser knows nothing of the IDE's theme variables, and a
+            // media query would let the page and the graphs disagree
+            // when the OS scheme differs from the shell (ADR-0102).
+            // The graph documents paint their own canvas in the palette
+            // the run requested, so no background rides the .graph rule.
+            var dark = palette == "dark" || palette == "night";
+            var bodyForeground = dark ? "#d4d4d4" : "#1f1f1f";
+            var bodyBackground = dark ? "#1e1e1e" : "#ffffff";
+            var hover = dark ? "#2a2d2e" : "#f2f2f2";
+            var answer = dark ? "#4fc1ff" : "#0b5cad";
+            var error = dark ? "#f48771" : "#a4262c";
+            var muted = dark ? "#9d9d9d" : "#616161";
+            var passed = dark ? "#56d364" : "#1a7f37";
             report = report ?? new RunReport();
             var statements = report.Statements ?? new List<RunLine>();
             var svgs = report.Svgs ?? new List<string>();
@@ -884,7 +932,8 @@ namespace Epher.VisualStudio
             }
             // The SVG documents the engine renders are self-contained
             // and generated (never user input); inline them whole and
-            // let CSS size them to the window.
+            // let CSS size them to the window. Each paints its own
+            // canvas (ADR-0102), so the page paints nothing behind it.
             var graphSection = svgs.Count > 0
                 ? "<h2>Graphs</h2>\n" + string.Join("\n", graphs)
                 : "";
@@ -899,41 +948,27 @@ namespace Epher.VisualStudio
             html.AppendLine("<meta charset=\"utf-8\" />");
             html.AppendLine("<title>epher results — " + EscapeHtml(scriptName) + "</title>");
             html.AppendLine("<style>");
-            html.AppendLine("  body { font-family: Consolas, 'Courier New', monospace; color: #1f1f1f; background: #ffffff; padding: 8px 14px; }");
+            html.AppendLine("  body { font-family: Consolas, 'Courier New', monospace; color: " + bodyForeground + "; background: " + bodyBackground + "; padding: 8px 14px; }");
             html.AppendLine("  h2 { font-size: 1.05em; margin: 14px 0 6px; }");
             html.AppendLine("  .output { padding: 2px 8px; white-space: pre-wrap; }");
-            html.AppendLine("  .output:hover { background: #f2f2f2; }");
-            html.AppendLine("  .answer { color: #0b5cad; }");
-            html.AppendLine("  .error { color: #a4262c; }");
-            html.AppendLine("  .pline-setup { color: #616161; }");
-            html.AppendLine("  .pline-error { color: #a4262c; font-weight: 500; }");
+            html.AppendLine("  .output:hover { background: " + hover + "; }");
+            html.AppendLine("  .answer { color: " + answer + "; }");
+            html.AppendLine("  .error { color: " + error + "; }");
+            html.AppendLine("  .pline-setup { color: " + muted + "; }");
+            html.AppendLine("  .pline-error { color: " + error + "; font-weight: 500; }");
             html.AppendLine("  .output.final { font-weight: 600; }");
             html.AppendLine("  .output.final .line-body { font-size: 1.15em; }");
             html.AppendLine("  .v-glyph { display: inline-block; width: 1.6ch; }");
-            html.AppendLine("  .v-true { color: #1a7f37; }");
-            html.AppendLine("  .v-false { color: #a4262c; }");
-            html.AppendLine("  .unit { color: #616161; }");
+            html.AppendLine("  .v-true { color: " + passed + "; }");
+            html.AppendLine("  .v-false { color: " + error + "; }");
+            html.AppendLine("  .unit { color: " + muted + "; }");
             html.AppendLine("  table.grid { display: inline-table; border-collapse: collapse; }");
             html.AppendLine("  table.grid td { text-align: right; padding: 0 10px 0 0; white-space: pre; }");
-            html.AppendLine("  button.more { background: none; border: none; color: #616161; cursor: pointer;");
+            html.AppendLine("  button.more { background: none; border: none; color: " + muted + "; cursor: pointer;");
             html.AppendLine("    font: inherit; padding: 0 4px; text-decoration: underline; }");
             html.AppendLine("  .graph { margin: 10px 0; }");
-            html.AppendLine("  .graph svg { width: 100%; height: auto; background: #ffffff; border-radius: 4px; }");
-            html.AppendLine("  .empty { color: #616161; font-style: italic; }");
-            html.AppendLine("  @media (prefers-color-scheme: dark) {");
-            html.AppendLine("    body { color: #d4d4d4; background: #1e1e1e; }");
-            html.AppendLine("    .output:hover { background: #2a2d2e; }");
-            html.AppendLine("    .answer { color: #4fc1ff; }");
-            html.AppendLine("    .error { color: #f48771; }");
-            html.AppendLine("    .pline-setup { color: #9d9d9d; }");
-            html.AppendLine("    .pline-error { color: #f48771; }");
-            html.AppendLine("    .v-true { color: #56d364; }");
-            html.AppendLine("    .v-false { color: #f48771; }");
-            html.AppendLine("    .unit { color: #9d9d9d; }");
-            html.AppendLine("    button.more { color: #9d9d9d; }");
-            html.AppendLine("    .empty { color: #9d9d9d; }");
-            html.AppendLine("    .graph svg { border: 1px solid #3c3c3c; }");
-            html.AppendLine("  }");
+            html.AppendLine("  .graph svg { width: 100%; height: auto; border-radius: 4px; }");
+            html.AppendLine("  .empty { color: " + muted + "; font-style: italic; }");
             html.AppendLine("</style>");
             html.AppendLine("</head>");
             html.AppendLine("<body>");

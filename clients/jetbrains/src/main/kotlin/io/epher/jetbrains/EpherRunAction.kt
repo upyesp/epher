@@ -13,6 +13,7 @@ import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.ui.JBColor
 import java.util.concurrent.TimeUnit
 
 /**
@@ -62,6 +63,10 @@ class EpherRunAction : AnAction() {
                     target.rootUri,
                     target.text,
                     target.languageId,
+                    // The graph documents wear the IDE theme's palette
+                    // and paint it as their canvas (ADR-0102), the same
+                    // reading the results pane's own palette() makes.
+                    if (JBColor.isBright()) "light" else "dark",
                 )
                 ApplicationManager.getApplication().invokeLater {
                     EpherResultsToolWindowFactory.show(project, target.fileName, report)

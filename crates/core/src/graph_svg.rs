@@ -512,6 +512,58 @@ pub fn palette_curve(palette: SvgPalette, i: usize) -> &'static str {
     palette.colors().curves[i % 4]
 }
 
+/// Paints the palette's background as the document's canvas (ADR-0102).
+/// The pane documents the language server answers `epher/run` with must
+/// stay legible wherever they land: an editor webview, a JetBrains tool
+/// window, or a file the editor handed to the system viewer, whose
+/// canvas is usually white. A transparent document wearing the dark
+/// palette on white measures about 1.9:1 for its curves and 1.1:1 for
+/// its text and axes; the painted canvas carries the contrast the
+/// palette was checked for. The exports (web download, `graph save`,
+/// the clipboard copy) stay transparent on purpose (ADR-0055) and never
+/// call this.
+///
+/// The rect goes immediately after the embedded `<style>`, before any
+/// drawn layer, so the paint sits behind everything. The size comes
+/// from the document's own viewBox (both renderers emit
+/// `viewBox="0 0 W H"`), falling back to 100% when the shape differs;
+/// explicit numbers survive the rasterizers (the JetBrains fallback
+/// draws through svgSalamander, which reads percent sizes less
+/// reliably). A document without the markers comes back unchanged.
+pub fn with_canvas(doc: &str, palette: SvgPalette) -> String {
+    let Some(style_end) = doc.find("</style>") else {
+        return doc.to_string();
+    };
+    let insert_at = style_end + "</style>".len();
+    const VIEW_BOX_PREFIX: &str = "viewBox=\"0 0 ";
+    let size = doc
+        .find(VIEW_BOX_PREFIX)
+        .and_then(|start| {
+            let rest = &doc[start + VIEW_BOX_PREFIX.len()..];
+            let end = rest.find('"')?;
+            let (w, h) = rest[..end].split_once(' ')?;
+            let (w, h) = (w.trim().parse::<f64>().ok()?, h.trim().parse::<f64>().ok()?);
+            Some((w, h))
+        })
+        .map(|(w, h)| {
+            if w.is_finite() && h.is_finite() && w > 0.0 && h > 0.0 {
+                format!(" width=\"{w:.0}\" height=\"{h:.0}\"")
+            } else {
+                " width=\"100%\" height=\"100%\"".to_string()
+            }
+        })
+        .unwrap_or_else(|| " width=\"100%\" height=\"100%\"".to_string());
+    let rect = format!(
+        "<rect x=\"0\" y=\"0\"{size} fill=\"{}\" />",
+        palette.colors().background
+    );
+    let mut out = String::with_capacity(doc.len() + rect.len());
+    out.push_str(&doc[..insert_at]);
+    out.push_str(&rect);
+    out.push_str(&doc[insert_at..]);
+    out
+}
+
 /// One legend row in an exported document (ADR-0057): the swatch color
 /// and the caption text, the same entry the pane's legend list shows.
 #[derive(Clone, Debug)]

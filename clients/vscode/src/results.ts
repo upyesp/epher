@@ -215,7 +215,11 @@ function reportHtml(report: RunReport, nonce: string): string {
   }
   .output:hover .copy-btn, .copy-btn:focus-visible { visibility: visible; }
   .graph { margin: 10px 0; }
-  .graph svg { width: 100%; height: auto; background: #ffffff; border-radius: 4px; }
+  /* The graph document paints its own canvas in the palette the run
+     requested (ADR-0102), so no background is painted here: painting
+     one would sit under the document's canvas and mislead a palette
+     the editor theme did not ask for. */
+  .graph svg { width: 100%; height: auto; border-radius: 4px; }
   .empty { color: var(--vscode-descriptionForeground); font-style: italic; }
 </style>
 </head>

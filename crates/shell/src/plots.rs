@@ -15,8 +15,9 @@ use epher_core::graph::{
     DataPlot, InterestPoint, SampledCurve, SpaceCurve, Surface, View3D,
 };
 use epher_core::graph_svg::{
-    data_svg, graph3d_curve_svg, graph3d_svg, graph_svg, solar3d_svg, Poi, DEFAULT_STROKE_WIDTH,
-    THREE_D_DEFAULT_WIDTH,
+    data_svg, data_svg_styled, graph3d_curve_svg, graph3d_curve_svg_styled, graph3d_svg,
+    graph3d_svg_styled, graph_svg, graph_svg_styled, solar3d_svg, solar3d_styled, with_canvas,
+    LegendEntry, Poi, SvgPalette, DEFAULT_STROKE_WIDTH, THREE_D_DEFAULT_WIDTH,
 };
 use epher_core::Env;
 use epher_i18n::Localizer;
@@ -382,38 +383,93 @@ impl Plots {
     /// collapse the same way curves do: a lone scatter point or a
     /// boxplot whose five numbers are all equal has no drawable
     /// geometry, and the empty render drops out here like any other.
-    pub fn svg_documents(&self, markers: bool, env: &Env, localizer: &Localizer) -> Vec<String> {
+    pub fn svg_documents(
+        &self,
+        markers: bool,
+        env: &Env,
+        localizer: &Localizer,
+        palette: SvgPalette,
+        paint_canvas: bool,
+    ) -> Vec<String> {
+        // Every document wears one palette and, for the run's pane
+        // documents (ADR-0102), one painted canvas: the palette's own
+        // background rect, so the picture is legible wherever the pane
+        // or the viewer puts it. `paint_canvas` false keeps the export
+        // contract (ADR-0055): a transparent document for pasting into
+        // matching-theme pages.
+        let finish = |doc: String| -> String {
+            if paint_canvas {
+                with_canvas(&doc, palette)
+            } else {
+                doc
+            }
+        };
         let mut docs = Vec::new();
         if let Some(data) = &self.data {
-            let doc = data_svg(data, DEFAULT_STROKE_WIDTH);
-            push_non_empty(&mut docs, Some(doc));
+            let doc = data_svg_styled(data, None, DEFAULT_STROKE_WIDTH, palette, &[]);
+            push_non_empty(&mut docs, Some(finish(doc)));
         } else if !self.curves.is_empty() {
             let pois = labeled_pois(&analyze(&self.curves, env), localizer);
-            let doc = graph_svg(
-                &self.curves,
+            let indexed: Vec<(usize, SampledCurve)> = self
+                .curves
+                .iter()
+                .enumerate()
+                .map(|(i, c)| (i, c.clone()))
+                .collect();
+            let doc = graph_svg_styled(
+                &indexed,
                 &pois,
                 None,
                 markers,
                 DEFAULT_STROKE_WIDTH,
+                palette,
+                &[] as &[LegendEntry],
             );
-            push_non_empty(&mut docs, Some(doc));
+            push_non_empty(&mut docs, Some(finish(doc)));
         }
         if !self.surfaces.is_empty() {
+            let indexed: Vec<(usize, Surface)> = self
+                .surfaces
+                .iter()
+                .enumerate()
+                .map(|(i, s)| (i, s.clone()))
+                .collect();
             push_non_empty(
                 &mut docs,
-                graph3d_svg(&self.surfaces, &View3D::default(), THREE_D_DEFAULT_WIDTH),
+                graph3d_svg_styled(
+                    &indexed,
+                    &View3D::default(),
+                    THREE_D_DEFAULT_WIDTH,
+                    palette,
+                    &[],
+                )
+                .map(&finish),
             );
         }
         if !self.curve3d.is_empty() {
+            let indexed: Vec<(usize, SpaceCurve)> = self
+                .curve3d
+                .iter()
+                .enumerate()
+                .map(|(i, c)| (i, c.clone()))
+                .collect();
             push_non_empty(
                 &mut docs,
-                graph3d_curve_svg(&self.curve3d, &View3D::default(), THREE_D_DEFAULT_WIDTH),
+                graph3d_curve_svg_styled(
+                    &indexed,
+                    &View3D::default(),
+                    THREE_D_DEFAULT_WIDTH,
+                    palette,
+                    &[],
+                )
+                .map(&finish),
             );
         }
         if let Some(scene) = &self.solar {
             push_non_empty(
                 &mut docs,
-                solar3d_svg(scene, &View3D::default(), THREE_D_DEFAULT_WIDTH),
+                solar3d_styled(scene, &View3D::default(), THREE_D_DEFAULT_WIDTH, palette, &[])
+                    .map(&finish),
             );
         }
         docs

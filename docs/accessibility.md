@@ -80,6 +80,38 @@ screen-reader output; the app must stay usable through them.
 Plain text in, plain text out, no ANSI colors, no interaction beyond stdin.
 Theme-safe by construction; nothing to fix.
 
+## IDE extensions (the language server's run documents)
+
+Every extension renders a run's graphs from the same self-contained
+SVG documents the server answers `epher/run` with (ADR-0102). Each
+document wears one of the three themes' palettes and paints that
+palette's canvas as its first drawn layer, so the ratios below hold
+wherever the document lands: inline in a pane whose theme matched the
+request, or in the system viewer an editor hands the file to. The
+client mapping: VS Code sends the active editor theme's kind (light
+themes get the light palette, dark and high-contrast the dark one);
+JetBrains sends `JBColor.isBright()`; Visual Studio reads the shell's
+tool-window background luminance; emacs, nvim, vim, and sublime take
+the default dark canvas. The exports stay transparent (ADR-0055), and
+their ratios are the web table's, per ADR-0099.
+
+| Element (per theme, on the painted canvas) | Dark | Light | Night |
+| --- | --- | --- | --- |
+| text | 17.0:1 | 15.9:1 | 12.1:1 |
+| tick labels (`--muted`) | 6.6:1 | 6.3:1 | 7.6:1 |
+| curve 0 (the accent) | 9.9:1 | 4.5:1 | 7.4:1 |
+| curve 1 | 7.0:1 | 5.2:1 | 11.6:1 |
+| curve 2 | 10.3:1 | 5.1:1 | 10.3:1 |
+| curve 3 | 8.4:1 | 5.2:1 | 5.1:1 |
+| axes (foreground at 0.5) | 5.0:1 | 3.2:1 | 3.5:1 |
+
+The gridlines (foreground at 0.15) and the region fills (curve color
+at 0.18) sit below 3:1 by design: both are backdrop, the curve line
+and its caption carry the information, which is the WCAG
+1.4.1/1.4.11 reading the web table's entries already use. Every
+document also carries `role="img"`, a `<title>`, an `aria-label`, and
+a caption per curve, the ADR-0020 contract the exports always had.
+
 ## Native surfaces (scripted walkthroughs, ADR-0009 amendment 2026-11-03)
 
 "Run the accessibility tests" covers every app surface and always includes

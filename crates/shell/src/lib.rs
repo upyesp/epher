@@ -681,6 +681,21 @@ pub fn dispatched_piece_ranges(text: &str) -> Vec<std::ops::Range<usize>> {
 /// Store-backed shell commands (`save`, `language`, `theme`) are inert
 /// here: the run is hermetic, so they are skipped rather than faked.
 pub fn run_script(text: &str, localizer: &Localizer) -> ScriptRun {
+    run_script_themed(text, localizer, epher_core::graph_svg::SvgPalette::Dark, false)
+}
+
+/// [`run_script`] whose plot documents wear `palette` and paint it as
+/// their canvas (ADR-0102): the pane documents the language server
+/// answers `epher/run` with carry their own background, so the picture
+/// is legible in an editor pane, a tool window, or whatever viewer an
+/// editor hands the file to. The plain [`run_script`] keeps the export
+/// contract (ADR-0055): transparent documents, the default palette.
+pub fn run_script_themed(
+    text: &str,
+    localizer: &Localizer,
+    palette: epher_core::graph_svg::SvgPalette,
+    paint_canvas: bool,
+) -> ScriptRun {
     let mut session = Session::default();
     let mut plots = plots::Plots::new();
     let mut lines = Vec::new();
@@ -727,7 +742,7 @@ pub fn run_script(text: &str, localizer: &Localizer) -> ScriptRun {
                 source: piece.to_string(),
                 display: Some(out.message),
                 error: out.error,
-                svgs: plots.svg_documents(true, session.env(), localizer),
+                svgs: plots.svg_documents(true, session.env(), localizer, palette, paint_canvas),
             });
             continue;
         }
@@ -780,6 +795,6 @@ pub fn run_script(text: &str, localizer: &Localizer) -> ScriptRun {
     }
     ScriptRun {
         lines,
-        svgs: plots.svg_documents(true, session.env(), localizer),
+        svgs: plots.svg_documents(true, session.env(), localizer, palette, paint_canvas),
     }
 }

@@ -101,7 +101,9 @@ statement, `<CR>` on a graph row reopens its SVG (written under
 `~/.cache/epher/runs` and opened with the system viewer), `y` yanks
 the row's verbatim output, waiting on a row shows the verbatim text
 the shaped text hides, and `r` re-runs. Without `vim-lsp` the command
-says exactly what is missing; the syntax layer above works either way.
+says exactly what is missing; the syntax layer above works either
+way. Each graph paints its own dark canvas (ADR-0102), so it is
+legible in any viewer, light or dark.
 
 A markdown buffer that carries an epher fence with content runs the
 same way once `g:epher_markdown` is set (ADR-0088, above); the run

@@ -114,11 +114,17 @@ pub fn run(connection: Connection) -> Result<(), Box<dyn Error + Send + Sync>> {
 /// buffer the editor showed when the command fired. The run is
 /// hermetic (a fresh session), and the editor's locale names its
 /// messages.
+///
+/// The plot documents are self-sufficient (ADR-0102): they wear the
+/// palette `params.palette` names and paint it as their canvas, so an
+/// editor pane, a tool window, or a system viewer shows the contrast
+/// the palette was checked for whatever it paints behind the picture.
 fn run_request(
     req: &ServerRequest,
     documents: &Documents,
     pending: &HashMap<String, HeldEdit>,
 ) -> Response {
+    let palette = palette_from_params(&req.params);
     let uri = req.params["textDocument"]["uri"]
         .as_str()
         .unwrap_or_default()
@@ -181,7 +187,7 @@ fn run_request(
         .as_ref()
         .map_or_else(|| text.clone(), |p| p.script().to_string());
     let localizer = epher_i18n::Localizer::resolve(None, &[]);
-    let run = epher_shell::run_script(&script, &localizer);
+    let run = epher_shell::run_script_themed(&script, &localizer, palette, true);
     let (mut statements, mut answer_line) = analysis::statements_json(&run.lines);
     if let Some(p) = &projection {
         map_run_lines(&mut statements, &mut answer_line, p);
@@ -192,6 +198,23 @@ fn run_request(
         "answerLine": answer_line,
     });
     Response::new_ok(req.id.clone(), result)
+}
+
+/// The palette a run's plot documents wear (ADR-0102): `params.palette`
+/// names one of the three themes, case-insensitively; anything else -
+/// the parameter missing, empty, or an unknown name - falls back to the
+/// default. Dark is the default because it is the app's launch theme
+/// (ADR-0025) and the palette the file-opening editors' viewers are
+/// most likely to sit against after the canvas is painted.
+fn palette_from_params(params: &serde_json::Value) -> epher_core::graph_svg::SvgPalette {
+    let named = params["palette"]
+        .as_str()
+        .map(|p| p.trim().to_ascii_lowercase());
+    match named.as_deref() {
+        Some("light") => epher_core::graph_svg::SvgPalette::Light,
+        Some("night") => epher_core::graph_svg::SvgPalette::Night,
+        _ => epher_core::graph_svg::SvgPalette::Dark,
+    }
 }
 
 /// One editor notification, three ways: an open applies at once (a

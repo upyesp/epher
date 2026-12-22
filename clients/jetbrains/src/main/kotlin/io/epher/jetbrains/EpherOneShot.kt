@@ -129,7 +129,10 @@ object EpherOneShot {
      * background thread only. Every failure comes back as an IOException
      * with a message meant for the user. The [languageId] tells the
      * server what kind the document is: "epher" or, since ADR-0088,
-     * "markdown" for a document whose epher fences are the script.
+     * "markdown" for a document whose epher fences are the script. The
+     * [palette] names the theme the run's graph documents wear
+     * (ADR-0102): "light" or "dark", so the painted canvas matches the
+     * IDE theme the results pane is drawn in.
      */
     fun run(
         binary: Path,
@@ -137,6 +140,7 @@ object EpherOneShot {
         rootUri: String,
         text: String,
         languageId: String = "epher",
+        palette: String = "dark",
     ): RunReport {
         if (!Files.isRegularFile(binary)) {
             throw IOException(
@@ -144,7 +148,7 @@ object EpherOneShot {
                     "reopen a .epher file to re-trigger the download"
             )
         }
-        return Session(binary, documentUri, rootUri, text, languageId).converse()
+        return Session(binary, documentUri, rootUri, text, languageId, palette).converse()
     }
 
     private class Session(
@@ -153,6 +157,7 @@ object EpherOneShot {
         private val rootUri: String,
         private val text: String,
         private val languageId: String,
+        private val palette: String,
     ) {
         // The one deadline for the whole conversation, set once here.
         private val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(TIMEOUT_SECONDS)
@@ -235,6 +240,10 @@ object EpherOneShot {
                     add("textDocument", JsonObject().apply {
                         addProperty("uri", documentUri)
                     })
+                    // The graph documents' palette (ADR-0102): the run
+                    // paints it as their canvas, so the pane needs no
+                    // background of its own behind the picture.
+                    addProperty("palette", palette)
                 }))
 
                 val report = parseReport(expect(RUN_ID, "epher/run"))
