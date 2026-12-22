@@ -270,7 +270,7 @@ window.EPHER_I18N["zh-CN"] = {
   "ide-th-binary": "解压后",
   "ide-manual-p2": "Windows 只对新的终端应用 PATH 更改：请打开一个新终端并运行 `epher-lsp --version` 进行确认。",
   "ide-manual-p3": "这些命令会把服务器下载到下载文件夹，并安装到 `~/.local/bin`：",
-  "ide-manual-path": "如果 `epher-lsp --version` 提示 command not found，说明 `~/.local/bin` 还未加入您的 PATH：请将 `export PATH=\"$HOME/.local/bin:$PATH\"` 添加到 `~/.zshrc` 或 `~/.bashrc`，然后打开一个新终端。",
+  "ide-manual-path": "如果在新终端中 `epher-lsp --version` 仍提示 command not found，说明 `~/.local/bin` 还未加入您的 PATH：请将 `export PATH=\"$HOME/.local/bin:$PATH\"` 添加到 `~/.zshrc` 或 `~/.bashrc`。",
   "ide-manual-sudo": "可选：若要安装到整个系统，请把安装那一行换成 `sudo install -m 0755 \"$f\" /usr/local/bin/epher-lsp`（需要管理员权限）。上面的用户级安装是文档记载的默认方式。",
   "ide-download": "一切都可以在发布页获取。",
   "ide-jetbrains-title": "JetBrains 系列 IDE",

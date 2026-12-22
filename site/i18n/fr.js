@@ -270,7 +270,7 @@ window.EPHER_I18N["fr"] = {
   "ide-th-binary": "Après extraction",
   "ide-manual-p2": "Windows n'applique le changement de PATH qu'aux nouveaux terminaux : ouvrez un nouveau terminal et lancez `epher-lsp --version` pour le confirmer.",
   "ide-manual-p3": "Ces commandes téléchargent le serveur dans votre dossier de téléchargements et l'installent dans `~/.local/bin` :",
-  "ide-manual-path": "Si `epher-lsp --version` répond command not found, `~/.local/bin` n'est pas encore dans votre PATH : ajoutez `export PATH=\"$HOME/.local/bin:$PATH\"` à votre `~/.zshrc` ou `~/.bashrc` et ouvrez un nouveau terminal.",
+  "ide-manual-path": "Si, dans un nouveau terminal, `epher-lsp --version` répond encore command not found, `~/.local/bin` n'est pas encore dans votre PATH : ajoutez `export PATH=\"$HOME/.local/bin:$PATH\"` à votre `~/.zshrc` ou `~/.bashrc`.",
   "ide-manual-sudo": "Optionnel : pour une installation à l'échelle du système, remplacez la ligne d'installation par `sudo install -m 0755 \"$f\" /usr/local/bin/epher-lsp` (droits administrateur requis). La voie utilisateur local ci-dessus est le défaut documenté.",
   "ide-download": "Tout se trouve sur la page des versions.",
   "ide-jetbrains-title": "IDE JetBrains",

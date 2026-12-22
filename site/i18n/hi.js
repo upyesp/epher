@@ -270,7 +270,7 @@ window.EPHER_I18N["hi"] = {
   "ide-th-binary": "निकालने के बाद",
   "ide-manual-p2": "Windows PATH बदलाव केवल नए टर्मिनल पर लागू होता है: एक नया टर्मिनल खोलें और पुष्टि करने के लिए `epher-lsp --version` चलाएँ।",
   "ide-manual-p3": "ये कमांड सर्वर को आपके डाउनलोड फ़ोल्डर में डाउनलोड करके `~/.local/bin` में इंस्टॉल कर देते हैं:",
-  "ide-manual-path": "अगर `epher-lsp --version` command not found बताए, तो `~/.local/bin` अभी आपके PATH में नहीं है: `export PATH=\"$HOME/.local/bin:$PATH\"` को अपनी `~/.zshrc` या `~/.bashrc` में जोड़ें और एक नया टर्मिनल खोलें।",
+  "ide-manual-path": "एक नए टर्मिनल में अगर `epher-lsp --version` अभी भी command not found बताए, तो `~/.local/bin` अभी आपके PATH में नहीं है: `export PATH=\"$HOME/.local/bin:$PATH\"` को अपनी `~/.zshrc` या `~/.bashrc` में जोड़ें।",
   "ide-manual-sudo": "वैकल्पिक: पूरे सिस्टम के लिए इंस्टॉल करने के लिए इंस्टॉल वाली लाइन को `sudo install -m 0755 \"$f\" /usr/local/bin/epher-lsp` से बदलें (एडमिनिस्ट्रेटर अधिकार ज़रूरी)। ऊपर वाला यूज़र-लोकल रास्ता ही दस्तावेज़ों में बताया गया डिफ़ॉल्ट है।",
   "ide-download": "सब कुछ रिलीज़ पृष्ठ पर है।",
   "ide-jetbrains-title": "JetBrains IDE",

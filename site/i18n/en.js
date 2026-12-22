@@ -275,7 +275,7 @@ window.EPHER_I18N["en"] = {
   "ide-th-asset": "Release asset",
   "ide-th-binary": "After extracting",
   "ide-manual-p3": "These commands download the server into your Downloads folder and install it into `~/.local/bin`:",
-  "ide-manual-path": "If `epher-lsp --version` reports command not found, `~/.local/bin` is not on your PATH yet: add `export PATH=\"$HOME/.local/bin:$PATH\"` to your `~/.zshrc` or `~/.bashrc` and open a fresh terminal.",
+  "ide-manual-path": "In a fresh terminal, if `epher-lsp --version` still reports command not found, `~/.local/bin` is not on your PATH yet: add `export PATH=\"$HOME/.local/bin:$PATH\"` to your `~/.zshrc` or `~/.bashrc`.",
   "ide-manual-sudo": "Optional: for a system-wide install, replace the install line with `sudo install -m 0755 \"$f\" /usr/local/bin/epher-lsp` (needs administrator rights). The user-local route above is the documented default.",
   "ide-manual-posix": "macOS and Linux:",
   "ide-manual-windows": "Windows (PowerShell):",

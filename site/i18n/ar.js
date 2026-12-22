@@ -270,7 +270,7 @@ window.EPHER_I18N["ar"] = {
   "ide-th-binary": "بعد الاستخراج",
   "ide-manual-p2": "ينطبق تغيير PATH على الطرفيات الجديدة فقط: افتح طرفية جديدة وشغّل `epher-lsp --version` للتأكيد.",
   "ide-manual-p3": "تنزّل هذه الأوامر الخادم إلى مجلد التنزيلات وتثبّته في `~/.local/bin`:",
-  "ide-manual-path": "إذا أبلغ `epher-lsp --version` عن command not found، فإن `~/.local/bin` ليس في PATH بعد: أضف `export PATH=\"$HOME/.local/bin:$PATH\"` إلى `~/.zshrc` أو `~/.bashrc` وافتح طرفية جديدة.",
+  "ide-manual-path": "في طرفية جديدة، إذا ما زال `epher-lsp --version` يُبلغ عن command not found، فإن `~/.local/bin` ليس في PATH بعد: أضف `export PATH=\"$HOME/.local/bin:$PATH\"` إلى `~/.zshrc` أو `~/.bashrc`.",
   "ide-manual-sudo": "اختياري: للتثبيت على مستوى النظام، استبدل سطر التثبيت بـ `sudo install -m 0755 \"$f\" /usr/local/bin/epher-lsp` (يتطلب صلاحيات المدير). المسار المحلي للمستخدم أعلاه هو الافتراضي الموثّق.",
   "ide-download": "كل شيء في صفحة الإصدارات.",
   "ide-jetbrains-title": "IDE JetBrains",
