@@ -23,8 +23,8 @@ side panel, no print statements: the editor *is* the calculator.
 ## What you get
 
 - **Answers inline**: each statement's result renders next to its
-  line: `x = 40 + 2` shows `= 42`, as inlay hints. Inlay hints need
-  Emacs 30 or newer.
+  line: `x = 40 + 2` shows `= 42`, as inlay hints. Inlay hints work
+  out of the box on Emacs 29 or newer.
 - **Units that convert**: `6371 km`, `55 mile/hr`, `30 deg` are
   quantities, not comments. `speed in km/hr` converts; the answer
   carries the right unit.
@@ -47,7 +47,10 @@ side panel, no print statements: the editor *is* the calculator.
 
 - **Completion**: the whole catalog (math, astronomy, statistics),
   your own definitions, keywords, and snippets for the common
-  statement shapes.
+  statement shapes. If Emacs is new to you: in stock Emacs, TAB
+  indents the line rather than completing; completion is `C-M-i`
+  (Esc then TAB in a terminal), or set `tab-always-indent` to
+  `complete` to make TAB complete once the line needs no indenting.
 
 ![Completion offers a catalog name with its documentation](https://github.com/upyesp/epher/raw/HEAD/clients/emacs/images/completion.png)
 
@@ -214,7 +217,7 @@ locally after that.
 ## Requirements
 
 - Emacs 29.1 or newer, for the built-in eglot; the inlay hints that
-  carry the inline answers need Emacs 30. lsp-mode is optional;
+  carry the inline answers are enabled by default. lsp-mode is optional;
   see [Using lsp-mode](#using-lsp-mode).
 - The `epher-lsp` binary for your platform, on `exec-path` or named
   in `epher-server-program`.
