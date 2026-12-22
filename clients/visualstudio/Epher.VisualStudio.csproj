@@ -123,6 +123,10 @@
          System.Design; without the reference the compiler cannot see
          AddCommand (CS0012/CS1061). -->
     <Reference Include="System.Design" />
+    <!-- VSColorTheme.GetThemedColor returns System.Drawing.Color
+         (EpherRun.PaletteForTheme, ADR-0102); a GAC framework
+         assembly, so it never rides the vsix. -->
+    <Reference Include="System.Drawing" />
     <Reference Include="System.ComponentModel.Composition" />
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.Net.Http" />

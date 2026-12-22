@@ -606,3 +606,70 @@ total + base";
 
     Ok(())
 }
+
+// ===== the run documents' palette (ADR-0102) =====
+
+fn run_svgs(client: &mut Client, uri: &Uri, palette: Option<&str>) -> Vec<String> {
+    let mut params = json!({ "textDocument": { "uri": uri.to_string() } });
+    if let Some(palette) = palette {
+        params["palette"] = json!(palette);
+    }
+    let id = client.request("epher/run", params);
+    let response = client.response(id);
+    assert!(response.error.is_none(), "run succeeds: {:?}", response.error);
+    let result = response.result.expect("run report");
+    result["svgs"]
+        .as_array()
+        .expect("svgs")
+        .iter()
+        .map(|svg| svg.as_str().expect("svg document").to_string())
+        .collect()
+}
+
+#[test]
+fn the_run_paints_the_default_canvas_without_a_palette_parameter() -> Result<(), Box<dyn Error>> {
+    let mut client = start()?;
+    let uri = open(&mut client, "memo://canvas-default.epher", "graph sin(x) from 0 to 6\n");
+    let _ = client.diagnostics();
+    let svgs = run_svgs(&mut client, &uri, None);
+    assert_eq!(svgs.len(), 1);
+    assert!(
+        svgs[0].contains("<rect x=\"0\" y=\"0\" width=\"640\" height=\"400\" fill=\"#141416\""),
+        "the dark canvas paints behind the drawing: {}",
+        svgs[0]
+    );
+    Ok(())
+}
+
+#[test]
+fn the_run_wears_the_requested_palette() -> Result<(), Box<dyn Error>> {
+    let mut client = start()?;
+    let light = open(&mut client, "memo://canvas-light.epher", "graph sin(x) from 0 to 6\n");
+    let _ = client.diagnostics();
+    let svgs = run_svgs(&mut client, &light, Some("light"));
+    assert_eq!(svgs.len(), 1);
+    assert!(svgs[0].contains("fill=\"#f7f8f8\""), "the light canvas: {}", svgs[0]);
+    assert!(svgs[0].contains("stroke: #0e8074"), "the light curve: {}", svgs[0]);
+
+    // Case-insensitive names, and the night theme reaches the client too.
+    let night = open(&mut client, "memo://canvas-night.epher", "graph sin(x) from 0 to 6\n");
+    let _ = client.diagnostics();
+    let svgs = run_svgs(&mut client, &night, Some("  NIGHT  "));
+    assert!(svgs[0].contains("fill=\"#0d0000\""), "the night canvas: {}", svgs[0]);
+    Ok(())
+}
+
+#[test]
+fn an_unknown_palette_falls_back_to_dark() -> Result<(), Box<dyn Error>> {
+    let mut client = start()?;
+    let uri = open(&mut client, "memo://canvas-bogus.epher", "graph sin(x) from 0 to 6\n");
+    let _ = client.diagnostics();
+    let svgs = run_svgs(&mut client, &uri, Some("solarized"));
+    assert_eq!(svgs.len(), 1);
+    assert!(
+        svgs[0].contains("fill=\"#141416\""),
+        "the fallback canvas: {}",
+        svgs[0]
+    );
+    Ok(())
+}

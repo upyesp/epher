@@ -96,7 +96,10 @@ answer or error as a row anchored to its source line, and every 2D or
 nothing are not rows; the pane is the script's output, not a
 re-reading of the script. Rows carry the result pane's presentation
 (ADR-0078): setup echo dim, the answer emphasized, ✓/✗ on checks,
-matrices as grids, long lists folded behind a button; where the IDE
+matrices as grids, long lists folded behind a button. Each graph
+wears the IDE theme's palette and paints it as its own canvas
+(ADR-0102), so the picture keeps its contrast on the pane's background
+whatever theme the IDE runs. Where the IDE
 lacks the embedded browser, the same tiers render as plain Swing
 rows.
 

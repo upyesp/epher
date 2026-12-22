@@ -56,7 +56,9 @@ side panel, no print statements: the editor *is* the calculator.
   the verbatim output, and **Epher: Copy Statement Verbatim** yanks
   the row's verbatim output (copy never sees the shaped text). Every
   graph the run produced is written as an SVG file under the package
-  storage and opened with the system viewer.
+  storage and opened with the system viewer; each file paints its own
+  dark canvas (ADR-0102), so it is legible in any viewer, light or
+  dark.
 - **Unsaved tabs**: a buffer that has never been saved works like a
   file, diagnostics, answers, completion and the run command
   included, as long as its syntax is epher.

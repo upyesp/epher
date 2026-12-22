@@ -261,7 +261,9 @@ internal class EpherResultsPanel : JPanel(BorderLayout()), Disposable {
     // data-line attributes stay on the rows: click-to-reveal needs a
     // JS bridge into the IDE, a planned follow-up (see README). The
     // fold toggle and the scroll to the answer are plain JS, so they
-    // work here too.
+    // work here too. No background rides the .graph rule: each graph
+    // document paints its own canvas in the palette the run requested
+    // (ADR-0102), so the pane never contradicts the picture.
     private fun reportHtml(report: RunReport): String {
         val c = palette()
         val rows = report.statements
@@ -314,7 +316,7 @@ internal class EpherResultsPanel : JPanel(BorderLayout()), Disposable {
               button.more { background: none; border: none; color: ${c.muted}; cursor: pointer;
                 font: inherit; padding: 0 4px; text-decoration: underline; }
               .graph { margin: 10px 0; }
-              .graph svg { width: 100%; height: auto; background: #ffffff; border-radius: 4px; }
+              .graph svg { width: 100%; height: auto; border-radius: 4px; }
               .empty { color: ${c.muted}; font-style: italic; }
             </style>
             </head>

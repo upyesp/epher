@@ -63,7 +63,9 @@ side panel, no print statements: the editor *is* the calculator.
   file and handed to the platform viewer: `open` on macOS (terminal
   frame included), `browse-url` on a graphic display, `xdg-open` in a
   desktop-session terminal; when no viewer is available the echo area
-  names the saved files instead of failing. `g` re-runs the script,
+  names the saved files instead of failing. Each file paints its own
+  dark canvas (ADR-0102), so the graph is legible in any viewer, light
+  or dark. `g` re-runs the script,
   `w` copies the row's verbatim output, `q` closes the buffer.
 
 ![The epher run buffer with the per-statement transcript and the graph paths](https://github.com/upyesp/epher/raw/HEAD/clients/emacs/images/results.png)

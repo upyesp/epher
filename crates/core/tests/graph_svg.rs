@@ -365,3 +365,64 @@ fn implicit_relation_exports_as_polylines() {
     );
     assert!(doc.contains("</svg>"), "a complete document");
 }
+
+// ===== the painted canvas (ADR-0102) =====
+
+#[test]
+fn with_canvas_paints_the_palette_behind_every_layer() {
+    let doc = graph_svg(&[curve("sin(x)")], &[], None, true, DEFAULT_STROKE_WIDTH);
+    let painted = epher_core::graph_svg::with_canvas(&doc, epher_core::graph_svg::SvgPalette::Dark);
+    // The canvas rect sits between the embedded style and the first
+    // drawn layer, so the paint stays behind everything.
+    let style_end = painted.find("</style>").expect("the embedded style");
+    let rect_start = painted.find("<rect x=\"0\" y=\"0\"").expect("the canvas rect");
+    assert!(rect_start > style_end, "the canvas follows the style");
+    let first_layer = painted.find("class=\"grid\"").expect("the first drawn layer");
+    assert!(rect_start < first_layer, "the canvas paints behind the layers");
+    // The dark canvas, in the document's own 640x400 size.
+    assert!(painted.contains("width=\"640\" height=\"400\""), "{painted}");
+    assert!(painted.contains("fill=\"#141416\""), "{painted}");
+    // The palette decides the paint: the light canvas differs.
+    let light = epher_core::graph_svg::with_canvas(&doc, epher_core::graph_svg::SvgPalette::Light);
+    assert!(light.contains("fill=\"#f7f8f8\""), "{light}");
+    // The exports stay transparent: the plain document carries no canvas.
+    assert!(!doc.contains("<rect x=\"0\" y=\"0\""), "{doc}");
+}
+
+#[test]
+fn with_canvas_covers_the_letterboxed_3d_frame_and_the_legend_band() {
+    let surface = epher_core::graph::sample_surface("x ^ 2 - y ^ 2", 20, &Env::default()).unwrap();
+    let doc = graph3d_svg(&[surface], &epher_core::graph::View3D::default(), DEFAULT_STROKE_WIDTH)
+        .expect("a 3D document");
+    let painted = epher_core::graph_svg::with_canvas(&doc, epher_core::graph_svg::SvgPalette::Dark);
+    assert!(painted.contains("<rect x=\"0\" y=\"0\" width=\"640\" height=\"400\""), "{painted}");
+
+    // A legend band grows the viewBox; the canvas follows the grown
+    // frame, not the bare 400.
+    let legend = vec![epher_core::graph_svg::LegendEntry {
+        color: "#2dd4bf".to_string(),
+        caption: "sin(x)".to_string(),
+    }];
+    let banded = epher_core::graph_svg::graph_svg_styled(
+        &[(0, curve("sin(x)"))],
+        &[],
+        None,
+        true,
+        DEFAULT_STROKE_WIDTH,
+        epher_core::graph_svg::SvgPalette::Dark,
+        &legend,
+    );
+    let painted = epher_core::graph_svg::with_canvas(&banded, epher_core::graph_svg::SvgPalette::Dark);
+    assert!(
+        !painted.contains("width=\"640\" height=\"400\""),
+        "the band grows the frame: {painted}"
+    );
+}
+
+#[test]
+fn with_canvas_leaves_foreign_documents_alone() {
+    assert_eq!(
+        epher_core::graph_svg::with_canvas("not an svg", epher_core::graph_svg::SvgPalette::Dark),
+        "not an svg"
+    );
+}

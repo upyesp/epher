@@ -83,7 +83,10 @@ transcript, clickable back to its lines, plus every graph the run
 produced as inline SVG. The pane renders the calculator's
 presentation (ADR-0078): setup echo dim, the answer emphasized,
 ✓/✗ on checks, matrices as grids, long lists behind a "+n more"
-button; copy always sends the line verbatim.
+button; copy always sends the line verbatim. Each graph wears the
+editor theme's palette and paints it as its own canvas (ADR-0102), so
+every line, axis, and point of interest keeps its contrast in a light
+editor and a dark one alike.
 
 Markdown files join the same road (ADR-0088): a `.md` file that
 contains `epher` code fences gets the **Run script** CodeLens,

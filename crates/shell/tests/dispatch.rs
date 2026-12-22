@@ -194,3 +194,67 @@ fn a_variable_named_graph_stays_yours() {
     // Not a dispatched piece, so the evaluator sees the assignment.
     assert!(!is_dispatched_piece("graphed = 42"));
 }
+
+// ===== the run's pane documents (ADR-0102) =====
+
+#[test]
+fn the_plain_run_keeps_transparent_documents() {
+    // run_script serves the hosted facade and the exports' byte
+    // contract: no canvas rect, the default dark palette.
+    let run = run("graph sin(x) from 0 to 6");
+    assert_eq!(run.svgs.len(), 1);
+    assert!(
+        !run.svgs[0].contains("<rect x=\"0\" y=\"0\""),
+        "no painted canvas: {}",
+        run.svgs[0]
+    );
+    assert!(run.svgs[0].contains("stroke: #2dd4bf"), "the dark palette");
+}
+
+#[test]
+fn themed_runs_paint_their_canvas_in_the_requested_palette() {
+    let localizer = epher_i18n::Localizer::resolve(None, &[]);
+    let light = epher_shell::run_script_themed(
+        "graph sin(x) from 0 to 6",
+        &localizer,
+        epher_core::graph_svg::SvgPalette::Light,
+        true,
+    );
+    assert_eq!(light.svgs.len(), 1);
+    assert!(light.svgs[0].contains("<rect x=\"0\" y=\"0\""), "the canvas");
+    assert!(light.svgs[0].contains("fill=\"#f7f8f8\""), "the light paint");
+    assert!(
+        light.svgs[0].contains("stroke: #0e8074"),
+        "curve-0 wears the light accent: {}",
+        light.svgs[0]
+    );
+
+    // The 3D document paints too, letterboxed frame included.
+    let dark3d = epher_shell::run_script_themed(
+        "graph3d sin(x)*cos(y)",
+        &localizer,
+        epher_core::graph_svg::SvgPalette::Dark,
+        true,
+    );
+    assert_eq!(dark3d.svgs.len(), 1);
+    assert!(
+        dark3d.svgs[0]
+            .contains("<rect x=\"0\" y=\"0\" width=\"640\" height=\"400\""),
+        "the 3D canvas: {}",
+        dark3d.svgs[0]
+    );
+}
+
+#[test]
+fn themed_runs_without_a_canvas_stay_transparent() {
+    let localizer = epher_i18n::Localizer::resolve(None, &[]);
+    let run = epher_shell::run_script_themed(
+        "graph sin(x) from 0 to 6",
+        &localizer,
+        epher_core::graph_svg::SvgPalette::Light,
+        false,
+    );
+    assert_eq!(run.svgs.len(), 1);
+    assert!(!run.svgs[0].contains("<rect x=\"0\" y=\"0\""));
+    assert!(run.svgs[0].contains("stroke: #0e8074"), "the palette holds");
+}

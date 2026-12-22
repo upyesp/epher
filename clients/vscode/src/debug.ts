@@ -28,6 +28,18 @@ import * as vscode from "vscode";
 // (results.ts owns the `epher/run` request and exports the type).
 import { runnableDocument, type RunClient, type RunPane } from "./results";
 
+/** The palette the run's graph documents wear (ADR-0102): the active
+ *  editor theme decides, so a light editor asks for the light palette
+ *  and everything else (dark, both high-contrast kinds) asks for the
+ *  dark one. The server paints the palette's canvas into the document,
+ *  so the pane paints nothing behind the graph itself. */
+function paletteForTheme(): string {
+  const kind = vscode.window.activeColorTheme.kind;
+  return kind === vscode.ColorThemeKind.Light || kind === vscode.ColorThemeKind.HighContrastLight
+    ? "light"
+    : "dark";
+}
+
 /** A DAP message, typed loosely: the inline transport passes plain
  *  objects, and the run-only adapter touches a small, stable subset. */
 type DapMessage = {
@@ -149,6 +161,10 @@ class EpherRunSession implements vscode.DebugAdapter {
     try {
       const report = await client.sendRequest("epher/run", {
         textDocument: { uri: target.toString() },
+        // The graph documents wear the editor theme's palette and paint
+        // it as their canvas (ADR-0102), so every element keeps the
+        // contrast the palette was checked for inside this pane.
+        palette: paletteForTheme(),
       });
       let errors = 0;
       for (const statement of report.statements) {

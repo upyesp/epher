@@ -93,7 +93,10 @@ browser frame, dockable like any document.
 - Text answers and errors are anchored to their statements: every row
   carries the line it came from, and error rows render as errors.
 - Every 2D and 3D graph the run produced renders inline in a Graphs
-  section, as the SVGs the language server captures in memory.
+  section, as the SVGs the language server captures in memory. The run
+  reads the shell's theme and the graphs wear the matching palette,
+  painting it as their own canvas (ADR-0102), so lines, axes, labels,
+  and points of interest stay legible in dark and light setups alike.
 - The run uses its own short-lived epher-lsp session beside the
   language-client session the editing features ride on, so a run never
   disturbs inline answers, diagnostics, or completion. The buffer text
