@@ -5,6 +5,20 @@ language changes independently; the extension bundles the shared
 grammar, snippets, and the WebAssembly language server of whatever
 epher release built it.
 
+## 0.9.45 - 2026-12-22
+
+The results pane's graphs are legible in every theme (ADR-0102). The
+graph documents the language server renders now paint the canvas they
+were drawn for: a light editor asks for the light palette and a dark
+editor for the dark one, and each document carries its own background,
+so lines, axes, tick labels, points of interest, and the curves keep
+their contrast instead of nearly vanishing on the white the pane used
+to paint behind them. The same fix runs through the other run
+surfaces: the JetBrains results pane and the Visual Studio results
+page ask for their IDE's palette, and the SVG files the text-first
+editors hand to the system viewer carry their canvas with them, so
+they read on any viewer.
+
 ## 0.9.19 - 2026-11-21
 
 F5 and Ctrl+F5 in a markdown file with epher code blocks now run the
