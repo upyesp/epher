@@ -312,7 +312,7 @@ window.EPHER_I18N["en"] = {
   "ide-sublime-packagecontrol": "find epher on the Package Control package manager",
   "ide-sublime-link": "Download epher-sublime.zip",
   "ide-emacs-title": "Emacs",
-  "ide-emacs-p1": "Ready-made Emacs glue: an `epher-mode` with baseline highlighting, filetype detection, and the LSP wiring around the same release binary, eglot on Emacs 29 or newer (built in), or lsp-mode if you prefer. Diagnostics, inline answers as inlay hints, hover, completion, definition jumps, and epher code blocks inside markdown files. Inlay hints need Emacs 30 or newer; the rest works on Emacs 29.",
+  "ide-emacs-p1": "Ready-made Emacs glue: an `epher-mode` with baseline highlighting, filetype detection, and the LSP wiring around the same release binary, eglot on Emacs 29 or newer (built in), or lsp-mode if you prefer. Diagnostics, inline answers as inlay hints, hover, completion, definition jumps, and epher code blocks inside markdown files. Inlay hints work out of the box on Emacs 29 or newer.",
   "ide-emacs-tab-note": "If Emacs is new to you: in stock Emacs, TAB indents the line rather than completing; completion is `C-M-i` (Esc then TAB in a terminal), or set `tab-always-indent` to `complete` to make TAB complete once the line needs no indenting.",
   "ide-emacs-link": "Download epher-emacs.zip",
   "ide-emacs-step1": "Step 1, the extension: download epher-emacs.zip and unzip it into `~/.emacs.d/lisp`, which leaves the extension at `~/.emacs.d/lisp/epher-emacs/epher.el`:",

@@ -304,7 +304,7 @@ window.EPHER_I18N["ar"] = {
   "ide-sublime-packagecontrol": "ابحث عن epher في مدير حزم Package Control",
   "ide-sublime-link": "نزّل epher-sublime.zip",
   "ide-emacs-title": "Emacs",
-  "ide-emacs-p1": "غراء Emacs جاهز: `epher-mode` مع تلوين أساسي وكشف لنوع الملف وتوصيل LSP حول نفس الثنائي من الإصدار: eglot على Emacs 29 أو أحدث (مدمج)، أو lsp-mode إن فضّلت ذلك. التشخيصات، والإجابات المضمّنة كتلميحات داخلية، والتلميحات، والإكمال، والقفز إلى التعريفات، وكتل كود epher داخل ملفات markdown. التلميحات الداخلية تحتاج إلى Emacs 30 أو أحدث؛ والباقي يعمل على Emacs 29.",
+  "ide-emacs-p1": "غراء Emacs جاهز: `epher-mode` مع تلوين أساسي وكشف لنوع الملف وتوصيل LSP حول نفس الثنائي من الإصدار: eglot على Emacs 29 أو أحدث (مدمج)، أو lsp-mode إن فضّلت ذلك. التشخيصات، والإجابات المضمّنة كتلميحات داخلية، والتلميحات، والإكمال، والقفز إلى التعريفات، وكتل كود epher داخل ملفات markdown. التلميحات الداخلية تعمل مباشرة على Emacs 29 أو أحدث.",
   "ide-emacs-link": "نزّل epher-emacs.zip",
   "ide-emacs-step1": "الخطوة 1، الإضافة: نزّل epher-emacs.zip وفك ضغطه في `~/.emacs.d/lisp`؛ وبذلك تكون الإضافة في `~/.emacs.d/lisp/epher-emacs/epher.el`:",
   "ide-emacs-elisp": "ثم أخبر Emacs أين الإضافة: الصق السطرين في ملف init، أو قيّمهما بـ `M-:` للتجربة الأولى:",

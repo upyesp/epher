@@ -304,7 +304,7 @@ window.EPHER_I18N["es"] = {
   "ide-sublime-packagecontrol": "encuentra epher en el gestor de paquetes Package Control",
   "ide-sublime-link": "Descargar epher-sublime.zip",
   "ide-emacs-title": "Emacs",
-  "ide-emacs-p1": "Pegamento listo para Emacs: un `epher-mode` con resaltado básico, detección del tipo de archivo y el cableado LSP alrededor del mismo binario de la versión, eglot en Emacs 29 o superior (integrado), o lsp-mode si lo prefieres. Diagnósticos, respuestas en línea como inlay hints, hover, autocompletado, saltos a definiciones y bloques de código epher dentro de archivos markdown. Las inlay hints necesitan Emacs 30 o posterior; el resto funciona en Emacs 29.",
+  "ide-emacs-p1": "Pegamento listo para Emacs: un `epher-mode` con resaltado básico, detección del tipo de archivo y el cableado LSP alrededor del mismo binario de la versión, eglot en Emacs 29 o superior (integrado), o lsp-mode si lo prefieres. Diagnósticos, respuestas en línea como inlay hints, hover, autocompletado, saltos a definiciones y bloques de código epher dentro de archivos markdown. Las inlay hints funcionan sin configuración adicional en Emacs 29 o posterior.",
   "ide-emacs-link": "Descargar epher-emacs.zip",
   "ide-emacs-step1": "Paso 1, la extensión: descarga epher-emacs.zip y descomprímelo en `~/.emacs.d/lisp`; la extensión queda en `~/.emacs.d/lisp/epher-emacs/epher.el`:",
   "ide-emacs-elisp": "Luego dile a Emacs dónde está la extensión: pega las dos líneas en tu archivo init, o evalúalas con `M-:` para una primera prueba:",

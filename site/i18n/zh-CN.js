@@ -304,7 +304,7 @@ window.EPHER_I18N["zh-CN"] = {
   "ide-sublime-packagecontrol": "在 Package Control 包管理器中查找 epher",
   "ide-sublime-link": "下载 epher-sublime.zip",
   "ide-emacs-title": "Emacs",
-  "ide-emacs-p1": "开箱即用的 Emacs 胶水：`epher-mode` 提供基础高亮、文件类型检测，并围绕同一个发布二进制接好 LSP：Emacs 29 或更高版本用内置的 eglot，也可以用 lsp-mode。诊断、以内联提示呈现的答案、悬停、补全、跳转到定义，以及 markdown 文件中的 epher 代码块一应俱全。内联提示需要 Emacs 30 或更高版本；其余功能在 Emacs 29 上可用。",
+  "ide-emacs-p1": "开箱即用的 Emacs 胶水：`epher-mode` 提供基础高亮、文件类型检测，并围绕同一个发布二进制接好 LSP：Emacs 29 或更高版本用内置的 eglot，也可以用 lsp-mode。诊断、以内联提示呈现的答案、悬停、补全、跳转到定义，以及 markdown 文件中的 epher 代码块一应俱全。内联提示在 Emacs 29 或更高版本上无需配置即可使用。",
   "ide-emacs-link": "下载 epher-emacs.zip",
   "ide-emacs-step1": "第 1 步，扩展：下载 epher-emacs.zip 并解压到 `~/.emacs.d/lisp`，扩展位于 `~/.emacs.d/lisp/epher-emacs/epher.el`：",
   "ide-emacs-elisp": "然后告诉 Emacs 扩展在哪里：把这两行粘贴到 init 文件里，或者先用 `M-:` 求值试一试：",
