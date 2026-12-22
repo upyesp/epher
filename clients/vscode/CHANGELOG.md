@@ -5,6 +5,21 @@ language changes independently; the extension bundles the shared
 grammar, snippets, and the WebAssembly language server of whatever
 epher release built it.
 
+## 0.9.46 - 2026-12-22
+
+The install and editor docs tell the truth. The Any LSP page names what
+the downloads really unpack to (the archives produce names like
+epher-lsp-linux-x86_64), and its POSIX install command puts
+~/.local/bin on the PATH for its own version check, so a first install
+prints its version on a fresh machine instead of command not found. The
+Emacs section and README no longer claim inlay hints need Emacs 30: the
+built-in eglot has enabled them by default since Emacs 29.1, which is
+now the stated floor. A note for readers new to Emacs explains that TAB
+indents the line and completion is C-M-i, or set tab-always-indent to
+complete to make TAB complete once the line needs no indenting. Every
+correction here came from walking a fresh Linux Mint machine through
+the whole install.
+
 ## 0.9.45 - 2026-12-22
 
 The results pane's graphs are legible in every theme (ADR-0102). The
