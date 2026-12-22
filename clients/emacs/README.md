@@ -47,7 +47,10 @@ side panel, no print statements: the editor *is* the calculator.
 
 - **Completion**: the whole catalog (math, astronomy, statistics),
   your own definitions, keywords, and snippets for the common
-  statement shapes.
+  statement shapes. If Emacs is new to you: in stock Emacs, TAB
+  indents the line rather than completing; completion is `C-M-i`
+  (Esc then TAB in a terminal), or set `tab-always-indent` to
+  `complete` to make TAB complete once the line needs no indenting.
 
 ![Completion offers a catalog name with its documentation](https://github.com/upyesp/epher/raw/HEAD/clients/emacs/images/completion.png)
 
