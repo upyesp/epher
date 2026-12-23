@@ -625,11 +625,11 @@ fn patch_mesh(el: &web_sys::Element, content: &str) -> bool {
             return false;
         };
         for (name, value) in &elem.attrs {
-            let mutable = match (elem.tag.as_str(), name.as_str()) {
-                ("polyline", "points" | "stroke-opacity" | "stroke-width") => true,
-                ("line", "x1" | "y1" | "x2" | "y2" | "stroke-width") => true,
-                _ => false,
-            };
+            let mutable = matches!(
+                (elem.tag.as_str(), name.as_str()),
+                ("polyline", "points" | "stroke-opacity" | "stroke-width")
+                    | ("line", "x1" | "y1" | "x2" | "y2" | "stroke-width")
+            );
             if mutable {
                 let _ = kid.set_attribute(name, value);
             }
