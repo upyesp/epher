@@ -4798,8 +4798,8 @@ fn handle_mouse(
             // the table-of-contents rows act (ADR-0018 amendment),
             // everything else scrolls by wheel and is inert to clicks.
             if areas.guide {
-                for i in 0..areas.guide_toc_len {
-                    if inside(areas.guide_toc[i], col, row) {
+                for (i, toc_entry) in areas.guide_toc.iter().enumerate().take(areas.guide_toc_len) {
+                    if inside(*toc_entry, col, row) {
                         app.guide_jump(i);
                     }
                 }

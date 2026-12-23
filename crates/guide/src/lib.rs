@@ -576,6 +576,11 @@ mod tests {
         if manifest.join("en.md").is_file() {
             return manifest;
         }
+        // The walk assumes the test binary lives under the checkout
+        // being tested (true for cargo's default per-checkout target
+        // dir; a shared CARGO_TARGET_DIR defeats it, in which case the
+        // function falls back to the manifest path and the error names
+        // what was tried).
         if let Some(exe) = exe {
             for dir in exe.ancestors().skip(1) {
                 let candidate = dir.join("site/guide");
@@ -595,6 +600,14 @@ mod tests {
         // which always sits in the checkout cargo is testing
         // (<checkout>/target/debug/deps/).
         let base = std::env::temp_dir().join(format!("epher-guide-resolve-{}", std::process::id()));
+        // Removes the temp tree even when an assertion below fails.
+        struct TempGuard(std::path::PathBuf);
+        impl Drop for TempGuard {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let _guard = TempGuard(base.clone());
         let repo = base.join("repo");
         std::fs::create_dir_all(repo.join("crates/guide")).unwrap();
         std::fs::create_dir_all(repo.join("site/guide")).unwrap();
@@ -617,7 +630,6 @@ mod tests {
             resolve_guide_dir(&dead, None),
             dead.join("../../site/guide")
         );
-        std::fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]

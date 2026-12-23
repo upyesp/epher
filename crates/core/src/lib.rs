@@ -4002,8 +4002,8 @@ pub fn is_unit_token(token: &str) -> bool {
     unit_def_with_prefix(token).is_some()
 }
 
-/// The old unit_suffix spelling: keep `unit_factor` for the handful of
-/// callers that only need the SI factor (none today: see ADR-0046).
+/// The old unit_suffix spelling: no callers exist today; kept
+/// deliberately as the SI-factor helper for the ADR-0046 units work.
 #[allow(dead_code)]
 fn unit_factor(token: &str) -> Option<f64> {
     unit_def_with_prefix(token).map(|u| u.factor)

@@ -106,9 +106,9 @@ fn the_export_palette_matches_the_stylesheet() {
             "{theme}: curve-0 keeps tracking --accent"
         );
         assert_eq!(c.curves[0], c.accent, "{theme}: curve-0 is the accent");
-        for n in 1..4 {
+        for (n, curve) in c.curves.iter().enumerate().skip(1) {
             assert_eq!(
-                c.curves[n],
+                *curve,
                 rule_value(&css, &curve_rule(theme, n)),
                 "{theme}: curve-{n}"
             );
