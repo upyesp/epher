@@ -40,7 +40,7 @@ fn real_main() -> i32 {
         }
         Action::Repl => epher_cli::run_repl(),
         Action::HelpManual => return epher_cli::help::manual(),
-        Action::HelpTopic(topic) => return epher_cli::help::topic(&topic),
+        Action::HelpTopic(topic) => epher_cli::help::topic(&topic),
         Action::Tui | Action::Gui(_) => {
             epher_cli::term::error(
                 "the tui/gui frontends are part of the unified `epher` binary, not this dev binary",
