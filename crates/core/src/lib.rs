@@ -6523,8 +6523,8 @@ static SUPPLEMENTARY_CATALOG: &[CatalogEntry] = &[
     CatalogEntry {
         name: "randn",
         kind: CatalogKind::Function,
-        signature: "randn()",
-        description: "standard normal draw (Box–Muller)",
+        signature: "randn(mu, sigma)",
+        description: "normal draw with mean `mu` and standard deviation `sigma` (Box–Muller)",
     },
     CatalogEntry {
         name: "satphen",
