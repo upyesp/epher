@@ -5412,7 +5412,7 @@ static BUILTIN_CATALOG: &[CatalogEntry] = &[
         name: "dist",
         kind: CatalogKind::Function,
         signature: "dist(body, jd)",
-        description: "distance, km",
+        description: "distance in AU",
     },
     CatalogEntry {
         name: "e",
@@ -6397,8 +6397,8 @@ static SUPPLEMENTARY_CATALOG: &[CatalogEntry] = &[
     CatalogEntry {
         name: "airmass",
         kind: CatalogKind::Function,
-        signature: "airmass(body, jd, lat, lon)",
-        description: "relative airmass along the line of sight",
+        signature: "airmass(alt)",
+        description: "the sec(z) airmass for altitude `alt` in degrees",
     },
     CatalogEntry {
         name: "anova",
@@ -6428,7 +6428,7 @@ static SUPPLEMENTARY_CATALOG: &[CatalogEntry] = &[
         name: "diam",
         kind: CatalogKind::Function,
         signature: "diam(body, jd)",
-        description: "angular diameter, arcseconds",
+        description: "angular diameter, degrees",
     },
     CatalogEntry {
         name: "dist_mod",
@@ -6529,32 +6529,32 @@ static SUPPLEMENTARY_CATALOG: &[CatalogEntry] = &[
     CatalogEntry {
         name: "satphen",
         kind: CatalogKind::Function,
-        signature: "satphen(moon, jd)",
-        description: "the satellite's next phenomenon (occultation, transit, eclipse, shadow), as text",
+        signature: "satphen(planet, sat, jd)",
+        description: "the moon's state: 0 visible, 1 transit, 2 occulted, 3 in eclipse, 4 shadow transit",
     },
     CatalogEntry {
         name: "satsep",
         kind: CatalogKind::Function,
-        signature: "satsep(m1, m2, jd)",
-        description: "separation of two satellites, in Jupiter radii",
+        signature: "satsep(planet, sat, jd)",
+        description: "the moon's separation from the planet's centre, in arcseconds",
     },
     CatalogEntry {
         name: "satx",
         kind: CatalogKind::Function,
-        signature: "satx(moon, jd)",
-        description: "a Jupiter satellite's offset from Jupiter, in Jupiter radii (moon 1..4 = Io..Callisto)",
+        signature: "satx(planet, sat, jd)",
+        description: "a Jupiter or Saturn moon's offset from its planet, in planet radii (Jupiter `sat` 1..4 = Io..Callisto, Saturn 1..8 = Mimas..Iapetus)",
     },
     CatalogEntry {
         name: "saty",
         kind: CatalogKind::Function,
         signature: "saty(…)",
-        description: "a Jupiter satellite's offset from Jupiter, in Jupiter radii (moon 1..4 = Io..Callisto)",
+        description: "a Jupiter or Saturn moon's offset from its planet, in planet radii (Jupiter `sat` 1..4 = Io..Callisto, Saturn 1..8 = Mimas..Iapetus)",
     },
     CatalogEntry {
         name: "satz",
         kind: CatalogKind::Function,
         signature: "satz(…)",
-        description: "a Jupiter satellite's offset from Jupiter, in Jupiter radii (moon 1..4 = Io..Callisto)",
+        description: "a Jupiter or Saturn moon's offset from its planet, in planet radii (Jupiter `sat` 1..4 = Io..Callisto, Saturn 1..8 = Mimas..Iapetus)",
     },
     CatalogEntry {
         name: "september_equinox",
