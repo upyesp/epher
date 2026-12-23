@@ -497,7 +497,6 @@ fn repl_keeps_a_foreign_write_that_lands_mid_session() {
     wait_for_history(&store_dir, |t| t.contains("4+5"), "the foreign write");
     stdin.write_all(b"7-1\n").unwrap();
     stdin.flush().unwrap();
-    drop(stdin);
     let out = child.wait_with_output().unwrap();
     assert!(out.status.success());
     let stdout = String::from_utf8_lossy(&out.stdout);
@@ -542,7 +541,6 @@ fn repl_sees_a_foreign_binding_between_prompts() {
     wait_for_history(&store_dir, |t| t.contains("w = 7"), "the foreign binding");
     stdin.write_all(b"w + 1\n").unwrap();
     stdin.flush().unwrap();
-    drop(stdin);
     let out = child.wait_with_output().unwrap();
     assert!(out.status.success());
     let stdout = String::from_utf8_lossy(&out.stdout);
@@ -894,7 +892,7 @@ fn repl_load_runs_a_script_file_and_save_script_round_trips() {
                 .as_mut()
                 .unwrap()
                 .write_all(repl_input.as_bytes())?;
-            Ok(child.wait_with_output()?)
+            child.wait_with_output()
         })
         .unwrap();
     assert_eq!(

@@ -182,7 +182,7 @@ fn fenced_diagnostics_hints_and_hover_land_in_markdown_coordinates() -> Result<(
         "gamma's hover: {inside}"
     );
     assert!(
-        hover_at(&mut client, &uri, 0, 2).map_or(true, |v| v.is_null()),
+        hover_at(&mut client, &uri, 0, 2).is_none_or(|v| v.is_null()),
         "the prose line answers no hover"
     );
 
