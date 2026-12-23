@@ -33,6 +33,11 @@
 #     crates.io rather than a third-party action: the action's tarball
 #     downloads from codeload.github.com, which rate-limits) and
 #     macos-silicon.yml (same dist-before-workspace ordering).
+#   - On ubuntu the tauri-app crate's GTK/WebKit sys crates (glib-sys,
+#     gdk-sys, soup3-sys, webkit2gtk-sys, ...) fail their custom build
+#     commands unless the Linux tauri system libraries are present.
+#     The apt-get install mirrors build-installers.yml, the repo's
+#     canonical source for that dependency list.
 #   - No caching. A lint gate must see the real build; the workspace
 #     is small enough that a cold run fits the timeout comfortably.
 #
@@ -65,6 +70,14 @@ jobs:
 
       - name: cargo fmt --check
         run: cargo fmt --all --check
+
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev \
+            libssl-dev libayatana-appindicator3-dev librsvg2-dev
 
       - name: Install trunk
         run: cargo install trunk --locked --version 0.21.14
