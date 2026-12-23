@@ -967,6 +967,8 @@ pub fn graph_svg_indexed(
 
 /// [`graph_svg_indexed`] wearing the app's theme palette and carrying
 /// the pane's legend entries (ADR-0057).
+// kept: the pane's render inputs stay one call; a params struct would
+// churn every frontend caller.
 #[allow(clippy::too_many_arguments)]
 pub fn graph_svg_styled(
     curves: &[(usize, SampledCurve)],

@@ -1195,7 +1195,6 @@ fn sat_view(name: &str, args: &[Value]) -> Result<(crate::satellites::SatView, u
     Ok((view, planet))
 }
 
-#[allow(dead_code)]
 fn sat_fn(name: &str, args: &[Value], component: usize) -> Result<Value, EpherError> {
     let (view, _) = sat_view(name, args)?;
     let v = [view.x, view.y, view.z][component];
@@ -1802,7 +1801,7 @@ pub fn solar_scene(jd: f64) -> Result<SolarScene, EpherError> {
         let n = points.len();
         // oldest first, so the trail's drawing order ends at the dot
         let trail: Vec<[f64; 3]> = (0..TRAIL_POINTS)
-            .map(|k| points[(nearest + n - (TRAIL_POINTS - 1 - k)) % n].clone())
+            .map(|k| points[(nearest + n - (TRAIL_POINTS - 1 - k)) % n])
             .collect();
         orbits.push(SolarPath { body, points });
         trails.push(SolarPath {

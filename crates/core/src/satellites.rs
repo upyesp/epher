@@ -32,7 +32,6 @@ use solar_ephemeris::coords::AU_KM;
 
 const LIGHT_TIME_DAYS_PER_AU: f64 = 0.0057755183;
 const D2R: f64 = std::f64::consts::PI / 180.0;
-/// Jupiter's equatorial radius (km).
 
 /// A moon's apparent position in planet equatorial radii (x positive
 /// to the WEST, y positive to the North, z toward the observer), with
@@ -113,6 +112,8 @@ fn snap_f64(snapshot: &serde_json::Value, name: &str, key: &str) -> Result<f64, 
 /// on its orbit, the orbit's inclination and node, and orient on the
 /// observer's geocentric direction (lambda0, beta0). Returns (A, B, C);
 /// the caller applies the final D roll.
+// kept: the E5 steps pass these seven values straight through; a struct
+// would only rename them.
 #[allow(clippy::too_many_arguments)]
 fn project_e5(
     v: [f64; 3],

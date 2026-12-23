@@ -99,8 +99,8 @@ fn function_call_args_are_expressions() {
 
 #[test]
 fn builtin_constants_pi_and_e() {
-    assert_eq!(eval_str("pi"), Value::float(3.141592653589793));
-    assert_eq!(eval_str("e"), Value::float(2.718281828459045));
+    assert_eq!(eval_str("pi"), Value::float(std::f64::consts::PI));
+    assert_eq!(eval_str("e"), Value::float(std::f64::consts::E));
 }
 
 #[test]
@@ -670,7 +670,7 @@ fn rounding_and_sign_functions() {
 fn builtin_constants_tau_and_phi() {
     assert_close(eval_number("tau"), std::f64::consts::TAU);
     assert_close(eval_number("tau / 2"), std::f64::consts::PI);
-    assert_close(eval_number("phi"), 1.618033988749895);
+    assert_close(eval_number("phi"), std::f64::consts::GOLDEN_RATIO);
     // the golden ratio satisfies phi^2 = phi + 1
     assert_close(eval_number("phi ^ 2 - phi - 1"), 0.0);
 }
@@ -1348,7 +1348,7 @@ fn unit_literals_multiply_by_the_si_factor() {
     let au = 1.495_978_707e11;
     approx("astronomical unit spaced", "3.2 AU", 3.2 * au);
     approx("astronomical unit tight", "3.2AU", 3.2 * au);
-    approx("parsec", "1 pc", 3.085_677_581_491_367_3e16);
+    approx("parsec", "1 pc", 3.085_677_581_491_367e16);
     approx("light year", "1 ly", 9.460_730_472_580_8e15);
     approx("day", "1 d", 86400.0);
     approx("hour", "5 hr", 18000.0);
@@ -1485,7 +1485,7 @@ fn astronomy_constants_resolve_like_pi_and_are_shadowable() {
     approx("k_b", "k_b", 1.380_649e-23);
     approx("sigma_sb", "sigma_sb", 5.670_374_419e-8);
     approx("au", "au", 1.495_978_707e11);
-    approx("pc", "pc", 3.085_677_581_491_367_3e16);
+    approx("pc", "pc", 3.085_677_581_491_367e16);
     approx("ly", "ly", 9.460_730_472_580_8e15);
     approx("m_sun", "m_sun", 1.988_47e30);
     approx("r_sun", "r_sun", 6.957e8);
@@ -2186,7 +2186,7 @@ fn physical_constants_are_available_and_shadowable() {
     assert_eq!(eval_f64("q_e"), 1.602_176_634e-19);
     assert_eq!(eval_str("atm").to_string(), "101325");
     assert_eq!(eval_f64("G"), 6.67430e-11);
-    assert_eq!(eval_f64("gamma"), 0.577_215_664_901_532_9);
+    assert_eq!(eval_f64("gamma"), std::f64::consts::EULER_GAMMA);
     assert_eq!(eval_f64("ev"), 1.602_176_634e-19);
     // the exact ones compose: an electronvolt of Na particles is a faraday
     assert!((eval_f64("ev * n_a") - eval_f64("faraday")).abs() < 1e-2);
@@ -4013,10 +4013,9 @@ fn a_stored_i_is_dropped_at_restore() {
     stored.insert("i".to_string(), Value::float(5.0));
     stored.insert("x".to_string(), Value::float(7.0));
     session.restore_bindings(&stored);
-    let mut env = session.env_mut();
+    let env = session.env_mut();
     assert_eq!(env.get("i"), None, "a stored i must not survive restore");
     assert_eq!(env.get("x"), Some(&Value::float(7.0)));
-    drop(env);
     // and the imaginary unit answers, not the dropped 5
     assert_eq!(
         {

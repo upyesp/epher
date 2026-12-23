@@ -895,7 +895,7 @@ pub fn token_classes(text: &str) -> Result<Vec<SpannedToken>, SpannedError> {
     // since the previous newline or semicolon.
     const STATEMENT_COMMANDS: &[&str] = &["graph", "graph3d", "solar3d", "save", "table"];
     let opens_statement = |start: usize| -> bool {
-        match text[..start].rfind(|c| c == '\n' || c == ';') {
+        match text[..start].rfind(['\n', ';']) {
             Some(i) => text[i + 1..start].trim().is_empty(),
             None => true,
         }
@@ -1009,7 +1009,7 @@ fn take_braced(chars: &mut impl Iterator<Item = char>) -> Result<String, EpherEr
     }
     let mut depth = 1;
     let mut inner = String::new();
-    while let Some(c) = chars.next() {
+    for c in chars.by_ref() {
         match c {
             '{' => {
                 depth += 1;
@@ -3649,6 +3649,8 @@ fn adaptive_simpson(
     adaptive_step(f, a, b, fa, fm, fb, whole, tol, 0, 20)
 }
 
+// kept: the recursion re-uses cached f(a), f(m), f(b) and the Simpson
+// partial, so f never re-evaluates.
 #[allow(clippy::too_many_arguments)]
 fn adaptive_step(
     f: &impl Fn(f64) -> Result<f64, EpherError>,
@@ -3870,7 +3872,7 @@ fn unit_def(token: &str) -> Option<UnitDef> {
         "knot" => d(0.514_444_444_444_444_5, [1, 0, -1, 0, 0, 0, 0]),
         // Astronomy (ADR-0037): lengths, jansky = W m-2 Hz-1
         "AU" | "au" => d(1.495_978_707e11, DIMS_L),
-        "pc" => d(3.085_677_581_491_367_3e16, DIMS_L),
+        "pc" => d(3.085_677_581_491_367e16, DIMS_L),
         "ly" => d(9.460_730_472_580_8e15, DIMS_L),
         "Jy" => d(1e-26, [0, 1, -2, 0, 0, 0, 0]),
         _ => None,
@@ -4144,7 +4146,7 @@ fn builtin_const(name: &str) -> Option<Value> {
         "pi" => Some(Value::float(std::f64::consts::PI)),
         "e" => Some(Value::float(std::f64::consts::E)),
         "tau" => Some(Value::float(std::f64::consts::TAU)),
-        "phi" => Some(Value::float(1.618_033_988_749_895)),
+        "phi" => Some(Value::float(std::f64::consts::GOLDEN_RATIO)),
         // The imaginary unit (ADR-0043): `i` is a constant like `pi`,
         // and `4i` is its literal spelling. The one reserved name
         // (ADR-0065): assignment refuses it, so no store can shadow it.
@@ -4168,7 +4170,7 @@ fn builtin_const(name: &str) -> Option<Value> {
         // seconds, kilograms, watts. Shadowable like `pi` (resolution
         // order: user variable, user constant, builtin).
         "au" => Some(Value::float(1.495_978_707e11)),
-        "pc" => Some(Value::float(3.085_677_581_491_367_3e16)),
+        "pc" => Some(Value::float(3.085_677_581_491_367e16)),
         "ly" => Some(Value::float(9.460_730_472_580_8e15)),
         "c" => Some(Value::float(2.997_924_58e8)),
         "g" => Some(Value::float(9.806_65)),
@@ -4190,7 +4192,7 @@ fn builtin_const(name: &str) -> Option<Value> {
         // throughout (eV in joules, atm in pascals). Shadowable like `pi`
         // - a user `const` wins by the resolution order.
         "G" => Some(Value::float(6.6743e-11)),
-        "gamma" => Some(Value::float(0.577_215_664_901_532_9)),
+        "gamma" => Some(Value::float(std::f64::consts::EULER_GAMMA)),
         "q_e" => Some(Value::float(1.602_176_634e-19)),
         "ev" => Some(Value::float(1.602_176_634e-19)),
         "eps_0" => Some(Value::float(8.854_187_812_8e-12)),
@@ -4796,7 +4798,7 @@ fn inv_norm(p: f64) -> f64 {
         -3.969683028665376e1,
         2.209460984245205e2,
         -2.759285104469687e2,
-        1.383577518672690e2,
+        1.38357751867269e2,
         -3.066479806614716e1,
         2.506628277459239,
     ];
@@ -6818,10 +6820,10 @@ fn value_to_bigint(name: &str, v: &Value) -> Result<num_bigint::BigInt, EpherErr
 fn four_floats(name: &str, args: &[Value]) -> Result<(f64, f64, f64, f64), EpherError> {
     match args {
         [a, b, c, d] => Ok((
-            one_float(name, &[a.clone()])?,
-            one_float(name, &[b.clone()])?,
-            one_float(name, &[c.clone()])?,
-            one_float(name, &[d.clone()])?,
+            one_float(name, std::slice::from_ref(a))?,
+            one_float(name, std::slice::from_ref(b))?,
+            one_float(name, std::slice::from_ref(c))?,
+            one_float(name, std::slice::from_ref(d))?,
         )),
         _ => Err(EpherError::Type(KeyedMessage::new(
             "err-type-expects-4-numbers-got-arguments",
@@ -6849,8 +6851,8 @@ fn two_floats(name: &str, args: &[Value]) -> Result<(f64, f64), EpherError> {
         [Value::Float(a), Value::Float(b)] => Ok((*a, *b)),
         // Quantities unwrap to their SI values (ADR-0046).
         [a, b] => Ok((
-            one_float(name, &[a.clone()])?,
-            one_float(name, &[b.clone()])?,
+            one_float(name, std::slice::from_ref(a))?,
+            one_float(name, std::slice::from_ref(b))?,
         )),
         _ => Err(EpherError::Type(KeyedMessage::new(
             "err-type-expects-2-numbers-got-arguments",
@@ -7956,7 +7958,7 @@ fn eval_tvm(name: &str, args: &[Value]) -> Result<Value, EpherError> {
     let (begin, rest): (f64, &[Value]) = match args {
         [_, _, _, _] => (0.0, args),
         [_, _, _, _, e] => {
-            let begin = one_float(name, &[e.clone()])?;
+            let begin = one_float(name, std::slice::from_ref(e))?;
             if begin != 0.0 && begin != 1.0 {
                 return Err(domain_error(
                     "err-domain-payment-timing",
@@ -8069,7 +8071,7 @@ fn bisect_n(name: &str, f: impl Fn(f64) -> f64) -> Result<f64, EpherError> {
 fn finance_rate_and_flows(name: &str, args: &[Value]) -> Result<(f64, Vec<f64>), EpherError> {
     match args {
         [rate, Value::List(items)] => {
-            let rate = one_float(name, &[rate.clone()])?;
+            let rate = one_float(name, std::slice::from_ref(rate))?;
             let mut flows = Vec::with_capacity(items.len());
             for item in items {
                 match item {
@@ -8565,7 +8567,7 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                 _ => "0x",
             };
             let v = one_arg(name, &args)?;
-            let n = value_to_bigint(name, &v)?;
+            let n = value_to_bigint(name, v)?;
             let spelled = n.to_str_radix(radix);
             let out = match spelled.strip_prefix('-') {
                 Some(digits) => format!("-{prefix}{digits}"),
@@ -9310,9 +9312,9 @@ fn call_builtin(name: &str, args: Vec<Value>) -> Result<Value, EpherError> {
                     vec![("got", args.len().to_string())],
                 )));
             };
-            let s = one_string("replace", &[v1.clone()])?;
-            let old = one_string("replace", &[v2.clone()])?;
-            let new = one_string("replace", &[v3.clone()])?;
+            let s = one_string("replace", std::slice::from_ref(v1))?;
+            let old = one_string("replace", std::slice::from_ref(v2))?;
+            let new = one_string("replace", std::slice::from_ref(v3))?;
             if old.is_empty() {
                 return Err(domain_error(
                     "err-domain-replace-nonempty-text",
@@ -10780,6 +10782,12 @@ fn split_legacy(entry: &str) -> (&str, Option<&str>) {
     (entry, None)
 }
 
+/// The error line renderer (ADR-0098): boxed at the `set_error_renderer`
+/// entry point, shared as an `Arc` inside `Session` so sessions stay
+/// `Clone`.
+type ErrorRenderer = Box<dyn Fn(&EpherError) -> String>;
+type SharedErrorRenderer = Arc<dyn Fn(&EpherError) -> String>;
+
 /// An interactive session: a persistent [`Env`] plus history, the shared
 /// "submit a line" logic for the CLI REPL, TUI, and web frontends, so it
 /// exists once. Also records the source of each `def` and `const` line so
@@ -10806,7 +10814,7 @@ pub struct Session {
     /// Display line. Shared as an `Arc` so `Session` stays `Clone`.
     /// Holding a Localizer makes the renderer (and with it the session)
     /// single-threaded, like every frontend that installs one.
-    error_renderer: Option<Arc<dyn Fn(&EpherError) -> String>>,
+    error_renderer: Option<SharedErrorRenderer>,
 }
 
 impl std::fmt::Debug for Session {
@@ -10905,7 +10913,7 @@ impl Session {
     /// Localizer and reinstall it whenever the language changes; `None`
     /// restores the default, the English Display line that logs, the
     /// CLI, and piped output read.
-    pub fn set_error_renderer(&mut self, renderer: Option<Box<dyn Fn(&EpherError) -> String>>) {
+    pub fn set_error_renderer(&mut self, renderer: Option<ErrorRenderer>) {
         self.error_renderer = renderer.map(Arc::from);
     }
 
@@ -11444,9 +11452,7 @@ fn binop(lhs: Value, rhs: Value, op: BinOp) -> Result<Value, EpherError> {
             })?;
             Ok(Value::Rational(rational_binop(op, a.clone(), b)?))
         }
-        (Value::Decimal(a), Value::Decimal(b)) => {
-            Ok(Value::Decimal(decimal_binop(op, a.clone(), b.clone())?))
-        }
+        (Value::Decimal(a), Value::Decimal(b)) => Ok(Value::Decimal(decimal_binop(op, *a, *b)?)),
         (Value::Float(a), Value::Decimal(b)) => {
             let a = float_to_decimal(*a).ok_or_else(|| {
                 EpherError::Type(KeyedMessage::new(
@@ -11455,7 +11461,7 @@ fn binop(lhs: Value, rhs: Value, op: BinOp) -> Result<Value, EpherError> {
                     vec![("value", a.to_string())],
                 ))
             })?;
-            Ok(Value::Decimal(decimal_binop(op, a, b.clone())?))
+            Ok(Value::Decimal(decimal_binop(op, a, *b)?))
         }
         (Value::Decimal(a), Value::Float(b)) => {
             let b = float_to_decimal(*b).ok_or_else(|| {
@@ -11465,7 +11471,7 @@ fn binop(lhs: Value, rhs: Value, op: BinOp) -> Result<Value, EpherError> {
                     vec![("value", b.to_string())],
                 ))
             })?;
-            Ok(Value::Decimal(decimal_binop(op, a.clone(), b)?))
+            Ok(Value::Decimal(decimal_binop(op, *a, b)?))
         }
         (Value::Big(a), Value::Big(b)) => Ok(Value::Big(big_binop(op, a.clone(), b.clone())?)),
         (Value::Float(a), Value::Big(b)) => {
@@ -11731,9 +11737,13 @@ fn matrix_product(a: &[f64], b: &[f64], n: usize) -> Vec<f64> {
     out
 }
 
+/// The unpacked quantity: SI value, dimensions, and the named unit
+/// when the quantity carried one.
+type QuantityParts = (f64, Dims, Option<(String, f64)>);
+
 /// A float or a quantity unified for the ADR-0046 arithmetic rules:
 /// a plain number is a dimensionless quantity.
-fn as_quantity(v: Value) -> Result<(f64, Dims, Option<(String, f64)>), EpherError> {
+fn as_quantity(v: Value) -> Result<QuantityParts, EpherError> {
     match v {
         Value::Float(x) => Ok((x, [0; 7], None)),
         Value::Quantity { value, dims, unit } => Ok((value, dims, unit)),
@@ -11821,7 +11831,7 @@ fn add_dims(a: Dims, b: Dims) -> Result<Dims, EpherError> {
     let mut out = [0i8; 7];
     for i in 0..7 {
         let v = a[i] as i16 + b[i] as i16;
-        if v < -127 || v > 127 {
+        if !(-127..=127).contains(&v) {
             return Err(dimension_error(
                 "err-dimension-overflow",
                 "the dimensions overflow",
@@ -11837,7 +11847,7 @@ fn sub_dims(a: Dims, b: Dims) -> Result<Dims, EpherError> {
     let mut out = [0i8; 7];
     for i in 0..7 {
         let v = a[i] as i16 - b[i] as i16;
-        if v < -127 || v > 127 {
+        if !(-127..=127).contains(&v) {
             return Err(dimension_error(
                 "err-dimension-overflow",
                 "the dimensions overflow",
@@ -11853,7 +11863,7 @@ fn scale_dims(a: Dims, e: i8) -> Result<Dims, EpherError> {
     let mut out = [0i8; 7];
     for i in 0..7 {
         let v = a[i] as i16 * e as i16;
-        if v < -127 || v > 127 {
+        if !(-127..=127).contains(&v) {
             return Err(dimension_error(
                 "err-dimension-overflow",
                 "the dimensions overflow",

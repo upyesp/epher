@@ -137,7 +137,6 @@ fn hidden_neighbour_keeps_original_palette_index() {
 #[test]
 fn solar3d_svg_renders_orbits_trails_and_labelled_dots() {
     use epher_core::astro::solar_scene;
-    use epher_core::graph::View3D;
     let scene = solar_scene(2459030.5).expect("scene");
     let svg = graph_svg_crate::render_solar(&scene);
     // nine orbit curves and their trails draw as polylines
@@ -293,9 +292,10 @@ fn rotating_never_resizes_the_3d_frame() {
     let v1 = epher_core::graph::View3D {
         yaw: 1.1,
         pitch: 0.5,
-        ..v0.clone()
+        ..v0
     };
-    let (box0, _) = epher_core::graph_svg::surface_parts(&[surface.clone()], &v0, 2.0).unwrap();
+    let (box0, _) =
+        epher_core::graph_svg::surface_parts(std::slice::from_ref(&surface), &v0, 2.0).unwrap();
     let (box1, _) = epher_core::graph_svg::surface_parts(&[surface], &v1, 2.0).unwrap();
     assert_eq!(
         box0, box1,
