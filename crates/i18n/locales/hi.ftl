@@ -704,6 +704,7 @@ err-type-the-pattern-has-names-but-the-list-holds = पैटर्न में
 err-type-the-range-end-must-be-a-number = रेंज का अंत संख्या होना चाहिए
 err-type-the-range-start-must-be-a-number = रेंज की शुरुआत संख्या होनी चाहिए
 err-type-the-space-curve-needs-two-defined-points = स्पेस कर्व को कम से कम दो परिभाषित बिंदु चाहिए
+err-type-graph-plots-the-free-variable = ग्राफ़ स्वतंत्र चर { $variable } पर बनते हैं: यह प्लॉट केवल { $names } का उपयोग करता है
 err-type-the-step-must-be-a-number-got = चरण संख्या होनी चाहिए, { $other } मिला
 err-type-the-values-argument-must-be-a-list = मान तर्क सूची होना चाहिए
 err-type-the-values-list-holds-numbers-got = मान सूची में संख्याएँ होती हैं, { $other } मिला
