@@ -3,7 +3,7 @@
 
 use epher_core::graph::{
     analyze, free_names, nice_step, parse_graph_source, project_clipped, project_mesh,
-    project_point, project_surface, sample_spec, sample_space_curve, sample_surface, surface_frame,
+    project_point, project_surface, sample_space_curve, sample_spec, sample_surface, surface_frame,
     table_rows, zoom_window, CurveKind, Fill, InterestKind, SampledCurve, View3D,
 };
 use epher_core::{parse, Env, Session, Value};
@@ -73,6 +73,27 @@ fn parses_domain_bounds_including_expressions() {
 fn rejects_backwards_domain() {
     assert!(parse_graph_source("x from 5 to -5").is_err());
     assert!(parse_graph_source("x from 2 to 2").is_err());
+}
+
+#[test]
+fn non_numeric_domain_bounds_are_a_keyed_type_error() {
+    // The bounds evaluate as expressions (`2*pi` works), so a bound
+    // that evaluates to something other than a number (`{1, 2}` is a
+    // list) is the keyed type error, not a parse failure (ADR-0098).
+    let e = parse_graph_source("sin(x) from {1, 2} to 6").unwrap_err();
+    assert_eq!(
+        e.message_key(),
+        Some("err-type-graph-domain-bounds-must-be-numbers")
+    );
+    assert_eq!(e.message_args(), vec![]);
+    assert_eq!(
+        e.to_string(),
+        "type error: graph domain bounds must be numbers"
+    );
+    // A bare unbound name never reaches the type check: it fails
+    // evaluation first, as an unknown name.
+    let e = parse_graph_source("sin(x) from nosuch to 6").unwrap_err();
+    assert_eq!(e.message_key(), Some("err-unknown-name"));
 }
 
 #[test]
@@ -942,9 +963,7 @@ fn absorb_defs_restores_a_script_scoped_def_for_resampling() {
     let mut session = Session::default();
     session.begin_script();
     assert!(
-        !session
-            .submit("def f(x) = x ^ 2 + 1")
-            .contains("error"),
+        !session.submit("def f(x) = x ^ 2 + 1").contains("error"),
         "the def runs inside the script scope"
     );
     let draw_env = session.env().clone();
@@ -954,11 +973,7 @@ fn absorb_defs_restores_a_script_scoped_def_for_resampling() {
 
     session.end_script();
     // The def did not cross back: the published session cannot sample it.
-    assert!(
-        sample_spec(&spec, 24, session.env())
-            .unwrap()
-            .is_empty()
-    );
+    assert!(sample_spec(&spec, 24, session.env()).unwrap().is_empty());
 
     // Absorbing the draw-time snapshot restores the curve exactly.
     let mut env = session.env().clone();
@@ -990,7 +1005,12 @@ fn sampling_sees_the_sessions_own_variables() {
     session.submit("amp = 3");
     let spec = parse_graph_source("amp * sin(x) from 0 to 6").unwrap();
     let samples = sample_spec(&spec, 120, session.env()).unwrap();
-    assert_eq!(samples.len(), 120, "every point samples, got {}", samples.len());
+    assert_eq!(
+        samples.len(),
+        120,
+        "every point samples, got {}",
+        samples.len()
+    );
     assert!(samples.iter().all(|s| s.y.is_finite()));
     // the data really carries the assignment: y is amp * sin at the
     // sampled x, with amp the session's 3 (the grid need not land on
