@@ -80,7 +80,10 @@ impl Bridge {
         if self != Bridge::Tauri {
             return None;
         }
-        let value = self.invoke("take_open_file", &JsValue::UNDEFINED).await.ok()?;
+        let value = self
+            .invoke("take_open_file", &JsValue::UNDEFINED)
+            .await
+            .ok()?;
         if value.is_null() || value.is_undefined() {
             return None;
         }
@@ -202,8 +205,8 @@ impl Bridge {
         if Bridge::detect() != Bridge::Tauri {
             return;
         }
-        let args = serde_wasm_bindgen::to_value(&AnnounceArgs { text })
-            .unwrap_or(JsValue::UNDEFINED);
+        let args =
+            serde_wasm_bindgen::to_value(&AnnounceArgs { text }).unwrap_or(JsValue::UNDEFINED);
         Bridge::Tauri.spawn("announce", args);
     }
 

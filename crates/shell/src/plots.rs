@@ -11,12 +11,12 @@
 
 use epher_core::astro::SolarScene;
 use epher_core::graph::{
-    analyze, parse_graph_source, sample_data_plot, sample_spec, sample_space_curve, sample_surface,
+    analyze, parse_graph_source, sample_data_plot, sample_space_curve, sample_spec, sample_surface,
     DataPlot, InterestPoint, SampledCurve, SpaceCurve, Surface, View3D,
 };
 use epher_core::graph_svg::{
     data_svg, data_svg_styled, graph3d_curve_svg, graph3d_curve_svg_styled, graph3d_svg,
-    graph3d_svg_styled, graph_svg, graph_svg_styled, solar3d_svg, solar3d_styled, with_canvas,
+    graph3d_svg_styled, graph_svg, graph_svg_styled, solar3d_styled, solar3d_svg, with_canvas,
     LegendEntry, Poi, SvgPalette, DEFAULT_STROKE_WIDTH, THREE_D_DEFAULT_WIDTH,
 };
 use epher_core::Env;
@@ -468,8 +468,14 @@ impl Plots {
         if let Some(scene) = &self.solar {
             push_non_empty(
                 &mut docs,
-                solar3d_styled(scene, &View3D::default(), THREE_D_DEFAULT_WIDTH, palette, &[])
-                    .map(&finish),
+                solar3d_styled(
+                    scene,
+                    &View3D::default(),
+                    THREE_D_DEFAULT_WIDTH,
+                    palette,
+                    &[],
+                )
+                .map(&finish),
             );
         }
         docs

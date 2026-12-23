@@ -106,7 +106,10 @@ pub fn display_text(line: &str) -> &str {
 /// per answer line.
 pub fn display_lines(result: &str, sep: Option<char>) -> Vec<String> {
     let parts = match sep {
-        Some(sep) => result.split(sep).filter(|p| !p.is_empty()).collect::<Vec<_>>(),
+        Some(sep) => result
+            .split(sep)
+            .filter(|p| !p.is_empty())
+            .collect::<Vec<_>>(),
         None => vec![result],
     };
     parts
@@ -329,7 +332,10 @@ pub fn wrap_segments(line: &str) -> Vec<String> {
         let boundary = if c == ',' && depth > 0 && chars.get(i + 1) == Some(&' ') {
             // Not between digits: "1,234" keeps its comma glued.
             !(chars[i - 1].is_ascii_digit()
-                && chars.get(i + 2).map(|n| n.is_ascii_digit()).unwrap_or(false))
+                && chars
+                    .get(i + 2)
+                    .map(|n| n.is_ascii_digit())
+                    .unwrap_or(false))
         } else {
             (c == '}' || c == ']') && chars.get(i + 1) == Some(&' ')
         };
@@ -470,8 +476,8 @@ pub fn shorten_number(text: &str, digits: usize) -> Option<String> {
         .chain(frac.bytes().map(|b| b - b'0'))
         .collect();
     let mut point: isize = int.len() as isize; // digits before the point
-    // Normalize: strip leading zeros (they carry no significance);
-    // 0.000123 shifts the point left of every kept digit.
+                                               // Normalize: strip leading zeros (they carry no significance);
+                                               // 0.000123 shifts the point left of every kept digit.
     while all.first() == Some(&0) {
         all.remove(0);
         point -= 1;
@@ -718,15 +724,15 @@ mod tests {
     #[test]
     fn prose_drops_the_answer_marker_values_keep_it() {
         // Prose: sentences, labeled results, word verdicts.
-        assert_eq!(
-            display_text("= that is 17.4 years"),
-            "that is 17.4 years"
-        );
+        assert_eq!(display_text("= that is 17.4 years"), "that is 17.4 years");
         assert_eq!(
             display_text("= hypotenuse of the 3-4-5 triangle: 5"),
             "hypotenuse of the 3-4-5 triangle: 5"
         );
-        assert_eq!(display_text("= no seventh candidate"), "no seventh candidate");
+        assert_eq!(
+            display_text("= no seventh candidate"),
+            "no seventh candidate"
+        );
         // Values: numbers, quantities, lists, matrices keep the voice.
         assert_eq!(display_text("= 1000"), "= 1000");
         assert_eq!(display_text("= -3.5"), "= -3.5");
@@ -736,7 +742,10 @@ mod tests {
             "= {72, 85, 91, 64, 88, 79, 83, 95, 70, 86}"
         );
         // Anything that is not a `= ` line passes through unchanged.
-        assert_eq!(display_text("error: name `x` is not defined"), "error: name `x` is not defined");
+        assert_eq!(
+            display_text("error: name `x` is not defined"),
+            "error: name `x` is not defined"
+        );
         assert_eq!(display_text(""), "");
     }
 
@@ -763,7 +772,10 @@ mod tests {
             line_kind("error: cannot define constant r: the name is already a variable"),
             LineKind::Error
         );
-        assert_eq!(line_kind("error: parse error: expected ';'"), LineKind::Error);
+        assert_eq!(
+            line_kind("error: parse error: expected ';'"),
+            LineKind::Error
+        );
         assert_eq!(line_kind("warning: answer is approximate"), LineKind::Error);
     }
 
@@ -944,14 +956,26 @@ mod tests {
 
     #[test]
     fn shorten_rounds_to_significant_digits() {
-        assert_eq!(shorten_number("359.247028874", 6).unwrap(), "359.247\u{2026}");
-        assert_eq!(shorten_number("0.393505701095", 6).unwrap(), "0.393506\u{2026}");
-        assert_eq!(shorten_number("-1.83990503485", 6).unwrap(), "-1.83991\u{2026}");
+        assert_eq!(
+            shorten_number("359.247028874", 6).unwrap(),
+            "359.247\u{2026}"
+        );
+        assert_eq!(
+            shorten_number("0.393505701095", 6).unwrap(),
+            "0.393506\u{2026}"
+        );
+        assert_eq!(
+            shorten_number("-1.83990503485", 6).unwrap(),
+            "-1.83991\u{2026}"
+        );
         assert_eq!(shorten_number("9.999999", 3).unwrap(), "10\u{2026}");
         assert_eq!(shorten_number("81.3", 6), None);
         assert_eq!(shorten_number("2026", 6), None);
         assert_eq!(shorten_number("0", 6), None);
-        assert_eq!(shorten_number("0.000123456789", 3).unwrap(), "0.000123\u{2026}");
+        assert_eq!(
+            shorten_number("0.000123456789", 3).unwrap(),
+            "0.000123\u{2026}"
+        );
     }
 
     #[test]
@@ -1011,7 +1035,13 @@ mod tests {
         assert_eq!(list.prefix, "= ");
         assert_eq!(list.suffix, "");
         // At the threshold exactly, the list stays text.
-        let short = present_line(&format!("= {{{}}}", (1..=20).map(|n| n.to_string()).collect::<Vec<_>>().join(", ")));
+        let short = present_line(&format!(
+            "= {{{}}}",
+            (1..=20)
+                .map(|n| n.to_string())
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
         assert!(short.list.is_none(), "20 elements stay text");
     }
 
@@ -1022,7 +1052,11 @@ mod tests {
             "area: 78.5".to_string(),
             "symmetric: true".to_string(),
         ];
-        assert_eq!(answer_index(&lines), Some(1), "a trailing check points above itself");
+        assert_eq!(
+            answer_index(&lines),
+            Some(1),
+            "a trailing check points above itself"
+        );
         let plain = vec!["= 5".to_string(), "that is 17.4 years".to_string()];
         assert_eq!(answer_index(&plain), Some(1), "the last line is the answer");
         let failed = vec!["error: nope".to_string()];

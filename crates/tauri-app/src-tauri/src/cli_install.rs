@@ -167,9 +167,6 @@ mod tests {
         let link = tmp.path().join("epher");
         std::os::unix::fs::symlink(tmp.path().join("gone"), &link).unwrap();
         assert!(!link_works(&link));
-        assert!(!command_is_installed(&[
-            link,
-            tmp.path().join("missing")
-        ]));
+        assert!(!command_is_installed(&[link, tmp.path().join("missing")]));
     }
 }

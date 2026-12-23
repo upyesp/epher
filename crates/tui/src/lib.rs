@@ -3954,9 +3954,7 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
                     if app.quit_armed() {
                         let guard_q = key.code == KeyCode::Char('q')
                             && !key.modifiers.intersects(
-                                KeyModifiers::CONTROL
-                                    | KeyModifiers::ALT
-                                    | KeyModifiers::SHIFT,
+                                KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SHIFT,
                             )
                             && app.input().is_empty()
                             && !app.keypad_focused()
@@ -4101,9 +4099,7 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
                             KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                                 return Ok(());
                             }
-                            KeyCode::Esc | KeyCode::Char('q') => {
-                                app.examples_close()
-                            }
+                            KeyCode::Esc | KeyCode::Char('q') => app.examples_close(),
                             KeyCode::Up => app.examples_select(-1),
                             KeyCode::Down => app.examples_select(1),
                             KeyCode::PageUp => app.examples_select(-12),
@@ -4449,9 +4445,7 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
                         {
                             app.graph2d_zoom(0.8);
                         }
-                        KeyCode::Char('-')
-                            if app.input().is_empty() && app.has_2d_plot() =>
-                        {
+                        KeyCode::Char('-') if app.input().is_empty() && app.has_2d_plot() => {
                             app.graph2d_zoom(1.25);
                         }
                         // Space starts/stops the parameter animation
@@ -4537,10 +4531,7 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
                                     Some(PromptKind::OpenScript) => {
                                         Some(localizer.lookup("menu-loaded"))
                                     }
-                                    _ => Some(localizer.lookup_args(
-                                        "saved",
-                                        &[("name", &path)],
-                                    )),
+                                    _ => Some(localizer.lookup_args("saved", &[("name", &path)])),
                                 };
                                 if let Some(msg) = msg {
                                     // Saved/loaded are action feedback,
@@ -5195,17 +5186,11 @@ fn menu_rows(app: &App, localizer: &Localizer) -> Vec<PopupRow> {
                 let (h, vv, z) = app.view_offsets();
                 rows.push(PopupRow::Item(
                     15,
-                    format!(
-                        "{}  ◀ {h:+.1} ▶",
-                        localizer.lookup("view-horizontal")
-                    ),
+                    format!("{}  ◀ {h:+.1} ▶", localizer.lookup("view-horizontal")),
                 ));
                 rows.push(PopupRow::Item(
                     16,
-                    format!(
-                        "{}  ◀ {vv:+.1} ▶",
-                        localizer.lookup("view-vertical")
-                    ),
+                    format!("{}  ◀ {vv:+.1} ▶", localizer.lookup("view-vertical")),
                 ));
                 rows.push(PopupRow::Item(
                     17,
@@ -5992,7 +5977,11 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
     // feedback, the app speaking, the hints' ink), the failure tier
     // (an `error: `/`warning: ` prefix, or the file prompts' prefix-less
     // failures), or the answer itself.
-    let status_line = if long_answer { None } else { app.status().map(str::to_string) };
+    let status_line = if long_answer {
+        None
+    } else {
+        app.status().map(str::to_string)
+    };
     let answer_line = match &status_line {
         Some(text) => text.clone(),
         None if long_answer => String::new(),
@@ -6210,16 +6199,16 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
                         .iter()
                         .enumerate()
                         .map(|(c, (disp, _))| {
-                    // The key highlight belongs to focus (the ADR-0033
-                    // amendment): an unfocused keypad highlights only
-                    // the active bank tab, the way the history panel
-                    // shows its selection only while focused; and while
-                    // the arrows sit in the tab zone the cursor is the
-                    // one thing lit, so no key cell glows alongside it.
-                    let selected = app.keypad_focused()
-                        && !app.keypad_tab_active()
-                        && r == app.keypad_row()
-                        && c == app.keypad_col();
+                            // The key highlight belongs to focus (the ADR-0033
+                            // amendment): an unfocused keypad highlights only
+                            // the active bank tab, the way the history panel
+                            // shows its selection only while focused; and while
+                            // the arrows sit in the tab zone the cursor is the
+                            // one thing lit, so no key cell glows alongside it.
+                            let selected = app.keypad_focused()
+                                && !app.keypad_tab_active()
+                                && r == app.keypad_row()
+                                && c == app.keypad_col();
                             let style = if selected {
                                 Style::default()
                                     .bg(sel_bg)
@@ -6345,7 +6334,10 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
         // The legend row is the checklist the `v` toggles address (issue
         // #315): each entry is `n name`, n the body's fixed place in the
         // scene's dot list; a hidden body leaves no entry.
-        let legend = solar_legend(app.solar().expect("solar pane just matched"), app.solar_hidden());
+        let legend = solar_legend(
+            app.solar().expect("solar pane just matched"),
+            app.solar_hidden(),
+        );
         graph_text.push_str(&legend.join("   "));
         graph_text.push('\n');
         let (w, h) = graph_dims(plot_dims_area);
@@ -6647,9 +6639,7 @@ fn pane_transcript(
         for row in rows {
             let span = match vp::line_kind(line) {
                 vp::LineKind::Error => ratatui::text::Span::styled(row, error_style),
-                _ if Some(i) == final_idx => {
-                    ratatui::text::Span::styled(row, answer_style)
-                }
+                _ if Some(i) == final_idx => ratatui::text::Span::styled(row, answer_style),
                 vp::LineKind::Setup => ratatui::text::Span::styled(row, dim_style),
                 vp::LineKind::Labeled => ratatui::text::Span::raw(row),
             };
@@ -6911,10 +6901,7 @@ mod draw_tests {
             }
             screen.push('\n');
         }
-        let want = format!(
-            "{} example scripts",
-            epher_scripts_catalog::count()
-        );
+        let want = format!("{} example scripts", epher_scripts_catalog::count());
         assert!(
             screen.contains(&want),
             "the welcome names the fleet: {want}"
@@ -6984,7 +6971,8 @@ mod draw_tests {
     #[test]
     fn a_transcript_renders_above_the_curves() {
         let mut app = App::default();
-        app.submit_graph("x", &Localizer::resolve(None, &[])).unwrap();
+        app.submit_graph("x", &Localizer::resolve(None, &[]))
+            .unwrap();
         let long = format!("= {}", "7".repeat(60));
         app.set_result(&long);
         let localizer = Localizer::resolve(None, &[]);
@@ -7238,8 +7226,10 @@ mod draw_tests {
         }
         assert!(!title_row.is_empty(), "the panel retitles in the tab zone");
         let ys: Vec<u16> = lit.iter().map(|(_, y)| *y).collect();
-        assert!(!lit.is_empty() && ys.iter().all(|y| *y == ys[0]),
-            "the cursor is the only filled element, one row, got {lit:?}");
+        assert!(
+            !lit.is_empty() && ys.iter().all(|y| *y == ys[0]),
+            "the cursor is the only filled element, one row, got {lit:?}"
+        );
         assert!(
             dimmer_marker,
             "the active bank keeps its dimmer bold marker"
@@ -7264,9 +7254,7 @@ mod draw_tests {
     #[test]
     fn a_matrix_renders_as_a_grid_one_row_per_line() {
         let mut app = App::default();
-        app.set_result(
-            "= [[1, 10, 78.85, 921.15], [2, 9.21, 79.64, 841.51]]",
-        );
+        app.set_result("= [[1, 10, 78.85, 921.15], [2, 9.21, 79.64, 841.51]]");
         let localizer = Localizer::resolve(None, &[]);
 
         let backend = TestBackend::new(80, 24);
@@ -7448,7 +7436,8 @@ mod draw_tests {
     fn eighty_column_terminal_shows_history_and_graph_on_the_right() {
         let mut app = App::with_session(Session::with_history(vec!["2 + 2  = 4".to_string()]));
         app.set_result("= 4");
-        app.submit_graph("x", &Localizer::resolve(None, &[])).unwrap();
+        app.submit_graph("x", &Localizer::resolve(None, &[]))
+            .unwrap();
         let localizer = Localizer::resolve(None, &[]);
 
         let backend = TestBackend::new(80, 24);

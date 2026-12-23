@@ -51,8 +51,7 @@ fn orbit_period_follows_kepler_from_the_sampled_extremes() {
         "no points, no period"
     );
     assert!(
-        epher_core::astro::orbit_period_days(&[[0.0; 3]])
-            .is_none(),
+        epher_core::astro::orbit_period_days(&[[0.0; 3]]).is_none(),
         "a point collapsed onto the Sun has no orbit"
     );
 }

@@ -375,12 +375,22 @@ fn with_canvas_paints_the_palette_behind_every_layer() {
     // The canvas rect sits between the embedded style and the first
     // drawn layer, so the paint stays behind everything.
     let style_end = painted.find("</style>").expect("the embedded style");
-    let rect_start = painted.find("<rect x=\"0\" y=\"0\"").expect("the canvas rect");
+    let rect_start = painted
+        .find("<rect x=\"0\" y=\"0\"")
+        .expect("the canvas rect");
     assert!(rect_start > style_end, "the canvas follows the style");
-    let first_layer = painted.find("class=\"grid\"").expect("the first drawn layer");
-    assert!(rect_start < first_layer, "the canvas paints behind the layers");
+    let first_layer = painted
+        .find("class=\"grid\"")
+        .expect("the first drawn layer");
+    assert!(
+        rect_start < first_layer,
+        "the canvas paints behind the layers"
+    );
     // The dark canvas, in the document's own 640x400 size.
-    assert!(painted.contains("width=\"640\" height=\"400\""), "{painted}");
+    assert!(
+        painted.contains("width=\"640\" height=\"400\""),
+        "{painted}"
+    );
     assert!(painted.contains("fill=\"#141416\""), "{painted}");
     // The palette decides the paint: the light canvas differs.
     let light = epher_core::graph_svg::with_canvas(&doc, epher_core::graph_svg::SvgPalette::Light);
@@ -392,10 +402,17 @@ fn with_canvas_paints_the_palette_behind_every_layer() {
 #[test]
 fn with_canvas_covers_the_letterboxed_3d_frame_and_the_legend_band() {
     let surface = epher_core::graph::sample_surface("x ^ 2 - y ^ 2", 20, &Env::default()).unwrap();
-    let doc = graph3d_svg(&[surface], &epher_core::graph::View3D::default(), DEFAULT_STROKE_WIDTH)
-        .expect("a 3D document");
+    let doc = graph3d_svg(
+        &[surface],
+        &epher_core::graph::View3D::default(),
+        DEFAULT_STROKE_WIDTH,
+    )
+    .expect("a 3D document");
     let painted = epher_core::graph_svg::with_canvas(&doc, epher_core::graph_svg::SvgPalette::Dark);
-    assert!(painted.contains("<rect x=\"0\" y=\"0\" width=\"640\" height=\"400\""), "{painted}");
+    assert!(
+        painted.contains("<rect x=\"0\" y=\"0\" width=\"640\" height=\"400\""),
+        "{painted}"
+    );
 
     // A legend band grows the viewBox; the canvas follows the grown
     // frame, not the bare 400.
@@ -412,7 +429,8 @@ fn with_canvas_covers_the_letterboxed_3d_frame_and_the_legend_band() {
         epher_core::graph_svg::SvgPalette::Dark,
         &legend,
     );
-    let painted = epher_core::graph_svg::with_canvas(&banded, epher_core::graph_svg::SvgPalette::Dark);
+    let painted =
+        epher_core::graph_svg::with_canvas(&banded, epher_core::graph_svg::SvgPalette::Dark);
     assert!(
         !painted.contains("width=\"640\" height=\"400\""),
         "the band grows the frame: {painted}"

@@ -117,7 +117,10 @@ impl DesktopStore {
         persist::save_script(&self.store, name, source)
     }
 
-    pub fn save_history(&self, history: &[epher_core::HistoryEntry]) -> epher_store::StoreResult<()> {
+    pub fn save_history(
+        &self,
+        history: &[epher_core::HistoryEntry],
+    ) -> epher_store::StoreResult<()> {
         self.guard()?;
         persist::save_history(&self.store, history)
     }
@@ -224,7 +227,10 @@ fn save_script(state: State<DesktopStore>, name: String, source: String) -> Resu
 }
 
 #[tauri::command]
-fn save_history(state: State<DesktopStore>, history: Vec<epher_core::HistoryEntry>) -> Result<(), String> {
+fn save_history(
+    state: State<DesktopStore>,
+    history: Vec<epher_core::HistoryEntry>,
+) -> Result<(), String> {
     state.save_history(&history).map_err(|e| e.to_string())
 }
 

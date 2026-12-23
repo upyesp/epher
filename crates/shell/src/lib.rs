@@ -331,12 +331,11 @@ pub fn prepare(
                     let epher_core::Value::List(items) = &evaluated else {
                         return Err(format!(
                             "error: {}",
-                            epher_core::EpherError::Type(
-                                KeyedMessage::new(
-                                    "err-type-the-values-argument-must-be-a-list",
-                                    "the values argument must be a list",
-                                    vec![],
-                                ))
+                            epher_core::EpherError::Type(KeyedMessage::new(
+                                "err-type-the-values-argument-must-be-a-list",
+                                "the values argument must be a list",
+                                vec![],
+                            ))
                         ));
                     };
                     let mut xs = Vec::with_capacity(items.len());
@@ -346,12 +345,11 @@ pub fn prepare(
                             other => {
                                 return Err(format!(
                                     "error: {}",
-                                    epher_core::EpherError::Type(
-                                        KeyedMessage::new(
-                                            "err-type-the-values-list-holds-numbers-got",
-                                            "the values list holds numbers, got {other}",
-                                            vec![("other", format!("{:?}", other))],
-                                        ))
+                                    epher_core::EpherError::Type(KeyedMessage::new(
+                                        "err-type-the-values-list-holds-numbers-got",
+                                        "the values list holds numbers, got {other}",
+                                        vec![("other", format!("{:?}", other))],
+                                    ))
                                 ));
                             }
                         }
@@ -681,7 +679,12 @@ pub fn dispatched_piece_ranges(text: &str) -> Vec<std::ops::Range<usize>> {
 /// Store-backed shell commands (`save`, `language`, `theme`) are inert
 /// here: the run is hermetic, so they are skipped rather than faked.
 pub fn run_script(text: &str, localizer: &Localizer) -> ScriptRun {
-    run_script_themed(text, localizer, epher_core::graph_svg::SvgPalette::Dark, false)
+    run_script_themed(
+        text,
+        localizer,
+        epher_core::graph_svg::SvgPalette::Dark,
+        false,
+    )
 }
 
 /// [`run_script`] whose plot documents wear `palette` and paint it as
