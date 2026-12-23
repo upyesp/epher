@@ -609,7 +609,7 @@ Integers the float type reaches exactly (`|n| < 2^53`).
 | `random()` | uniform draw in `[0, 1)` |
 | `random(a, b)` | uniform draw in `[a, b)` |
 | `randint(a, b)` | whole number in the closed range `[a, b]` |
-| `randn()` | standard normal draw (Box–Muller) |
+| `randn(mu, sigma)` | normal draw with mean `mu` and standard deviation `sigma` (Box–Muller) |
 | `randseed(n)` | re-seed the generator and report `n`; a fresh session seeds from the clock, `randseed` makes draws reproducible |
 
 ### 10.11 Word size
@@ -657,20 +657,20 @@ latitude and longitude in degrees.
 | `delta_t(jd)` | TT − UT1 in seconds |
 | `kepler(M, e)` | Kepler's equation: eccentric anomaly for mean anomaly `M` |
 | `ra(body, jd)`, `decl(body, jd)` | geocentric equatorial coordinates, degrees |
-| `dist(body, jd)` | distance, km |
+| `dist(body, jd)` | distance in AU |
 | `mag(body, jd)` | apparent magnitude |
 | `phase(body, jd)` | phase angle, degrees |
 | `illum(body, jd)` | illuminated fraction |
-| `diam(body, jd)` | angular diameter, arcseconds |
+| `diam(body, jd)` | angular diameter, degrees |
 | `alt(body, jd, lat, lon)`, `az(body, jd, lat, lon)` | topocentric horizon coordinates, degrees |
-| `airmass(body, jd, lat, lon)` | relative airmass along the line of sight |
+| `airmass(alt)` | the sec(z) airmass for altitude `alt` in degrees |
 | `rise(body, jd, lat, lon)`, `set(…)`, `transit(…)` | the event's JD for the local day containing `jd`; a named error when the event never happens that day |
 | `dawes(aperture)` | Dawes limit in arcseconds for an aperture in mm |
 | `dist_mod(mu)` | distance modulus `mu` to distance in parsecs |
 | `mag2jy(m)`, `jy2mag(f)` | Jansky ↔ magnitude (AB, 3631 Jy zero point) |
-| `satx(moon, jd)`, `saty(…)`, `satz(…)` | a Jupiter satellite's offset from Jupiter, in Jupiter radii (moon 1..4 = Io..Callisto) |
-| `satsep(m1, m2, jd)` | separation of two satellites, in Jupiter radii |
-| `satphen(moon, jd)` | the satellite's next phenomenon (occultation, transit, eclipse, shadow), as text |
+| `satx(planet, sat, jd)`, `saty(…)`, `satz(…)` | a Jupiter or Saturn moon's offset from its planet, in planet radii (Jupiter `sat` 1..4 = Io..Callisto, Saturn 1..8 = Mimas..Iapetus) |
+| `satsep(planet, sat, jd)` | the moon's separation from the planet's centre, in arcseconds |
+| `satphen(planet, sat, jd)` | the moon's state: 0 visible, 1 transit, 2 occulted, 3 in eclipse, 4 shadow transit |
 | `march_equinox(y)`, `june_solstice(y)`, `september_equinox(y)`, `december_solstice(y)` | the JD of the Earth's season mark in year `y` |
 
 `i` the loop variable and `i` the imaginary unit coexist inside a

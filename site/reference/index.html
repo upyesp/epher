@@ -1249,8 +1249,8 @@ count or kinds is a type error that names the function, e.g.
 <td>whole number in the closed range <code>[a, b]</code></td>
 </tr>
 <tr>
-<td><code>randn()</code></td>
-<td>standard normal draw (Box–Muller)</td>
+<td><code>randn(mu, sigma)</code></td>
+<td>normal draw with mean <code>mu</code> and standard deviation <code>sigma</code> (Box–Muller)</td>
 </tr>
 <tr>
 <td><code>randseed(n)</code></td>
@@ -1386,7 +1386,7 @@ latitude and longitude in degrees.</p>
 </tr>
 <tr>
 <td><code>dist(body, jd)</code></td>
-<td>distance, km</td>
+<td>distance in AU</td>
 </tr>
 <tr>
 <td><code>mag(body, jd)</code></td>
@@ -1402,15 +1402,15 @@ latitude and longitude in degrees.</p>
 </tr>
 <tr>
 <td><code>diam(body, jd)</code></td>
-<td>angular diameter, arcseconds</td>
+<td>angular diameter, degrees</td>
 </tr>
 <tr>
 <td><code>alt(body, jd, lat, lon)</code>, <code>az(body, jd, lat, lon)</code></td>
 <td>topocentric horizon coordinates, degrees</td>
 </tr>
 <tr>
-<td><code>airmass(body, jd, lat, lon)</code></td>
-<td>relative airmass along the line of sight</td>
+<td><code>airmass(alt)</code></td>
+<td>the sec(z) airmass for altitude <code>alt</code> in degrees</td>
 </tr>
 <tr>
 <td><code>rise(body, jd, lat, lon)</code>, <code>set(…)</code>, <code>transit(…)</code></td>
@@ -1429,16 +1429,16 @@ latitude and longitude in degrees.</p>
 <td>Jansky ↔ magnitude (AB, 3631 Jy zero point)</td>
 </tr>
 <tr>
-<td><code>satx(moon, jd)</code>, <code>saty(…)</code>, <code>satz(…)</code></td>
-<td>a Jupiter satellite&#39;s offset from Jupiter, in Jupiter radii (moon 1..4 = Io..Callisto)</td>
+<td><code>satx(planet, sat, jd)</code>, <code>saty(…)</code>, <code>satz(…)</code></td>
+<td>a Jupiter or Saturn moon&#39;s offset from its planet, in planet radii (Jupiter <code>sat</code> 1..4 = Io..Callisto, Saturn 1..8 = Mimas..Iapetus)</td>
 </tr>
 <tr>
-<td><code>satsep(m1, m2, jd)</code></td>
-<td>separation of two satellites, in Jupiter radii</td>
+<td><code>satsep(planet, sat, jd)</code></td>
+<td>the moon&#39;s separation from the planet&#39;s centre, in arcseconds</td>
 </tr>
 <tr>
-<td><code>satphen(moon, jd)</code></td>
-<td>the satellite&#39;s next phenomenon (occultation, transit, eclipse, shadow), as text</td>
+<td><code>satphen(planet, sat, jd)</code></td>
+<td>the moon&#39;s state: 0 visible, 1 transit, 2 occulted, 3 in eclipse, 4 shadow transit</td>
 </tr>
 <tr>
 <td><code>march_equinox(y)</code>, <code>june_solstice(y)</code>, <code>september_equinox(y)</code>, <code>december_solstice(y)</code></td>

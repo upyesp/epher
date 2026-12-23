@@ -5,6 +5,22 @@ language changes independently; the extension bundles the shared
 grammar, snippets, and the WebAssembly language server of whatever
 epher release built it.
 
+## 0.9.48 - 2026-12-23
+
+A documentation-truth release: the language reference now says what
+the engine does, and two new guards keep it that way. Six stale
+astronomy rows in section 10 (the satellite position calls, satsep,
+airmass, dist, and diam) were corrected to the engine's actual
+signatures and units, and randn is documented as randn(mu, sigma),
+the way the guide always spelled it - a new core test probes every
+reference signature against the engine so a signature change can no
+longer leave the page stale. On the command line, one-shot
+invocations of table commands (`epher "table ..."`) now run like
+every other top-level command instead of failing with a parse error,
+sharing the REPL's session and store. Under the hood, a new checker
+exercises every expression in the guide, the examples, and the
+reference against the engine on every change.
+
 ## 0.9.47 - 2026-12-23
 
 A hygiene release: the language and every editor behave exactly as in

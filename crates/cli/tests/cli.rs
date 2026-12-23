@@ -88,6 +88,24 @@ fn one_shot_accepts_mixed_separators_and_blank_lines() {
 }
 
 #[test]
+fn one_shot_runs_the_table_command() {
+    // `table` is a shell command, not a grammar statement (#441): the
+    // one-shot loop dispatches it like the REPL's step does, instead of
+    // parse-erroring on the name `table` followed by junk.
+    let out = one_shot_output("table x ^ 2 from -2 to 2 points 5");
+    assert!(out.contains("x           y"), "stdout was: {out}");
+    assert!(out.contains("0           0"), "stdout was: {out}");
+    assert!(out.contains("2           4"), "stdout was: {out}");
+}
+
+#[test]
+fn one_shot_runs_table_among_statements() {
+    let out = one_shot_output("d = {1, 2, 3}\ntable x ^ 2 values d");
+    assert!(out.contains("{1, 2, 3}"), "stdout was: {out}");
+    assert!(out.contains("3           9"), "stdout was: {out}");
+}
+
+#[test]
 fn one_shot_errors_on_bad_input() {
     let dir = tempfile::tempdir().unwrap();
     let out = epher_bin()
