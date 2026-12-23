@@ -32,9 +32,12 @@ pub struct InitState {
 
 /// The script file the OS handed the desktop launch (double-click on a
 /// `.epher` file, ADR-0069): the shell kept it until the webview asked.
+/// The shell's answer carries the file's display name too, but nothing
+/// in the frontend reads it (the staged entry takes the content only;
+/// this struct never crosses back into JS), so the field is not
+/// modeled here and serde ignores the extra JSON key.
 #[derive(Debug, Default, Deserialize)]
 pub struct OpenFile {
-    pub name: String,
     pub content: String,
 }
 

@@ -73,7 +73,7 @@ fn a_script_scoped_constant_still_gets_its_slider_and_value() {
 
     // With the draw env the knob exists, with the value the pane drew.
     assert_eq!(
-        slider_names(&[curve.clone()], &[], &s, Some(&draw_env)),
+        slider_names(std::slice::from_ref(&curve), &[], &s, Some(&draw_env)),
         vec!["a".to_string()]
     );
     assert_eq!(tune_value(&s, Some(&draw_env), "a"), Some(1.0));
@@ -112,7 +112,7 @@ fn slider_gates_still_know_interactive_constants_and_skip_builtins() {
 
     let pi = mk("sin(x * pi)");
     assert!(
-        slider_names(&[pi.clone()], &[], &s, None).is_empty(),
+        slider_names(std::slice::from_ref(&pi), &[], &s, None).is_empty(),
         "builtins get no slider from the session"
     );
     let inherited = s.env().clone();
@@ -384,7 +384,7 @@ fn legend_captions_keep_the_y_prefix_for_cartesian() {
 #[test]
 fn trace_at_center_of_sin_finds_the_zero_crossing() {
     let c = curve("sin(x)");
-    let geom = geometry(&[c.clone()]).unwrap();
+    let geom = geometry(std::slice::from_ref(&c)).unwrap();
     // The viewBox is 640x400; sin(0)=0 passes exactly through the center.
     let found = trace_nearest(&[c], &geom, 320.0, 200.0);
     assert!(found.is_some(), "center of sin(x) must trace");
@@ -530,13 +530,13 @@ struct ZoomState {
 
 impl ZoomState {
     fn new(source: &str) -> Self {
-        Self::sampled(source, curve(source), env())
+        Self::sampled(curve(source), env())
     }
 
     /// A pane whose samples were drawn inside a script scope: the
     /// samples are baked, and `env` is whatever re-sampling will run
     /// against (the caller models the submit path's env choice).
-    fn sampled(source: &str, c: SampledCurve, env: Env) -> Self {
+    fn sampled(c: SampledCurve, env: Env) -> Self {
         let base = epher_web::zoom_base(std::slice::from_ref(&c)).expect("base window");
         Self {
             render: vec![c.clone()],
@@ -730,7 +730,7 @@ fn a_script_scoped_def_keeps_zoom_and_reset_working_after_the_scope_closes() {
         samples,
         fill: spec.fill,
     };
-    let mut z = ZoomState::sampled("planck(x) from 100 to 2000", curve, env);
+    let mut z = ZoomState::sampled(curve, env);
     assert!(!z.pane_blank(), "the drawn plot renders");
 
     // Wheel: the re-samples are faithful, so every notch applies.
@@ -769,7 +769,7 @@ fn a_lost_draw_env_never_blanks_the_pane_it_just_rendered() {
         fill: spec.fill,
     };
     // The def-less published env, no snapshot absorbed.
-    let mut z = ZoomState::sampled("planck(x) from 100 to 2000", curve, session.env().clone());
+    let mut z = ZoomState::sampled(curve, session.env().clone());
     assert!(!z.pane_blank());
     for _ in 0..3 {
         assert!(
