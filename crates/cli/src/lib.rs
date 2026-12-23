@@ -176,6 +176,11 @@ pub fn run_one_shot(expr: &str) -> Result<(), EpherError> {
     // sees the saved session, functions, constants, variables, `ans`,
     // and records itself in the common history, so the CLI is part of the
     // same body of saved work as the REPL, TUI, and desktop app.
+    // A `table …` piece rides along too (#441), dispatched exactly as
+    // the REPL's step dispatches it: `table` is a shell command, not a
+    // grammar statement, so without this it reached parse_script as the
+    // name `table` followed by junk and parse-errored, while the REPL,
+    // the piped and file readers, and the TUI all accepted the line.
     let (store, mut session, localizer) = open_store_with_session();
     let mut plots = epher_shell::plots::Plots::new();
     // One invocation is one script (ADR-0012 amendment): its definitions
@@ -205,6 +210,31 @@ pub fn run_one_shot(expr: &str) -> Result<(), EpherError> {
                     std::process::exit(1);
                 }
                 print_step(&out);
+                continue;
+            }
+            if let Some(cmd @ epher_shell::Command::Table { .. }) = epher_shell::classify(piece) {
+                let handled = epher_shell::run_command(&cmd, &mut session, &store, &localizer);
+                let message = epher_shell::plain(handled.message);
+                let step = Step {
+                    output: if handled.error {
+                        Some(format!("error: {message}"))
+                    } else {
+                        Some(message)
+                    },
+                    error: handled.error,
+                    language: handled.language,
+                };
+                if handled.error {
+                    // A table failure records too, exactly like a
+                    // graph failure; the voice went on above.
+                    let line = step.output.unwrap_or_else(|| "error".to_string());
+                    session.record_with_output(expr.trim(), &line);
+                    let _ = save_history(&store, session.history());
+                    let _ = save_session(&store, session.bindings());
+                    term::error(&line);
+                    std::process::exit(1);
+                }
+                print_step(&step);
                 continue;
             }
             let script = epher_core::parse_script(piece)?;
