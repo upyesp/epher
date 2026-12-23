@@ -703,6 +703,7 @@ err-type-the-pattern-has-names-but-the-list-holds = 模式有 { $want } 个名�
 err-type-the-range-end-must-be-a-number = 范围终点必须是数字
 err-type-the-range-start-must-be-a-number = 范围起点必须是数字
 err-type-the-space-curve-needs-two-defined-points = 空间曲线至少需要两个有定义的点
+err-type-graph-plots-the-free-variable = 图像绘制的是自由变量 { $variable }：此图仅使用 { $names }
 err-type-the-step-must-be-a-number-got = 步长必须是数字，却得到 { $other }
 err-type-the-values-argument-must-be-a-list = values 参数必须是列表
 err-type-the-values-list-holds-numbers-got = 值列表应包含数字，却得到 { $other }

@@ -266,6 +266,53 @@ mod conventions {
     }
 
     #[test]
+    fn a_wrong_variable_graph_fails_the_piped_line_with_the_variable_named() {
+        // The plot statement itself errors (ticket #430); the message
+        // goes to stderr like every diagnostic, and the exit code says
+        // the line failed. The control still exits 0.
+        let dir = tempfile::tempdir().unwrap();
+        let mut child = epher_bin()
+            .arg("-")
+            .env("EPHER_STORE_DIR", dir.path())
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .as_mut()
+            .unwrap()
+            .write_all(b"graph sin(s) from -6 to 6\n")
+            .unwrap();
+        let out = child.wait_with_output().unwrap();
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            stderr.contains("free variable(s) x"),
+            "stderr was: {stderr}"
+        );
+        assert_eq!(out.status.code(), Some(1));
+
+        let dir = tempfile::tempdir().unwrap();
+        let mut child = epher_bin()
+            .arg("-")
+            .env("EPHER_STORE_DIR", dir.path())
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .as_mut()
+            .unwrap()
+            .write_all(b"graph sin(x) from 0 to 6\n")
+            .unwrap();
+        let out = child.wait_with_output().unwrap();
+        assert_eq!(out.status.code(), Some(0), "the control plots");
+    }
+
+    #[test]
     fn clean_stdin_script_exits_zero() {
         let dir = tempfile::tempdir().unwrap();
         let mut child = epher_bin()

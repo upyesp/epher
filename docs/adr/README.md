@@ -126,6 +126,8 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0099 | The SVG export wears core's palette, and a web test keeps the stylesheet honest | 2026-12-04 | accepted (implemented the same day) |
 | 0100 | The Obsidian Extension hosts the engine in-process | 2026-12-08 | accepted |
 | 0101 | The landing hero is an accessible inline SVG graph (supersedes 0083) | 2026-12-18 | accepted |
+| 0102 | The run's graph documents paint their canvas | 2026-12-22 | accepted |
+| 0103 | A plot whose expression never uses the plot variable is rejected at submit | 2026-12-23 | accepted |
 
 ## Decision chains
 

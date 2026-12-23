@@ -206,14 +206,59 @@ fn split_top_level(s: &str, sep: char) -> Vec<&str> {
 }
 
 /// Sample a parsed spec (ADR-0006: the core computes plot data).
+///
+/// A spec whose expressions never reference the kind's plot variables
+/// cannot draw: every sample fails to evaluate and is skipped, which
+/// used to answer `Ok` with no samples - an accepted plot that draws
+/// nothing (ticket #430). Such a spec errors here, naming the plot
+/// variable(s) and the names the expressions actually use. A constant
+/// expression (`graph 5`) and an env-bound name (`amp = 2`,
+/// `graph amp`) both sample to points and stay legal, and a domain
+/// the expression genuinely cannot evaluate keeps the empty `Ok` the
+/// frontends guard.
 pub fn sample_spec(spec: &CurveSpec, points: usize, env: &Env) -> Result<Vec<Sample>, EpherError> {
     let (a, b) = spec.domain;
-    match &spec.kind {
-        CurveKind::Cartesian(expr) => crate::sample(expr, a, b, points, env),
-        CurveKind::Parametric { x, y } => crate::sample_parametric(x, y, a, b, points, env),
-        CurveKind::Polar(expr) => crate::sample_polar(expr, a, b, points, env),
-        CurveKind::Implicit(expr) => sample_implicit(expr, a, b, points, env),
+    let variables: &[&str];
+    let mut names = BTreeSet::new();
+    let samples = match &spec.kind {
+        CurveKind::Cartesian(expr) => {
+            variables = &["x"];
+            free_names(expr, &mut names);
+            crate::sample(expr, a, b, points, env)?
+        }
+        CurveKind::Parametric { x, y } => {
+            variables = &["t"];
+            free_names(x, &mut names);
+            free_names(y, &mut names);
+            crate::sample_parametric(x, y, a, b, points, env)?
+        }
+        CurveKind::Polar(expr) => {
+            variables = &["theta"];
+            free_names(expr, &mut names);
+            crate::sample_polar(expr, a, b, points, env)?
+        }
+        CurveKind::Implicit(expr) => {
+            variables = &["x", "y"];
+            free_names(expr, &mut names);
+            sample_implicit(expr, a, b, points, env)?
+        }
+    };
+    if samples.is_empty() && !names.is_empty() && variables.iter().all(|v| !names.contains(*v)) {
+        return Err(wrong_plot_variable_error(variables, &names));
     }
+    Ok(samples)
+}
+
+/// The wrong-plot-variable rejection (ticket #430): the message names
+/// the plot variable(s) the kind binds and the free names the
+/// expressions actually reference, so the cause is never guessed at.
+fn wrong_plot_variable_error(variables: &[&str], names: &BTreeSet<String>) -> EpherError {
+    let names = names.iter().cloned().collect::<Vec<String>>().join(", ");
+    EpherError::Type(KeyedMessage::new(
+        "err-type-graph-plots-the-free-variable",
+        "graphs plot the free variable(s) {variable}: this plot only uses {names}",
+        vec![("variable", variables.join(" and ")), ("names", names)],
+    ))
 }
 
 /// The difference `lhs - rhs` of an implicit equation (ADR-0048); the
@@ -1496,9 +1541,17 @@ pub fn sample_surface(source: &str, grid: usize, env: &Env) -> Result<Surface, E
         }
     }
     if zs.iter().flatten().all(|z| z.is_nan()) {
-        // When every cell failed, say why: an undefined name, a division
-        // by zero, or, if the cells are holes rather than errors, the
-        // generic no-finite-values message.
+        // When every cell failed, say why. A source that binds neither
+        // x nor y (`graph3d sin(s)`) names the surface's variables
+        // instead of the first cell's error (ticket #430); otherwise
+        // an undefined name, a division by zero, or, if the cells are
+        // holes rather than errors, the generic no-finite-values
+        // message.
+        let mut names = BTreeSet::new();
+        free_names(&expr, &mut names);
+        if !names.is_empty() && !names.contains("x") && !names.contains("y") {
+            return Err(wrong_plot_variable_error(&["x", "y"], &names));
+        }
         return match first_err {
             Some(e) => Err(e),
             None => Err(EpherError::Domain(KeyedMessage::new(
@@ -1917,12 +1970,23 @@ pub fn sample_space_curve(
         out.push([px, py, pz]);
     }
     if out.len() < 2 {
-        return Err(EpherError::Type(
-            KeyedMessage::new(
-                "err-type-the-space-curve-needs-two-defined-points",
-                "the space curve needs at least two defined points",
-                vec![],
-            )));
+        // A source that never references t cannot produce points
+        // however the domain moves: name the plot variable instead of
+        // the generic count message (ticket #430). A t the sampler
+        // binds keeps the generic message for a domain that fails
+        // everywhere.
+        let mut names = BTreeSet::new();
+        free_names(&x, &mut names);
+        free_names(&y, &mut names);
+        free_names(&z, &mut names);
+        if !names.is_empty() && !names.contains("t") {
+            return Err(wrong_plot_variable_error(&["t"], &names));
+        }
+        return Err(EpherError::Type(KeyedMessage::new(
+            "err-type-the-space-curve-needs-two-defined-points",
+            "the space curve needs at least two defined points",
+            vec![],
+        )));
     }
     Ok(SpaceCurve {
         source: source.to_string(),

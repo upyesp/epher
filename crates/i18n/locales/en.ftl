@@ -705,6 +705,7 @@ err-type-the-pattern-has-names-but-the-list-holds = the pattern has { $want } na
 err-type-the-range-end-must-be-a-number = the range end must be a number
 err-type-the-range-start-must-be-a-number = the range start must be a number
 err-type-the-space-curve-needs-two-defined-points = the space curve needs at least two defined points
+err-type-graph-plots-the-free-variable = graphs plot the free variable(s) { $variable }: this plot only uses { $names }
 err-type-the-step-must-be-a-number-got = the step must be a number, got { $other }
 err-type-the-values-argument-must-be-a-list = the values argument must be a list
 err-type-the-values-list-holds-numbers-got = the values list holds numbers, got { $other }

@@ -128,6 +128,47 @@ fn empty_curves_render_nothing() {
 }
 
 #[test]
+fn a_wrong_variable_plot_is_rejected_at_submit_and_drawn_samples_survive_resampling() {
+    // The web submit gates a `graph` line on parse + sample: the
+    // wrong-variable shape (ticket #430) errors instead of drawing an
+    // empty pane, and the submit's Err branch renders it in the result
+    // area. A curve drawn while its name was bound re-samples to the
+    // same rejection once the binding is gone; the pane's guard keeps
+    // the drawn samples (Err never replaces them), so a re-sample can
+    // no longer silently wipe the curve either.
+    let mut s = Session::new();
+    s.submit_quiet("amp = 2");
+    let spec = parse_graph_source("amp").unwrap();
+    let drawn = sample_spec(&spec, 120, s.env()).unwrap();
+    assert_eq!(drawn.len(), 120, "the env-bound plot draws");
+
+    // The same source in a session that lost the binding: rejected at
+    // submit, naming the plot variable.
+    let spec = parse_graph_source("amp").unwrap();
+    let e = sample_spec(&spec, 120, &Env::default()).unwrap_err();
+    assert_eq!(
+        e.message_key(),
+        Some("err-type-graph-plots-the-free-variable")
+    );
+
+    // The re-sample guard (the `resample` loop's shape): only an Ok
+    // carrying points replaces drawn samples.
+    let curve = SampledCurve {
+        source: "amp".to_string(),
+        kind: spec.kind.clone(),
+        domain: spec.domain,
+        samples: drawn.clone(),
+        fill: None,
+    };
+    let mut c = curve;
+    match sample_spec(&spec, 120, &Env::default()) {
+        Ok(samples) if !samples.is_empty() || c.samples.is_empty() => c.samples = samples,
+        _ => {}
+    }
+    assert_eq!(c.samples, drawn, "the drawn samples survive the rejection");
+}
+
+#[test]
 fn a_line_maps_the_domain_onto_the_plot_area() {
     // y = x sampled from -10 to 10: with 6% y padding the curve still runs
     // corner to corner (the padding lifts it 6% off the plot edges).
