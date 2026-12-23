@@ -411,7 +411,10 @@ pub fn sample_implicit(
 /// Chain interpolated segments into contour branches: greedy endpoint
 /// matching within a cell's epsilon, each branch a run of samples, and
 /// a non-finite pen-up sample between branches.
-fn chain_segments(segments: &[((f64, f64), (f64, f64))]) -> Vec<Sample> {
+/// One interpolated contour segment: its start and end points.
+type Segment = ((f64, f64), (f64, f64));
+
+fn chain_segments(segments: &[Segment]) -> Vec<Sample> {
     let mut out: Vec<Sample> = Vec::new();
     let mut used = vec![false; segments.len()];
     for start in 0..segments.len() {

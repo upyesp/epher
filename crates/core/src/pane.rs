@@ -176,9 +176,9 @@ pub fn matrix_grid(line: &str) -> Option<(String, Grid, String)> {
     let mut depth = 0usize;
     let mut close_idx = None;
     for (i, &c) in chars.iter().enumerate().skip(start) {
-        if Some(c) == open.chars().next() {
+        if open.starts_with(c) {
             depth += 1;
-        } else if Some(c) == close.chars().next() {
+        } else if close.starts_with(c) {
             depth = depth.saturating_sub(1);
             if depth == 0 {
                 close_idx = Some(i);
@@ -205,9 +205,9 @@ pub fn matrix_grid(line: &str) -> Option<(String, Grid, String)> {
         let mut consumed = 0usize;
         for (i, c) in after_open.char_indices() {
             consumed = i + c.len_utf8();
-            if Some(c) == inner_open.chars().next() {
+            if inner_open.starts_with(c) {
                 depth += 1;
-            } else if Some(c) == inner_close.chars().next() {
+            } else if inner_close.starts_with(c) {
                 depth -= 1;
                 if depth == 0 {
                     break;
@@ -228,8 +228,8 @@ pub fn matrix_grid(line: &str) -> Option<(String, Grid, String)> {
         if after.is_empty() {
             break; // the outer close ended the grid
         }
-        if after.starts_with(',') {
-            rest = &after[1..];
+        if let Some(stripped) = after.strip_prefix(',') {
+            rest = stripped;
         } else {
             break;
         }
@@ -562,7 +562,7 @@ pub fn group_digits(text: &str) -> String {
     fn flush(run: &mut Vec<char>, out: &mut String, in_fraction: bool) {
         if run.len() >= 5 && !in_fraction {
             for (i, c) in run.iter().enumerate() {
-                if i > 0 && (run.len() - i) % 3 == 0 {
+                if i > 0 && (run.len() - i).is_multiple_of(3) {
                     out.push(',');
                 }
                 out.push(*c);

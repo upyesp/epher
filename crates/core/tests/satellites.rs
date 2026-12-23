@@ -11,19 +11,6 @@
 
 use epher_core::evaluate;
 
-fn floats(text: &str) -> Vec<f64> {
-    match evaluate(text) {
-        Ok(epher_core::Value::List(items)) => items
-            .into_iter()
-            .map(|v| match v {
-                epher_core::Value::Float(f) => f,
-                other => panic!("{text} produced {other:?}"),
-            })
-            .collect(),
-        other => panic!("{text} produced {other:?}"),
-    }
-}
-
 fn float_at(text: &str) -> f64 {
     match evaluate(text) {
         Ok(epher_core::Value::Float(x)) => x,
