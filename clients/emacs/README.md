@@ -38,10 +38,14 @@ side panel, no print statements: the editor *is* the calculator.
   too (ADR-0088). `M-x epher-eglot-ensure-in-markdown` attaches the
   server to the current markdown buffer, but only when it carries an
   epher fence with content, so prose-only markdown never starts a
-  server. After it answers, the buffer has everything an `epher-mode`
-  buffer has: live diagnostics, inline answers, hover, completion,
-  and `M-x epher-run` through the document's fences. Requires
-  `markdown-mode`.
+  server. After it answers, the buffer gets the server features in
+  markdown coordinates: live diagnostics, inline answers, hover, and
+  completion. The run key works there too: markdown-mode binds its
+  own commands under `C-c C-c`, so the attach turns on
+  `epher-markdown-run-mode`, a buffer-local minor mode that puts
+  `epher-run` on that key for this buffer alone; turning the minor
+  mode off hands the key back to markdown-mode. `M-x epher-run` runs
+  the fences either way. Requires `markdown-mode`.
 
 ![Hovering a defined name shows its signature and current value](https://github.com/upyesp/epher/raw/HEAD/clients/emacs/images/hover.png)
 
