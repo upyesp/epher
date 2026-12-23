@@ -143,7 +143,6 @@ fn help_topics_are_validated_against_the_subcommands() {
 #[test]
 fn short_help_leads_with_examples_and_points_at_long_help() {
     use clap::CommandFactory;
-    use std::io::Write;
     let mut cmd = Args::command();
     cmd.build();
     let mut out = Vec::new();

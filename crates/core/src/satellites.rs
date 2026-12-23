@@ -32,7 +32,6 @@ use solar_ephemeris::coords::AU_KM;
 
 const LIGHT_TIME_DAYS_PER_AU: f64 = 0.0057755183;
 const D2R: f64 = std::f64::consts::PI / 180.0;
-/// Jupiter's equatorial radius (km).
 
 /// A moon's apparent position in planet equatorial radii (x positive
 /// to the WEST, y positive to the North, z toward the observer), with
@@ -70,8 +69,7 @@ impl SatView {
             // behind the disk's plane: eclipsed iff the moon sits inside
             // the shadow cylinder along the anti-Sun axis
             let along = -(self.x * s[0] + self.y * s[1] + self.z * s[2]);
-            let perp2 =
-                (self.x * self.x + self.y * self.y + self.z * self.z) - along * along;
+            let perp2 = (self.x * self.x + self.y * self.y + self.z * self.z) - along * along;
             if along > 0.0 && perp2 < 1.0 {
                 return 3.0;
             }
@@ -114,6 +112,8 @@ fn snap_f64(snapshot: &serde_json::Value, name: &str, key: &str) -> Result<f64, 
 /// on its orbit, the orbit's inclination and node, and orient on the
 /// observer's geocentric direction (lambda0, beta0). Returns (A, B, C);
 /// the caller applies the final D roll.
+// kept: the E5 steps pass these seven values straight through; a struct
+// would only rename them.
 #[allow(clippy::too_many_arguments)]
 fn project_e5(
     v: [f64; 3],
@@ -368,7 +368,7 @@ pub fn galilean(sat: usize, jd_utc: f64) -> Result<SatView, EpherError> {
             + 0.0000093 * s(big_l[0] - w4)
             + 0.0000075 * s(3.0 * big_l[0] - 4.0 * l2 - 1.9927 * sigma1 + w2)
             + 0.0000046 * s(big_l[0] + psi - 2.0 * PI_CAP - 2.0 * g))
-            .atan(),
+        .atan(),
         (0.0081004 * s(big_l[1] - w2)
             + 0.0004512 * s(big_l[1] - w3)
             + -0.0003284 * s(big_l[1] - psi)
@@ -378,7 +378,7 @@ pub fn galilean(sat: usize, jd_utc: f64) -> Result<SatView, EpherError> {
             + 0.0000143 * s(big_l[1] + psi - 2.0 * PI_CAP - 2.0 * g)
             + 0.0000035 * s(big_l[1] - psi + g)
             + -0.0000028 * s(l1 - 2.0 * l3 + 1.0146 * sigma2 + w3))
-            .atan(),
+        .atan(),
         (0.0032402 * s(big_l[2] - w3)
             + -0.0016911 * s(big_l[2] - psi)
             + 0.0006847 * s(big_l[2] - w4)
@@ -390,7 +390,7 @@ pub fn galilean(sat: usize, jd_utc: f64) -> Result<SatView, EpherError> {
             + 0.0000037 * s(big_l[2] + psi - 2.0 * PI_CAP - 3.0 * g)
             + 0.000003 * s(2.0 * l2 - 3.0 * big_l[2] + 4.03 * sigma3 + w2)
             + -0.0000021 * s(2.0 * l2 - 3.0 * big_l[2] + 4.03 * sigma3 + w3))
-            .atan(),
+        .atan(),
         (-0.0076579 * s(big_l[3] - psi)
             + 0.0044134 * s(big_l[3] - w4)
             + -0.0005112 * s(big_l[3] - w3)
@@ -399,7 +399,7 @@ pub fn galilean(sat: usize, jd_utc: f64) -> Result<SatView, EpherError> {
             + -0.0000102 * s(big_l[3] - psi - g)
             + 0.0000088 * s(big_l[3] + psi - 2.0 * PI_CAP - 3.0 * g)
             + -0.0000038 * s(big_l[3] + psi - 2.0 * PI_CAP - g))
-            .atan(),
+        .atan(),
     ];
     let r_i = [
         5.90569
@@ -482,7 +482,13 @@ pub fn galilean(sat: usize, jd_utc: f64) -> Result<SatView, EpherError> {
     xyz[4] = [0.0, 0.0, 1.0]; // the observer
 
     let pre4 = project_e5(
-        xyz[4], inc, psi_r - orbit_node, orbit_inc, orbit_node, lambda0, beta0,
+        xyz[4],
+        inc,
+        psi_r - orbit_node,
+        orbit_inc,
+        orbit_node,
+        lambda0,
+        beta0,
     );
     let d_roll = pre4[0].atan2(pre4[2]);
     let (sd, cd) = d_roll.sin_cos();
@@ -642,12 +648,14 @@ impl Q {
     }
 
     fn mimas(&self) -> R4 {
-        let l = 127.64 * D2R + 381.994497 * D2R * self.t1 - 43.57 * D2R * self.w0.sin()
+        let l = 127.64 * D2R + 381.994497 * D2R * self.t1
+            - 43.57 * D2R * self.w0.sin()
             - 0.72 * D2R * (3.0 * self.w0).sin()
             - 0.02144 * D2R * (5.0 * self.w0).sin();
         let p = 106.1 * D2R + 365.549 * D2R * self.t2;
         let m = l - p;
-        let cap_c = 2.18287 * D2R * m.sin() + 0.025988 * D2R * (2.0 * m).sin()
+        let cap_c = 2.18287 * D2R * m.sin()
+            + 0.025988 * D2R * (2.0 * m).sin()
             + 0.00043 * D2R * (3.0 * m).sin();
         R4 {
             lambda: l + cap_c,
@@ -658,7 +666,8 @@ impl Q {
     }
 
     fn enceladus(&self) -> R4 {
-        let l = 200.317 * D2R + 262.7319002 * D2R * self.t1
+        let l = 200.317 * D2R
+            + 262.7319002 * D2R * self.t1
             + 0.25667 * D2R * self.w1.sin()
             + 0.20883 * D2R * self.w2.sin();
         let p = 309.107 * D2R + 123.44121 * D2R * self.t2;
@@ -674,7 +683,8 @@ impl Q {
 
     fn tethys(&self) -> R4 {
         R4 {
-            lambda: 285.306 * D2R + 190.69791226 * D2R * self.t1
+            lambda: 285.306 * D2R
+                + 190.69791226 * D2R * self.t1
                 + 2.063 * D2R * self.w0.sin()
                 + 0.03409 * D2R * (3.0 * self.w0).sin()
                 + 0.001015 * D2R * (5.0 * self.w0).sin(),
@@ -738,11 +748,9 @@ impl Q {
         let p = varpi + 0.159215 * D2R * qq.sin();
         let u = 2.0 * self.w5 - 2.0 * theta + psi;
         let h = 0.9375 * e2 * e2 * qq.sin() + 0.1875 * s * s * (2.0 * (self.w5 - theta)).sin();
-        let lambda2 = l
-            - 0.254744 * D2R
-                * (self.e1 * self.w6.sin()
-                    + 0.75 * self.e1 * self.e1 * (2.0 * self.w6).sin()
-                    + h);
+        let lambda2 = l - 0.254744
+            * D2R
+            * (self.e1 * self.w6.sin() + 0.75 * self.e1 * self.e1 * (2.0 * self.w6).sin() + h);
         let inc = i2 + 0.031843 * D2R * s * u.cos();
         let node = om2 + 0.031843 * D2R * s * u.sin() / i2.sin();
         self.subr(lambda2, p, e, 20.216193, node, inc)
@@ -762,23 +770,40 @@ impl Q {
         let a = 24.50601 - 0.08686 * eta.cos() - 0.00166 * (zeta + eta).cos()
             + 0.00175 * (zeta - eta).cos();
         let e = 0.103458 - 0.004099 * eta.cos() - 0.000167 * (zeta + eta).cos()
-            + 0.000235 * (zeta - eta).cos() + 0.02303 * zeta.cos()
-            - 0.00212 * (2.0 * zeta).cos() + 0.000151 * (3.0 * zeta).cos()
+            + 0.000235 * (zeta - eta).cos()
+            + 0.02303 * zeta.cos()
+            - 0.00212 * (2.0 * zeta).cos()
+            + 0.000151 * (3.0 * zeta).cos()
             + 0.00013 * phi.cos();
-        let p = varpi + 0.15648 * D2R * chi.sin() - 0.4457 * D2R * eta.sin()
-            - 0.2657 * D2R * (zeta + eta).sin() - 0.3573 * D2R * (zeta - eta).sin()
-            - 12.872 * D2R * zeta.sin() + 1.668 * D2R * (2.0 * zeta).sin()
-            - 0.2419 * D2R * (3.0 * zeta).sin() - 0.07 * D2R * phi.sin();
-        let lambda2 = 177.047 * D2R + 16.91993829 * D2R * self.t6 + 0.15648 * D2R * chi.sin()
-            + 9.142 * D2R * eta.sin() + 0.007 * D2R * (2.0 * eta).sin()
-            - 0.014 * D2R * (3.0 * eta).sin() + 0.2275 * D2R * (zeta + eta).sin()
-            + 0.2112 * D2R * (zeta - eta).sin() - 0.26 * D2R * zeta.sin()
-            - 0.0098 * D2R * (2.0 * zeta).sin() - 0.013 * D2R * as_.sin()
-            + 0.017 * D2R * bs.sin() - 0.0303 * D2R * phi.sin();
-        let inc = 27.3347 * D2R + 0.6434886 * D2R * chi.cos() + 0.315 * D2R * self.w3.cos()
-            + 0.018 * D2R * theta.cos() - 0.018 * D2R * cs.cos();
+        let p = varpi + 0.15648 * D2R * chi.sin()
+            - 0.4457 * D2R * eta.sin()
+            - 0.2657 * D2R * (zeta + eta).sin()
+            - 0.3573 * D2R * (zeta - eta).sin()
+            - 12.872 * D2R * zeta.sin()
+            + 1.668 * D2R * (2.0 * zeta).sin()
+            - 0.2419 * D2R * (3.0 * zeta).sin()
+            - 0.07 * D2R * phi.sin();
+        let lambda2 = 177.047 * D2R
+            + 16.91993829 * D2R * self.t6
+            + 0.15648 * D2R * chi.sin()
+            + 9.142 * D2R * eta.sin()
+            + 0.007 * D2R * (2.0 * eta).sin()
+            - 0.014 * D2R * (3.0 * eta).sin()
+            + 0.2275 * D2R * (zeta + eta).sin()
+            + 0.2112 * D2R * (zeta - eta).sin()
+            - 0.26 * D2R * zeta.sin()
+            - 0.0098 * D2R * (2.0 * zeta).sin()
+            - 0.013 * D2R * as_.sin()
+            + 0.017 * D2R * bs.sin()
+            - 0.0303 * D2R * phi.sin();
+        let inc = 27.3347 * D2R
+            + 0.6434886 * D2R * chi.cos()
+            + 0.315 * D2R * self.w3.cos()
+            + 0.018 * D2R * theta.cos()
+            - 0.018 * D2R * cs.cos();
         let node = 168.6812 * D2R + 1.40136 * D2R * chi.cos() + 0.68599 * D2R * self.w3.sin()
-            - 0.0392 * D2R * cs.sin() + 0.0366 * D2R * theta2.sin();
+            - 0.0392 * D2R * cs.sin()
+            + 0.0366 * D2R * theta2.sin();
         self.subr(lambda2, p, e, a, node, inc)
     }
 
@@ -795,7 +820,8 @@ impl Q {
         let i2 = (18.4602 - 0.9518 * self.t11 - 0.072 * self.t11 * self.t11
             + 0.0054 * self.t11 * self.t11 * self.t11)
             * D2R;
-        let om2 = (143.198 - 3.919 * self.t11 + 0.116 * self.t11 * self.t11
+        let om2 = (143.198 - 3.919 * self.t11
+            + 0.116 * self.t11 * self.t11
             + 0.008 * self.t11 * self.t11 * self.t11)
             * D2R;
         let l_ = mu - varpi0;
@@ -811,17 +837,27 @@ impl Q {
         let u4 = lt + gt - g1;
         let u5 = 2.0 * (ls + gs);
         let a = 58.935028 + 0.004638 * u1.cos() + 0.058222 * u2.cos();
-        let e = e2 - 0.0014097 * (g1 - gt).cos() + 0.0003733 * (u5 - 2.0 * g).cos()
-            + 0.000118 * u3.cos() + 0.0002408 * l_.cos()
-            + 0.0002849 * (l_ + u2).cos() + 0.000619 * u4.cos();
+        let e = e2 - 0.0014097 * (g1 - gt).cos()
+            + 0.0003733 * (u5 - 2.0 * g).cos()
+            + 0.000118 * u3.cos()
+            + 0.0002408 * l_.cos()
+            + 0.0002849 * (l_ + u2).cos()
+            + 0.000619 * u4.cos();
         let w = 0.08077 * D2R * (g1 - gt).sin() + 0.02139 * D2R * (u5 - 2.0 * g).sin()
-            - 0.00676 * D2R * u3.sin() + 0.0138 * D2R * l_.sin()
-            + 0.01632 * D2R * (l_ + u2).sin() + 0.03547 * D2R * u4.sin();
+            - 0.00676 * D2R * u3.sin()
+            + 0.0138 * D2R * l_.sin()
+            + 0.01632 * D2R * (l_ + u2).sin()
+            + 0.03547 * D2R * u4.sin();
         let p = varpi0 + w / e2;
-        let lambda2 = mu - 0.04299 * D2R * u2.sin() - 0.00789 * D2R * u1.sin()
-            - 0.06312 * D2R * ls.sin() - 0.00295 * D2R * (2.0 * ls).sin()
-            - 0.02231 * D2R * u5.sin() + 0.0065 * D2R * (u5 + psi).sin();
-        let inc = i2 + 0.04204 * D2R * (u5 + psi).cos()
+        let lambda2 = mu
+            - 0.04299 * D2R * u2.sin()
+            - 0.00789 * D2R * u1.sin()
+            - 0.06312 * D2R * ls.sin()
+            - 0.00295 * D2R * (2.0 * ls).sin()
+            - 0.02231 * D2R * u5.sin()
+            + 0.0065 * D2R * (u5 + psi).sin();
+        let inc = i2
+            + 0.04204 * D2R * (u5 + psi).cos()
             + 0.00235 * D2R * (l_ + g1 + lt + gt + phi).cos()
             + 0.0036 * D2R * (u2 + phi).cos();
         let w2 = 0.04204 * D2R * (u5 + psi).sin()
@@ -884,7 +920,11 @@ pub fn saturn_moon(sat: usize, jd_utc: f64) -> Result<SatView, EpherError> {
     let tau = d1 * LIGHT_TIME_DAYS_PER_AU;
     let snap2 = system_snapshot(jde - tau)?;
     let sat_hel = body_xyz(&snap2, "Saturn")?;
-    let geo = [sat_hel[0] - earth[0], sat_hel[1] - earth[1], sat_hel[2] - earth[2]];
+    let geo = [
+        sat_hel[0] - earth[0],
+        sat_hel[1] - earth[1],
+        sat_hel[2] - earth[2],
+    ];
     let delta = (geo[0] * geo[0] + geo[1] * geo[1] + geo[2] * geo[2]).sqrt();
 
     // lambda0/beta0: Saturn's geocentric direction, precessed back to
@@ -921,7 +961,9 @@ pub fn saturn_moon(sat: usize, jd_utc: f64) -> Result<SatView, EpherError> {
     let d_roll = pre0[0].atan2(pre0[2]);
     let pre = project46(xyz, &q, lambda0, beta0);
     let (sd, cd) = d_roll.sin_cos();
-    let k_light = [0.0, 20947.0, 23715.0, 26382.0, 29876.0, 35313.0, 53800.0, 59222.0, 91820.0];
+    let k_light = [
+        0.0, 20947.0, 23715.0, 26382.0, 29876.0, 35313.0, 53800.0, 59222.0, 91820.0,
+    ];
     let mut x = pre[0] * cd - pre[2] * sd;
     let y = pre[0] * sd + pre[2] * cd;
     let z = pre[1];
@@ -930,7 +972,12 @@ pub fn saturn_moon(sat: usize, jd_utc: f64) -> Result<SatView, EpherError> {
     let w_persp = delta / (delta + z / 2475.0);
 
     // the Sun's direction from Saturn through the same chain
-    let sun_pre = project46(unit([-sat_hel[0], -sat_hel[1], -sat_hel[2]]), &q, lambda0, beta0);
+    let sun_pre = project46(
+        unit([-sat_hel[0], -sat_hel[1], -sat_hel[2]]),
+        &q,
+        lambda0,
+        beta0,
+    );
     let sun_sky = unit([
         sun_pre[0] * cd - sun_pre[2] * sd,
         sun_pre[0] * sd + sun_pre[2] * cd,
@@ -945,4 +992,3 @@ pub fn saturn_moon(sat: usize, jd_utc: f64) -> Result<SatView, EpherError> {
         delta_au: delta,
     })
 }
-

@@ -137,7 +137,6 @@ fn hidden_neighbour_keeps_original_palette_index() {
 #[test]
 fn solar3d_svg_renders_orbits_trails_and_labelled_dots() {
     use epher_core::astro::solar_scene;
-    use epher_core::graph::View3D;
     let scene = solar_scene(2459030.5).expect("scene");
     let svg = graph_svg_crate::render_solar(&scene);
     // nine orbit curves and their trails draw as polylines
@@ -293,9 +292,10 @@ fn rotating_never_resizes_the_3d_frame() {
     let v1 = epher_core::graph::View3D {
         yaw: 1.1,
         pitch: 0.5,
-        ..v0.clone()
+        ..v0
     };
-    let (box0, _) = epher_core::graph_svg::surface_parts(&[surface.clone()], &v0, 2.0).unwrap();
+    let (box0, _) =
+        epher_core::graph_svg::surface_parts(std::slice::from_ref(&surface), &v0, 2.0).unwrap();
     let (box1, _) = epher_core::graph_svg::surface_parts(&[surface], &v1, 2.0).unwrap();
     assert_eq!(
         box0, box1,
@@ -375,12 +375,22 @@ fn with_canvas_paints_the_palette_behind_every_layer() {
     // The canvas rect sits between the embedded style and the first
     // drawn layer, so the paint stays behind everything.
     let style_end = painted.find("</style>").expect("the embedded style");
-    let rect_start = painted.find("<rect x=\"0\" y=\"0\"").expect("the canvas rect");
+    let rect_start = painted
+        .find("<rect x=\"0\" y=\"0\"")
+        .expect("the canvas rect");
     assert!(rect_start > style_end, "the canvas follows the style");
-    let first_layer = painted.find("class=\"grid\"").expect("the first drawn layer");
-    assert!(rect_start < first_layer, "the canvas paints behind the layers");
+    let first_layer = painted
+        .find("class=\"grid\"")
+        .expect("the first drawn layer");
+    assert!(
+        rect_start < first_layer,
+        "the canvas paints behind the layers"
+    );
     // The dark canvas, in the document's own 640x400 size.
-    assert!(painted.contains("width=\"640\" height=\"400\""), "{painted}");
+    assert!(
+        painted.contains("width=\"640\" height=\"400\""),
+        "{painted}"
+    );
     assert!(painted.contains("fill=\"#141416\""), "{painted}");
     // The palette decides the paint: the light canvas differs.
     let light = epher_core::graph_svg::with_canvas(&doc, epher_core::graph_svg::SvgPalette::Light);
@@ -392,10 +402,17 @@ fn with_canvas_paints_the_palette_behind_every_layer() {
 #[test]
 fn with_canvas_covers_the_letterboxed_3d_frame_and_the_legend_band() {
     let surface = epher_core::graph::sample_surface("x ^ 2 - y ^ 2", 20, &Env::default()).unwrap();
-    let doc = graph3d_svg(&[surface], &epher_core::graph::View3D::default(), DEFAULT_STROKE_WIDTH)
-        .expect("a 3D document");
+    let doc = graph3d_svg(
+        &[surface],
+        &epher_core::graph::View3D::default(),
+        DEFAULT_STROKE_WIDTH,
+    )
+    .expect("a 3D document");
     let painted = epher_core::graph_svg::with_canvas(&doc, epher_core::graph_svg::SvgPalette::Dark);
-    assert!(painted.contains("<rect x=\"0\" y=\"0\" width=\"640\" height=\"400\""), "{painted}");
+    assert!(
+        painted.contains("<rect x=\"0\" y=\"0\" width=\"640\" height=\"400\""),
+        "{painted}"
+    );
 
     // A legend band grows the viewBox; the canvas follows the grown
     // frame, not the bare 400.
@@ -412,7 +429,8 @@ fn with_canvas_covers_the_letterboxed_3d_frame_and_the_legend_band() {
         epher_core::graph_svg::SvgPalette::Dark,
         &legend,
     );
-    let painted = epher_core::graph_svg::with_canvas(&banded, epher_core::graph_svg::SvgPalette::Dark);
+    let painted =
+        epher_core::graph_svg::with_canvas(&banded, epher_core::graph_svg::SvgPalette::Dark);
     assert!(
         !painted.contains("width=\"640\" height=\"400\""),
         "the band grows the frame: {painted}"

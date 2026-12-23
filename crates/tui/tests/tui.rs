@@ -15,7 +15,7 @@ fn answer_routing_follows_the_web_rule() {
     // ADR-0056: one short answer stays on the answer line; empty,
     // multi-line, and over-cap results go to the result pane.
     assert!(answer_fits("= 4", true));
-    assert!(answer_fits(&"= 4".to_string(), false));
+    assert!(answer_fits("= 4", false));
     assert!(!answer_fits("", true), "empty renders nowhere");
     assert!(
         !answer_fits("= 2\n= 4", true),
@@ -346,11 +346,8 @@ fn submit_line_dispatches_save_and_persists() {
     app.set_input("def fib(n) = if n <= 1 then n else fib(n - 1) + fib(n - 2)");
     app.submit();
     app.set_input("save fib");
-    app.submit_line(
-        &app.input().to_string(),
-        &store,
-        &Localizer::resolve(Some("en"), &[]),
-    );
+    let line = app.input().to_string();
+    app.submit_line(&line, &store, &Localizer::resolve(Some("en"), &[]));
     assert_eq!(app.result(), "saved fib");
     assert_eq!(store.list_functions().unwrap().len(), 1);
     // commands must not enter history
@@ -661,11 +658,8 @@ fn submit_line_splits_semicolon_statements() {
     let (store, _keep) = scratch_store();
     let mut app = App::default();
     app.set_input("graph sin(x); graph cos(x)");
-    app.submit_line(
-        &app.input().to_string(),
-        &store,
-        &Localizer::resolve(Some("en"), &[]),
-    );
+    let line = app.input().to_string();
+    app.submit_line(&line, &store, &Localizer::resolve(Some("en"), &[]));
     // both curves overlay the plot, each a separate statement (the event
     // loop, not submit_line, clears the input after Enter)
     assert_eq!(app.graph().len(), 2);
@@ -676,11 +670,8 @@ fn submit_line_skips_empty_semicolon_pieces() {
     let (store, _keep) = scratch_store();
     let mut app = App::default();
     app.set_input("2 + 3;;;");
-    app.submit_line(
-        &app.input().to_string(),
-        &store,
-        &Localizer::resolve(Some("en"), &[]),
-    );
+    let line = app.input().to_string();
+    app.submit_line(&line, &store, &Localizer::resolve(Some("en"), &[]));
     assert_eq!(app.result(), "= 5");
     assert_eq!(app.history().len(), 1);
 }
@@ -1697,7 +1688,12 @@ fn render_ascii_clips_samples_outside_the_viewport() {
         fill: None,
     };
     // A viewport far from the data draws an empty grid, no panic.
-    let far = render_ascii(&[c.clone()], 5, 5, Some((100.0, 101.0, 100.0, 101.0)));
+    let far = render_ascii(
+        std::slice::from_ref(&c),
+        5,
+        5,
+        Some((100.0, 101.0, 100.0, 101.0)),
+    );
     assert!(!far.is_empty());
     // A zoomed window around the middle draws the curve inside it.
     let near = render_ascii(&[c], 5, 5, Some((0.8, 1.2, 0.8, 1.2)));
@@ -1910,10 +1906,12 @@ fn solar3d_draws_the_scene_and_clears_other_kinds() {
     let mut app = App::default();
     // a 2D curve first: drawing the solar system yields the pane
     app.set_input("graph sin(x)");
-    app.submit_line(&app.input().to_string(), &store, &localizer);
+    let line = app.input().to_string();
+    app.submit_line(&line, &store, &localizer);
     assert!(!app.graph().is_empty());
     app.set_input("solar3d jd(2020, 7, 1)");
-    app.submit_line(&app.input().to_string(), &store, &localizer);
+    let line = app.input().to_string();
+    app.submit_line(&line, &store, &localizer);
     assert!(app.graph().is_empty(), "one kind at a time");
     assert!(app.solar().is_some());
     // the scene's positioned dots appear in the ASCII render
@@ -1922,7 +1920,8 @@ fn solar3d_draws_the_scene_and_clears_other_kinds() {
     assert!(text.contains('O'), "a positioned dot is stamped: {text}");
     // clear through the same grammar
     app.set_input("solar3d clear");
-    app.submit_line(&app.input().to_string(), &store, &localizer);
+    let line = app.input().to_string();
+    app.submit_line(&line, &store, &localizer);
     assert!(app.solar().is_none());
 }
 
@@ -1932,14 +1931,17 @@ fn solar3d_errors_and_save_follow_the_graph_voice() {
     let localizer = Localizer::resolve(Some("en"), &[]);
     let mut app = App::default();
     app.set_input("solar3d bogus_name");
-    app.submit_line(&app.input().to_string(), &store, &localizer);
+    let line = app.input().to_string();
+    app.submit_line(&line, &store, &localizer);
     assert!(app.result().starts_with("error:"), "{}", app.result());
     app.set_input("solar3d jd(2020, 13, 1)");
-    app.submit_line(&app.input().to_string(), &store, &localizer);
+    let line = app.input().to_string();
+    app.submit_line(&line, &store, &localizer);
     assert!(app.result().starts_with("error:"));
     // the save path reports the empty pane before any scene is drawn
     app.set_input("solar3d save /tmp/never-epher-tui-solar.svg");
-    app.submit_line(&app.input().to_string(), &store, &localizer);
+    let line = app.input().to_string();
+    app.submit_line(&line, &store, &localizer);
     assert_eq!(app.result(), "Nothing is plotted");
 }
 
@@ -2507,7 +2509,8 @@ fn a_solar_app() -> (App, tempfile::TempDir) {
     let localizer = epher_i18n::Localizer::resolve(Some("en"), &[]);
     let mut app = App::default();
     app.set_input("solar3d jd(2020, 7, 1)");
-    app.submit_line(&app.input().to_string(), &store, &localizer);
+    let line = app.input().to_string();
+    app.submit_line(&line, &store, &localizer);
     assert!(app.solar().is_some(), "the solar pane is up");
     // The scene's dot order, which the legend numbers and the toggle
     // ordinals both follow: Sun at the origin, Mercury..Neptune, then
@@ -2595,7 +2598,8 @@ fn a_new_solar_expression_resets_the_hidden_set() {
     assert_eq!(app.solar_visible().expect("scene").dots.len(), 10);
     // The web's rule (issue #315): a fresh plot checks every box again.
     app.set_input("solar3d jd(2021, 3, 14)");
-    app.submit_line(&app.input().to_string(), &store, &localizer);
+    let line = app.input().to_string();
+    app.submit_line(&line, &store, &localizer);
     assert_eq!(
         app.solar_visible().expect("scene").dots.len(),
         app.solar().expect("scene").dots.len()
@@ -2609,14 +2613,16 @@ fn a_toggle_out_of_range_is_a_noop() {
     let mut app = App::default();
     assert!(!app.solar_toggle(1), "no solar pane, nothing to toggle");
     app.set_input("solar3d jd(2020, 7, 1)");
-    app.submit_line(&app.input().to_string(), &store, &localizer);
+    let line = app.input().to_string();
+    app.submit_line(&line, &store, &localizer);
     let count = app.solar().expect("scene").dots.len();
     assert!(!app.solar_toggle(count + 1), "past the last dot");
     assert!(!app.solar_toggle(0), "0 is ordinal 10, not a fallback");
     assert_eq!(app.solar_visible().expect("scene").dots.len(), count);
     // The `clear` spelling empties the pane; toggles stay harmless.
     app.set_input("solar3d clear");
-    app.submit_line(&app.input().to_string(), &store, &localizer);
+    let line = app.input().to_string();
+    app.submit_line(&line, &store, &localizer);
     assert!(app.solar().is_none());
     assert!(!app.solar_toggle(1));
 }

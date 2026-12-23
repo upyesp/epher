@@ -19,7 +19,7 @@ fn main() {
         .stack_size(SERVER_STACK)
         .spawn(run)
         .expect("spawn the server thread with a fat stack");
-    if let Err(_) = child.join().expect("main thread panicked") {
+    if child.join().expect("main thread panicked").is_err() {
         std::process::exit(1);
     }
 }

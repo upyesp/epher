@@ -408,7 +408,7 @@ fn segments_project_at_any_depth() {
     };
     // Orthographic: depth changes nothing about the mapping, so a
     // segment "behind" the old camera plane projects like any other.
-    let (x1, y1, zp1, x2, y2, zp2) = project_clipped(0.0, 0.0, 13.0, 1.0, 0.0, 14.0, &view)
+    let (x1, _y1, zp1, x2, _y2, zp2) = project_clipped(0.0, 0.0, 13.0, 1.0, 0.0, 14.0, &view)
         .expect("finite segments always project");
     assert!(zp2 > zp1);
     assert!((x2 - x1 - 1.0).abs() < 1e-12);

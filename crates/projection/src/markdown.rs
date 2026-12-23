@@ -107,8 +107,8 @@ impl Projection {
                     // or to end of file when the fence never closes.
                     let content_first = i + 1;
                     let mut content_end = lines.len();
-                    for j in content_first..lines.len() {
-                        if is_close(lines[j], fence_char, fence_len) {
+                    for (j, line) in lines.iter().enumerate().skip(content_first) {
+                        if is_close(line, fence_char, fence_len) {
                             content_end = j;
                             break;
                         }

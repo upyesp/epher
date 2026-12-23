@@ -5,7 +5,7 @@
 //! [`run`] is the ratatui event loop, a thin shell over both, exposed as a
 //! library function so the unified `epher` binary can host it (`epher tui`).
 
-use std::sync::{Arc, RwLock};
+use std::{rc::Rc, sync::RwLock};
 
 use epher_core::astro::SolarScene;
 use epher_core::graph::{
@@ -43,13 +43,17 @@ impl Theme {
             Theme::Night => "night",
         }
     }
+}
 
-    pub fn from_str(name: &str) -> Option<Self> {
+impl std::str::FromStr for Theme {
+    type Err = ();
+
+    fn from_str(name: &str) -> Result<Self, ()> {
         match name {
-            "light" => Some(Theme::Light),
-            "dark" => Some(Theme::Dark),
-            "night" => Some(Theme::Night),
-            _ => None,
+            "light" => Ok(Theme::Light),
+            "dark" => Ok(Theme::Dark),
+            "night" => Ok(Theme::Night),
+            _ => Err(()),
         }
     }
 }
@@ -124,15 +128,17 @@ pub struct Play {
 
 /// The error renderer's Localizer cell (ADR-0098): the closure
 /// installed on the session and [`App::set_error_localizer`] share one
-/// `Arc`, so a language switch reaches the already-installed renderer.
+/// `Rc`, so a language switch reaches the already-installed renderer.
 /// `Default` resolves the default locale, so the derived
-/// `App::default()` needs no store or device knowledge.
+/// `App::default()` needs no store or device knowledge. `Rc`, not
+/// `Arc`: the TUI is single-threaded and `Localizer` is `!Send` (the
+/// fluent bundles behind it hold `Rc`s).
 #[derive(Clone)]
-struct ErrorLocale(Arc<RwLock<Localizer>>);
+struct ErrorLocale(Rc<RwLock<Localizer>>);
 
 impl Default for ErrorLocale {
     fn default() -> Self {
-        Self(Arc::new(RwLock::new(Localizer::resolve(None, &[]))))
+        Self(Rc::new(RwLock::new(Localizer::resolve(None, &[]))))
     }
 }
 
@@ -372,7 +378,14 @@ pub struct Areas {
 /// order (digits first, like the web). Labels are the language tokens
 /// themselves (ADR-0007; the language is never localized). Rows may be
 /// ragged; the widest row fixes the grid width.
-const BANKS: &[(&str, &[&[(&str, &str)]])] = &[
+/// One keypad bank: the tab label and its rows of (token, insert)
+/// pairs.
+type KeypadBank = (
+    &'static str,
+    &'static [&'static [(&'static str, &'static str)]],
+);
+
+const BANKS: &[KeypadBank] = &[
     (
         "123",
         &[
@@ -689,10 +702,7 @@ const KEYPAD_TAB_ROWS: usize = 2;
 const KEYPAD_TAB_COLS: usize = 5;
 
 /// The keypad banks, for tests and callers that need the grid.
-pub fn banks() -> &'static [(
-    &'static str,
-    &'static [&'static [(&'static str, &'static str)]],
-)] {
+pub fn banks() -> &'static [KeypadBank] {
     BANKS
 }
 
@@ -871,7 +881,6 @@ pub fn keypad_hint_key(disp: &str) -> Option<&'static str> {
         "compound_interest" => named("key-hint-compound_interest"),
         "simple_interest" => named("key-hint-simple_interest"),
         // astronomy accessors that were web-only
-        "dms2deg" => named("key-hint-dms2deg"),
         "deg2dms" => named("key-hint-deg2dms"),
         "jy2mag" => named("key-hint-jy2mag"),
         "march_equinox" => named("key-hint-march_equinox"),
@@ -907,7 +916,6 @@ pub fn keypad_hint_key(disp: &str) -> Option<&'static str> {
         "d\u{b7}" => named("key-hint-u-d"),
         "yr\u{b7}" => named("key-hint-u-yr"),
         "Jy" => named("key-hint-u-jy"),
-        "deg2dms" => named("key-hint-deg2dms"),
         "kepler" => named("key-hint-kepler"),
         "ra" => named("key-hint-ra"),
         "decl" => named("key-hint-decl"),
@@ -925,25 +933,6 @@ pub fn keypad_hint_key(disp: &str) -> Option<&'static str> {
         "dawes" => named("key-hint-dawes"),
         "dist_mod" => named("key-hint-dist_mod"),
         "mag2jy" => named("key-hint-mag2jy"),
-        "jy2mag" => named("key-hint-jy2mag"),
-        "march_equinox" => named("key-hint-march_equinox"),
-        "june_solstice" => named("key-hint-june_solstice"),
-        "september_equinox" => named("key-hint-september_equinox"),
-        "december_solstice" => named("key-hint-december_solstice"),
-        "au" => named("key-hint-au"),
-        "pc" => named("key-hint-pc"),
-        "ly" => named("key-hint-ly"),
-        "c" => named("key-hint-c"),
-        "g" => named("key-hint-g"),
-        "h" => named("key-hint-h"),
-        "h_bar" => named("key-hint-h_bar"),
-        "k_b" => named("key-hint-k_b"),
-        "sigma_sb" => named("key-hint-sigma_sb"),
-        "m_sun" => named("key-hint-m_sun"),
-        "r_sun" => named("key-hint-r_sun"),
-        "l_sun" => named("key-hint-l_sun"),
-        "m_earth" => named("key-hint-m_earth"),
-        "r_earth" => named("key-hint-r_earth"),
         _ => None,
     }
 }
@@ -968,7 +957,7 @@ impl App {
     /// session is replaced; the closure reads the cell on every render,
     /// so language changes need no reinstall.
     fn install_error_renderer(&mut self) {
-        let cell = Arc::clone(&self.error_locale.0);
+        let cell = Rc::clone(&self.error_locale.0);
         self.session.set_error_renderer(Some(Box::new(move |e| {
             let localizer = cell.read().unwrap();
             error_line(e, &localizer)
@@ -2058,15 +2047,10 @@ impl App {
     /// caret at the clicked display column (the prompt is one line).
     pub fn prompt_click(&mut self, col: usize) {
         if let Some((_, buf)) = &self.prompt {
-            let mut width = 0usize;
-            let mut target = buf.len();
-            for (i, c) in buf.char_indices() {
-                if width >= col {
-                    target = i;
-                    break;
-                }
-                width += 1;
-            }
+            // The byte index of the `col`-th character, the end of the
+            // text when the column is past the last one (the identical
+            // scan the explicit counter loop performed).
+            let target = buf.char_indices().nth(col).map_or(buf.len(), |(i, _)| i);
             self.prompt_cursor = target;
         }
     }
@@ -2611,7 +2595,7 @@ impl App {
             // kernel saved it); the App re-applies its palette right here,
             // so the TUI needs no extra plumbing (ADR-0017).
             if let Some(name) = handled.theme {
-                if let Some(theme) = Theme::from_str(&name) {
+                if let Ok(theme) = name.parse::<Theme>() {
                     self.theme = theme;
                 }
             }
@@ -2901,10 +2885,10 @@ impl App {
 
     /// Toggle a body by its 1-based place in the scene's dot list, the
     /// legend row's numbers. The place is fixed per scene, so hiding
-    /// one body never renumbers another. The keyboard maps 1-9, 0 and
-    /// - onto ordinals 1-11 (the scene's dots: Sun, the eight planets,
-    /// Pluto, Moon). `false` when the ordinal names no dot (or no pane
-    /// is open).
+    /// one body never renumbers another. The keyboard maps 1-9, 0,
+    /// and - onto ordinals 1-11 (the scene's dots: Sun, the eight
+    /// planets, Pluto, Moon). `false` when the ordinal names no dot
+    /// (or no pane is open).
     pub fn solar_toggle(&mut self, ordinal: usize) -> bool {
         let Some(scene) = self.solar.as_ref() else {
             return false;
@@ -3836,7 +3820,7 @@ pub fn reload_preferences(store: &DocStore<FsStore>, app: &mut App, localizer: &
         }
     }
     if let Some(name) = load_theme(store).unwrap_or(None) {
-        if let Some(theme) = Theme::from_str(&name) {
+        if let Ok(theme) = name.parse::<Theme>() {
             app.set_theme(theme);
         }
     }
@@ -3870,7 +3854,7 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
     // The stored theme (ADR-0017) wins over the default dark palette;
     // the stored points-of-interest choice (ADR-0019) over "shown".
     if let Some(name) = load_theme(&store).unwrap_or(None) {
-        if let Some(theme) = Theme::from_str(&name) {
+        if let Ok(theme) = name.parse::<Theme>() {
             app.set_theme(theme);
         }
     }
@@ -3954,9 +3938,7 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
                     if app.quit_armed() {
                         let guard_q = key.code == KeyCode::Char('q')
                             && !key.modifiers.intersects(
-                                KeyModifiers::CONTROL
-                                    | KeyModifiers::ALT
-                                    | KeyModifiers::SHIFT,
+                                KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SHIFT,
                             )
                             && app.input().is_empty()
                             && !app.keypad_focused()
@@ -4101,9 +4083,7 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
                             KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                                 return Ok(());
                             }
-                            KeyCode::Esc | KeyCode::Char('q') => {
-                                app.examples_close()
-                            }
+                            KeyCode::Esc | KeyCode::Char('q') => app.examples_close(),
                             KeyCode::Up => app.examples_select(-1),
                             KeyCode::Down => app.examples_select(1),
                             KeyCode::PageUp => app.examples_select(-12),
@@ -4449,9 +4429,7 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
                         {
                             app.graph2d_zoom(0.8);
                         }
-                        KeyCode::Char('-')
-                            if app.input().is_empty() && app.has_2d_plot() =>
-                        {
+                        KeyCode::Char('-') if app.input().is_empty() && app.has_2d_plot() => {
                             app.graph2d_zoom(1.25);
                         }
                         // Space starts/stops the parameter animation
@@ -4537,10 +4515,7 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
                                     Some(PromptKind::OpenScript) => {
                                         Some(localizer.lookup("menu-loaded"))
                                     }
-                                    _ => Some(localizer.lookup_args(
-                                        "saved",
-                                        &[("name", &path)],
-                                    )),
+                                    _ => Some(localizer.lookup_args("saved", &[("name", &path)])),
                                 };
                                 if let Some(msg) = msg {
                                     // Saved/loaded are action feedback,
@@ -4666,7 +4641,7 @@ fn perform_menu_action(
             app.set_status(&hint);
         }
         MenuAction::SetTheme(name) => {
-            app.set_theme(Theme::from_str(name).unwrap_or(Theme::Dark));
+            app.set_theme(name.parse::<Theme>().unwrap_or(Theme::Dark));
             let _ = save_theme(store, name);
         }
         MenuAction::SetLanguage(code) => {
@@ -4823,8 +4798,8 @@ fn handle_mouse(
             // the table-of-contents rows act (ADR-0018 amendment),
             // everything else scrolls by wheel and is inert to clicks.
             if areas.guide {
-                for i in 0..areas.guide_toc_len {
-                    if inside(areas.guide_toc[i], col, row) {
+                for (i, toc_entry) in areas.guide_toc.iter().enumerate().take(areas.guide_toc_len) {
+                    if inside(*toc_entry, col, row) {
                         app.guide_jump(i);
                     }
                 }
@@ -5195,17 +5170,11 @@ fn menu_rows(app: &App, localizer: &Localizer) -> Vec<PopupRow> {
                 let (h, vv, z) = app.view_offsets();
                 rows.push(PopupRow::Item(
                     15,
-                    format!(
-                        "{}  ◀ {h:+.1} ▶",
-                        localizer.lookup("view-horizontal")
-                    ),
+                    format!("{}  ◀ {h:+.1} ▶", localizer.lookup("view-horizontal")),
                 ));
                 rows.push(PopupRow::Item(
                     16,
-                    format!(
-                        "{}  ◀ {vv:+.1} ▶",
-                        localizer.lookup("view-vertical")
-                    ),
+                    format!("{}  ◀ {vv:+.1} ▶", localizer.lookup("view-vertical")),
                 ));
                 rows.push(PopupRow::Item(
                     17,
@@ -5540,10 +5509,9 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
         );
         let content_rows = rows[1].height as usize;
         let mut lines: Vec<(Line<'static>, bool)> = Vec::new();
-        let mut row_index = 0usize;
         let mut sel_line = 0usize;
         let mut last_group = String::new();
-        for (path, title, group) in &app.examples_rows {
+        for (row_index, (path, title, group)) in app.examples_rows.iter().enumerate() {
             if *group != last_group {
                 lines.push((
                     Line::from(Span::styled(
@@ -5558,7 +5526,6 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
             if is_sel {
                 sel_line = lines.len();
             }
-            row_index += 1;
             let file = path.rsplit('/').next().unwrap_or(path);
             let style = if is_sel {
                 Style::default().bg(sel_bg).fg(sel_fg)
@@ -5992,7 +5959,11 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
     // feedback, the app speaking, the hints' ink), the failure tier
     // (an `error: `/`warning: ` prefix, or the file prompts' prefix-less
     // failures), or the answer itself.
-    let status_line = if long_answer { None } else { app.status().map(str::to_string) };
+    let status_line = if long_answer {
+        None
+    } else {
+        app.status().map(str::to_string)
+    };
     let answer_line = match &status_line {
         Some(text) => text.clone(),
         None if long_answer => String::new(),
@@ -6210,16 +6181,16 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
                         .iter()
                         .enumerate()
                         .map(|(c, (disp, _))| {
-                    // The key highlight belongs to focus (the ADR-0033
-                    // amendment): an unfocused keypad highlights only
-                    // the active bank tab, the way the history panel
-                    // shows its selection only while focused; and while
-                    // the arrows sit in the tab zone the cursor is the
-                    // one thing lit, so no key cell glows alongside it.
-                    let selected = app.keypad_focused()
-                        && !app.keypad_tab_active()
-                        && r == app.keypad_row()
-                        && c == app.keypad_col();
+                            // The key highlight belongs to focus (the ADR-0033
+                            // amendment): an unfocused keypad highlights only
+                            // the active bank tab, the way the history panel
+                            // shows its selection only while focused; and while
+                            // the arrows sit in the tab zone the cursor is the
+                            // one thing lit, so no key cell glows alongside it.
+                            let selected = app.keypad_focused()
+                                && !app.keypad_tab_active()
+                                && r == app.keypad_row()
+                                && c == app.keypad_col();
                             let style = if selected {
                                 Style::default()
                                     .bg(sel_bg)
@@ -6345,7 +6316,10 @@ fn draw(frame: &mut ratatui::Frame, app: &mut App, localizer: &Localizer) {
         // The legend row is the checklist the `v` toggles address (issue
         // #315): each entry is `n name`, n the body's fixed place in the
         // scene's dot list; a hidden body leaves no entry.
-        let legend = solar_legend(app.solar().expect("solar pane just matched"), app.solar_hidden());
+        let legend = solar_legend(
+            app.solar().expect("solar pane just matched"),
+            app.solar_hidden(),
+        );
         graph_text.push_str(&legend.join("   "));
         graph_text.push('\n');
         let (w, h) = graph_dims(plot_dims_area);
@@ -6647,9 +6621,7 @@ fn pane_transcript(
         for row in rows {
             let span = match vp::line_kind(line) {
                 vp::LineKind::Error => ratatui::text::Span::styled(row, error_style),
-                _ if Some(i) == final_idx => {
-                    ratatui::text::Span::styled(row, answer_style)
-                }
+                _ if Some(i) == final_idx => ratatui::text::Span::styled(row, answer_style),
                 vp::LineKind::Setup => ratatui::text::Span::styled(row, dim_style),
                 vp::LineKind::Labeled => ratatui::text::Span::raw(row),
             };
@@ -6766,7 +6738,7 @@ fn osc52_copy(text: &str) {
 /// be base64, and this avoids a dependency for twenty lines of math.
 fn base64(bytes: &[u8]) -> String {
     const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity((bytes.len() + 2) / 3 * 4);
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for chunk in bytes.chunks(3) {
         let b = [
             chunk[0],
@@ -6911,10 +6883,7 @@ mod draw_tests {
             }
             screen.push('\n');
         }
-        let want = format!(
-            "{} example scripts",
-            epher_scripts_catalog::count()
-        );
+        let want = format!("{} example scripts", epher_scripts_catalog::count());
         assert!(
             screen.contains(&want),
             "the welcome names the fleet: {want}"
@@ -6984,7 +6953,8 @@ mod draw_tests {
     #[test]
     fn a_transcript_renders_above_the_curves() {
         let mut app = App::default();
-        app.submit_graph("x", &Localizer::resolve(None, &[])).unwrap();
+        app.submit_graph("x", &Localizer::resolve(None, &[]))
+            .unwrap();
         let long = format!("= {}", "7".repeat(60));
         app.set_result(&long);
         let localizer = Localizer::resolve(None, &[]);
@@ -7225,7 +7195,7 @@ mod draw_tests {
                 row.push_str(buffer.cell((x, y)).unwrap().symbol());
                 if st.bg == Some(theme_sel_bg(&app)) {
                     lit.push((x, y));
-                } else if y >= 14 && y <= 15 && st.add_modifier.contains(Modifier::BOLD) {
+                } else if (14..=15).contains(&y) && st.add_modifier.contains(Modifier::BOLD) {
                     // On the tab rows only the active bank wears bold
                     // without the fill (the panel title's own bold sits
                     // on the border row above).
@@ -7238,8 +7208,10 @@ mod draw_tests {
         }
         assert!(!title_row.is_empty(), "the panel retitles in the tab zone");
         let ys: Vec<u16> = lit.iter().map(|(_, y)| *y).collect();
-        assert!(!lit.is_empty() && ys.iter().all(|y| *y == ys[0]),
-            "the cursor is the only filled element, one row, got {lit:?}");
+        assert!(
+            !lit.is_empty() && ys.iter().all(|y| *y == ys[0]),
+            "the cursor is the only filled element, one row, got {lit:?}"
+        );
         assert!(
             dimmer_marker,
             "the active bank keeps its dimmer bold marker"
@@ -7264,9 +7236,7 @@ mod draw_tests {
     #[test]
     fn a_matrix_renders_as_a_grid_one_row_per_line() {
         let mut app = App::default();
-        app.set_result(
-            "= [[1, 10, 78.85, 921.15], [2, 9.21, 79.64, 841.51]]",
-        );
+        app.set_result("= [[1, 10, 78.85, 921.15], [2, 9.21, 79.64, 841.51]]");
         let localizer = Localizer::resolve(None, &[]);
 
         let backend = TestBackend::new(80, 24);
@@ -7448,7 +7418,8 @@ mod draw_tests {
     fn eighty_column_terminal_shows_history_and_graph_on_the_right() {
         let mut app = App::with_session(Session::with_history(vec!["2 + 2  = 4".to_string()]));
         app.set_result("= 4");
-        app.submit_graph("x", &Localizer::resolve(None, &[])).unwrap();
+        app.submit_graph("x", &Localizer::resolve(None, &[]))
+            .unwrap();
         let localizer = Localizer::resolve(None, &[]);
 
         let backend = TestBackend::new(80, 24);
@@ -7651,7 +7622,7 @@ mod draw_tests {
         let localizer = Localizer::resolve(Some("de"), &[]);
         app.set_error_localizer(localizer.clone());
         app.install_error_renderer();
-        let mut submit = |app: &mut App, line: &str| {
+        let submit = |app: &mut App, line: &str| {
             app.set_input(line);
             app.submit();
             strip_isolates(app.result())

@@ -117,7 +117,10 @@ impl DesktopStore {
         persist::save_script(&self.store, name, source)
     }
 
-    pub fn save_history(&self, history: &[epher_core::HistoryEntry]) -> epher_store::StoreResult<()> {
+    pub fn save_history(
+        &self,
+        history: &[epher_core::HistoryEntry],
+    ) -> epher_store::StoreResult<()> {
         self.guard()?;
         persist::save_history(&self.store, history)
     }
@@ -224,7 +227,10 @@ fn save_script(state: State<DesktopStore>, name: String, source: String) -> Resu
 }
 
 #[tauri::command]
-fn save_history(state: State<DesktopStore>, history: Vec<epher_core::HistoryEntry>) -> Result<(), String> {
+fn save_history(
+    state: State<DesktopStore>,
+    history: Vec<epher_core::HistoryEntry>,
+) -> Result<(), String> {
     state.save_history(&history).map_err(|e| e.to_string())
 }
 
@@ -353,7 +359,7 @@ fn post_screen_reader_announcement(text: &str) {
     let announcement = NSString::from_str(text);
     let priority = NSString::from_str("high");
     let keys: [&NSAccessibilityNotificationUserInfoKey; 2] =
-        unsafe { [&NSAccessibilityAnnouncementKey, &NSAccessibilityPriorityKey] };
+        unsafe { [NSAccessibilityAnnouncementKey, NSAccessibilityPriorityKey] };
     let values: [&AnyObject; 2] = [&announcement, &priority];
     let user_info = NSDictionary::from_slices(&keys, &values);
     let app: Retained<AnyObject> = unsafe { msg_send![class!(NSApplication), sharedApplication] };
@@ -715,11 +721,10 @@ where
                 launch_gui(Some(path));
                 return;
             }
-            epher_cli::run_script_file(&path).and_then(|failed| {
+            epher_cli::run_script_file(&path).map(|failed| {
                 if failed {
                     std::process::exit(1);
                 }
-                Ok(())
             })
         }
         dispatch::Action::MissingScriptFile(path) => {

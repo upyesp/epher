@@ -1,8 +1,8 @@
 use bigdecimal::BigDecimal;
 use epher_core::{
     catalog, eval, evaluate, parse, parse_latex, parse_script, run, run_all, sample,
-    sample_parametric, sample_polar, Env, HistoryEntry, HistoryKind, KeyedMessage, Sample,
-    Session, Value, HISTORY_MAX,
+    sample_parametric, sample_polar, Env, HistoryEntry, HistoryKind, KeyedMessage, Sample, Session,
+    Value, HISTORY_MAX,
 };
 use num_rational::BigRational;
 use rust_decimal::Decimal;
@@ -99,8 +99,8 @@ fn function_call_args_are_expressions() {
 
 #[test]
 fn builtin_constants_pi_and_e() {
-    assert_eq!(eval_str("pi"), Value::float(3.141592653589793));
-    assert_eq!(eval_str("e"), Value::float(2.718281828459045));
+    assert_eq!(eval_str("pi"), Value::float(std::f64::consts::PI));
+    assert_eq!(eval_str("e"), Value::float(std::f64::consts::E));
 }
 
 #[test]
@@ -343,11 +343,18 @@ fn consecutive_repeats_collapse_but_changed_answers_and_returned_lines_stay() {
     assert_eq!(s.history(), ["6+3  = 9"], "three runs, one entry");
     s.record("graph x ^ 2");
     s.record("graph x ^ 2");
-    assert_eq!(s.history(), ["6+3  = 9", "graph x ^ 2"], "record dedups too");
+    assert_eq!(
+        s.history(),
+        ["6+3  = 9", "graph x ^ 2"],
+        "record dedups too"
+    );
     // A non-adjacent repeat is history: it stays.
     s.submit("1+1");
     s.submit("6+3");
-    assert_eq!(s.history(), ["6+3  = 9", "graph x ^ 2", "1+1  = 2", "6+3  = 9"]);
+    assert_eq!(
+        s.history(),
+        ["6+3  = 9", "graph x ^ 2", "1+1  = 2", "6+3  = 9"]
+    );
     // The same expression with a different answer is not a repeat:
     // assignments record their value, queries record theirs.
     s.submit("x = 10");
@@ -364,7 +371,10 @@ fn consecutive_repeats_collapse_but_changed_answers_and_returned_lines_stay() {
     s.submit_entry("y = 2; y * 3");
     assert_eq!(s.history().last().unwrap(), "y = 2; y * 3  = 6");
     assert_eq!(
-        s.history().iter().filter(|e| *e == "y = 2; y * 3  = 6").count(),
+        s.history()
+            .iter()
+            .filter(|e| *e == "y = 2; y * 3  = 6")
+            .count(),
         1
     );
 }
@@ -394,8 +404,15 @@ fn record_with_output_owns_the_entry_spelling_display_repeats_it() {
         "what was typed, and what came back; the line trimmed; an empty answer is no answer"
     );
     assert_eq!(
-        history.iter().map(HistoryEntry::display).collect::<Vec<_>>(),
-        ["x = 10; x + 5  = 15", "1/0  error: division by zero", "def f(x) = x"],
+        history
+            .iter()
+            .map(HistoryEntry::display)
+            .collect::<Vec<_>>(),
+        [
+            "x = 10; x + 5  = 15",
+            "1/0  error: division by zero",
+            "def f(x) = x"
+        ],
         "two spaces before the answer; the row reads as the transcript did"
     );
     assert_eq!(
@@ -414,7 +431,10 @@ fn history_is_capped_at_the_ceiling_dropping_the_oldest() {
     }
     assert_eq!(s.history().len(), HISTORY_MAX);
     assert_eq!(s.history()[0], "line 25", "the first 25 were dropped");
-    assert_eq!(s.history().last().unwrap(), &format!("line {}", HISTORY_MAX + 24));
+    assert_eq!(
+        s.history().last().unwrap(),
+        &format!("line {}", HISTORY_MAX + 24)
+    );
     // The cap holds through the restore path as well (ADR-0094's undo
     // cannot exceed it).
     s.clear_history();
@@ -428,7 +448,9 @@ fn history_is_capped_at_the_ceiling_dropping_the_oldest() {
 // HISTORY_MAX entries; loading it trims to the cap on the way in.
 #[test]
 fn with_history_trims_an_oversized_seed_on_load() {
-    let seed: Vec<String> = (0..(HISTORY_MAX + 40)).map(|i| format!("old {i}")).collect();
+    let seed: Vec<String> = (0..(HISTORY_MAX + 40))
+        .map(|i| format!("old {i}"))
+        .collect();
     let s = Session::with_history(seed);
     assert_eq!(s.history().len(), HISTORY_MAX);
     assert_eq!(s.history()[0], "old 40");
@@ -648,7 +670,7 @@ fn rounding_and_sign_functions() {
 fn builtin_constants_tau_and_phi() {
     assert_close(eval_number("tau"), std::f64::consts::TAU);
     assert_close(eval_number("tau / 2"), std::f64::consts::PI);
-    assert_close(eval_number("phi"), 1.618033988749895);
+    assert_close(eval_number("phi"), std::f64::consts::GOLDEN_RATIO);
     // the golden ratio satisfies phi^2 = phi + 1
     assert_close(eval_number("phi ^ 2 - phi - 1"), 0.0);
 }
@@ -791,9 +813,11 @@ fn eval_str_checked(src: &str) -> Result<Value, epher_core::EpherError> {
 /// Run script lines against a fresh Env, returning the last value's display.
 fn run_script(src: &str) -> Result<Value, epher_core::EpherError> {
     let mut env = Env::default();
-    run(&parse_script(src)?, &mut env)?.ok_or(epher_core::EpherError::Parse(
-        KeyedMessage::new("err-parse-pin", "no value", vec![]),
-    ))
+    run(&parse_script(src)?, &mut env)?.ok_or(epher_core::EpherError::Parse(KeyedMessage::new(
+        "err-parse-pin",
+        "no value",
+        vec![],
+    )))
 }
 
 #[test]
@@ -1114,11 +1138,17 @@ fn a_legacy_display_string_parses_once_at_the_load_door() {
     let e = HistoryEntry::from("2 + 2  = 4");
     assert_eq!((e.expr.as_str(), e.out.as_deref()), ("2 + 2", Some("= 4")));
     assert_eq!(e.kind(), HistoryKind::Answer);
-    assert_eq!(HistoryEntry::from("x = 10; x + 5  = 15").expr, "x = 10; x + 5");
+    assert_eq!(
+        HistoryEntry::from("x = 10; x + 5  = 15").expr,
+        "x = 10; x + 5"
+    );
     // The last suffix wins: single-space `=` in the expression itself
     // (assignments) is never mistaken for the double-space record marker.
     let e = HistoryEntry::from("x  = 10  = 15");
-    assert_eq!((e.expr.as_str(), e.out.as_deref()), ("x  = 10", Some("= 15")));
+    assert_eq!(
+        (e.expr.as_str(), e.out.as_deref()),
+        ("x  = 10", Some("= 15"))
+    );
     // Errors and warnings carry their own prefixes, and the kind reads them.
     let e = HistoryEntry::from("1/0  error: division by zero");
     assert_eq!(
@@ -1134,7 +1164,10 @@ fn a_legacy_display_string_parses_once_at_the_load_door() {
     let e = HistoryEntry::from("graph x ^ 2");
     assert_eq!((e.expr.as_str(), e.out.as_deref()), ("graph x ^ 2", None));
     assert_eq!(e.kind(), HistoryKind::Silent);
-    assert_eq!(HistoryEntry::from("def f(x) = x * x").expr, "def f(x) = x * x");
+    assert_eq!(
+        HistoryEntry::from("def f(x) = x * x").expr,
+        "def f(x) = x * x"
+    );
     assert_eq!(HistoryEntry::from("2 + 2").out, None);
     // Multi-line script entries are verbatim: never split, even when a
     // line inside carries the double-space marker (ADR-0027).
@@ -1315,7 +1348,7 @@ fn unit_literals_multiply_by_the_si_factor() {
     let au = 1.495_978_707e11;
     approx("astronomical unit spaced", "3.2 AU", 3.2 * au);
     approx("astronomical unit tight", "3.2AU", 3.2 * au);
-    approx("parsec", "1 pc", 3.085_677_581_491_367_3e16);
+    approx("parsec", "1 pc", 3.085_677_581_491_367e16);
     approx("light year", "1 ly", 9.460_730_472_580_8e15);
     approx("day", "1 d", 86400.0);
     approx("hour", "5 hr", 18000.0);
@@ -1452,7 +1485,7 @@ fn astronomy_constants_resolve_like_pi_and_are_shadowable() {
     approx("k_b", "k_b", 1.380_649e-23);
     approx("sigma_sb", "sigma_sb", 5.670_374_419e-8);
     approx("au", "au", 1.495_978_707e11);
-    approx("pc", "pc", 3.085_677_581_491_367_3e16);
+    approx("pc", "pc", 3.085_677_581_491_367e16);
     approx("ly", "ly", 9.460_730_472_580_8e15);
     approx("m_sun", "m_sun", 1.988_47e30);
     approx("r_sun", "r_sun", 6.957e8);
@@ -2153,7 +2186,7 @@ fn physical_constants_are_available_and_shadowable() {
     assert_eq!(eval_f64("q_e"), 1.602_176_634e-19);
     assert_eq!(eval_str("atm").to_string(), "101325");
     assert_eq!(eval_f64("G"), 6.67430e-11);
-    assert_eq!(eval_f64("gamma"), 0.577_215_664_901_532_9);
+    assert_eq!(eval_f64("gamma"), std::f64::consts::EULER_GAMMA);
     assert_eq!(eval_f64("ev"), 1.602_176_634e-19);
     // the exact ones compose: an electronvolt of Na particles is a faraday
     assert!((eval_f64("ev * n_a") - eval_f64("faraday")).abs() < 1e-2);
@@ -2761,12 +2794,9 @@ fn table_commands_parse_and_evaluate_with_derivative() {
 /// env-persistent counterpart of `eval_str` (the RNG state lives in the
 /// Env, ADR-0045).
 fn eval_in_env(src: &str, env: &mut Env) -> Result<Value, epher_core::EpherError> {
-    run(&parse_script(src).expect("parse"), env)?
-        .ok_or(epher_core::EpherError::Parse(KeyedMessage::new(
-            "err-parse-pin",
-            "no value",
-            vec![],
-        )))
+    run(&parse_script(src).expect("parse"), env)?.ok_or(epher_core::EpherError::Parse(
+        KeyedMessage::new("err-parse-pin", "no value", vec![]),
+    ))
 }
 
 #[test]
@@ -2964,9 +2994,7 @@ fn builtin_const_arms_and_constant_groups_are_the_same_set() {
         let after = body[close + 1..].trim_start();
         if !name.is_empty()
             && name != "_"
-            && name
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || c == '_')
+            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
             && after.starts_with("=>")
         {
             arms.insert(name);
@@ -3713,7 +3741,10 @@ fn for_loops_iterate_ranges_and_lists() {
         eval_display_script("n = 0\nfor i in 1 to 2 do for i in 1 to 3 do n = n + i"),
         "{{1, 3, 6}, {7, 9, 12}}"
     );
-    assert_eq!(eval_display_script("for i in 1 to 2 do for i in 1 to 3 do i\ni"), "i");
+    assert_eq!(
+        eval_display_script("for i in 1 to 2 do for i in 1 to 3 do i\ni"),
+        "i"
+    );
     // Accumulators (other names) still persist, that is how loops work.
     assert_eq!(
         eval_display_script("total = 0\nfor k in 1 to 4 do total = total + k\ntotal"),
@@ -3864,18 +3895,12 @@ fn statement_if_chooses_between_statements() {
         "10"
     );
     // without else, a false condition does nothing
-    assert_eq!(
-        eval_display_script("m = 7; if 2 > 3 then m = 99; m"),
-        "7"
-    );
+    assert_eq!(eval_display_script("m = 7; if 2 > 3 then m = 99; m"), "7");
 }
 
 #[test]
 fn destructuring_binds_several_names() {
-    assert_eq!(
-        eval_display_script("{m, sd} = {4, 1.6}; m + sd"),
-        "5.6"
-    );
+    assert_eq!(eval_display_script("{m, sd} = {4, 1.6}; m + sd"), "5.6");
     // _ skips a position
     assert_eq!(eval_display_script("{x, _} = {7, 8}; x"), "7");
     // the statement's value is the whole list, like an assignment's
@@ -3893,16 +3918,19 @@ fn destructuring_binds_several_names() {
 fn string_escapes_and_comparisons() {
     assert_eq!(eval_display_script("s = \"a\\tb\"; len(s)"), "3");
     assert_eq!(eval_display_script("s = \"say \\\"hi\\\"\"; len(s)"), "8");
-    assert_eq!(
-        eval_display_script("len(\"x\\ny\")"),
-        "3"
-    );
+    assert_eq!(eval_display_script("len(\"x\\ny\")"), "3");
     // unknown escapes are named
-    assert!(parse_script("s = \"a\\db\"").unwrap_err().to_string().contains("unknown escape"));
+    assert!(parse_script("s = \"a\\db\"")
+        .unwrap_err()
+        .to_string()
+        .contains("unknown escape"));
     // dictionary order
     assert_eq!(eval_display_script("\"apple\" < \"banana\""), "true");
     assert_eq!(eval_display_script("\"abc\" < \"abd\""), "true");
-    assert_eq!(eval_display_script("\"b\" > \"a\" and \"a\" == \"a\""), "true");
+    assert_eq!(
+        eval_display_script("\"b\" > \"a\" and \"a\" == \"a\""),
+        "true"
+    );
 }
 
 #[test]
@@ -3946,18 +3974,16 @@ fn string_list_literals_and_the_catalog() {
     // numbers and strings mix, as a for-collect list always could
     assert_eq!(eval_display_script("join({1, \"b\"}, \"\")"), "1b");
     // the new builtins suggest themselves (sorted catalog)
-    let names: Vec<&str> = catalog()
-        .iter()
-        .map(|e| e.name)
-        .collect();
-    for name in ["find", "fixed", "join", "lower", "replace", "split", "substr", "trim", "upper"] {
+    let names: Vec<&str> = catalog().iter().map(|e| e.name).collect();
+    for name in [
+        "find", "fixed", "join", "lower", "replace", "split", "substr", "trim", "upper",
+    ] {
         assert!(names.contains(&name), "{name} missing from catalog");
     }
     let mut sorted = names.clone();
     sorted.sort();
     assert_eq!(names, sorted, "catalog must stay sorted");
 }
-
 
 // ===== the reserved imaginary unit (ADR-0065) =====
 
@@ -3973,7 +3999,10 @@ fn the_imaginary_unit_is_reserved() {
     // the classic loop counter keeps working: a for's variable is
     // scoped to the loop (ADR-0063), it never persists
     assert_eq!(eval_display_script("for i in 1 to 3 do i; 3 + 4i"), "3+4i");
-    assert_eq!(eval_display_script("def f(i) = i + 1; f(2); 3 + 4i"), "3+4i");
+    assert_eq!(
+        eval_display_script("def f(i) = i + 1; f(2); 3 + 4i"),
+        "3+4i"
+    );
 }
 
 #[test]
@@ -3984,10 +4013,9 @@ fn a_stored_i_is_dropped_at_restore() {
     stored.insert("i".to_string(), Value::float(5.0));
     stored.insert("x".to_string(), Value::float(7.0));
     session.restore_bindings(&stored);
-    let mut env = session.env_mut();
+    let env = session.env_mut();
     assert_eq!(env.get("i"), None, "a stored i must not survive restore");
     assert_eq!(env.get("x"), Some(&Value::float(7.0)));
-    drop(env);
     // and the imaginary unit answers, not the dropped 5
     assert_eq!(
         {
@@ -4024,7 +4052,10 @@ fn a_second_script_redefines_a_constant_the_first_left_behind() {
     let first = submit_script_lines(&["const r = 2", "z = pi * r ^ 2", "share z"]);
     let second = submit_script_lines(&["const r = 3", "z = pi * r ^ 2", "share z"]);
     assert!(first.iter().all(|o| !o.starts_with("error: ")), "{first:?}");
-    assert!(second.iter().all(|o| !o.starts_with("error: ")), "{second:?}");
+    assert!(
+        second.iter().all(|o| !o.starts_with("error: ")),
+        "{second:?}"
+    );
 }
 
 #[test]
@@ -4107,7 +4138,10 @@ fn script_reads_and_writes_the_interactive_scratchpad() {
     session.end_script();
     assert!(!out.starts_with("error"), "{out}");
     // the script's own assignment merged back with the scratchpad
-    assert_eq!(session.env().get("area"), Some(&Value::float(25.0 * std::f64::consts::PI)));
+    assert_eq!(
+        session.env().get("area"),
+        Some(&Value::float(25.0 * std::f64::consts::PI))
+    );
 }
 
 #[test]
@@ -4247,7 +4281,11 @@ fn a_script_shadows_an_inherited_constant_instead_of_erroring() {
     session.begin_script();
     let out = session.submit_quiet("total = 100 * (1 + tax)");
     session.end_script();
-    assert_eq!(out, "= 120".to_string(), "the shared constant reads through");
+    assert_eq!(
+        out,
+        "= 120".to_string(),
+        "the shared constant reads through"
+    );
     assert_eq!(session.env().constant("tax"), Some(&Value::float(0.2)));
     assert_eq!(session.env().get("total"), Some(&Value::float(120.0)));
 }

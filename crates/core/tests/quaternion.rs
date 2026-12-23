@@ -385,10 +385,7 @@ fn quaternions_are_refused_where_they_do_not_belong() {
 #[test]
 fn a_quaternion_survives_the_store_round_trip() {
     let mut session = Session::new();
-    assert_eq!(
-        session.submit("q = 1 + 2i + 3j + 4k"),
-        "= 1 + 2i + 3j + 4k"
-    );
+    assert_eq!(session.submit("q = 1 + 2i + 3j + 4k"), "= 1 + 2i + 3j + 4k");
     let stored = serde_json::to_string(session.bindings()).expect("serialize");
     let back: epher_core::ValueBindings = serde_json::from_str(&stored).expect("deserialize");
     let mut fresh = Session::new();
@@ -421,7 +418,10 @@ fn the_refusals_name_both_sides() {
     assert!(err.contains("cannot combine"), "got {err:?}");
     assert!(!err.contains("Quaternion {"), "Debug leaked: {err:?}");
     let e = eval_err_value("2 m * j");
-    assert_eq!(e.message_key(), Some("err-type-cannot-combine-quaternion-with"));
+    assert_eq!(
+        e.message_key(),
+        Some("err-type-cannot-combine-quaternion-with")
+    );
     // arg has no quaternion reading: the same type error as log2.
     let err = eval_err("arg(j)");
     assert_eq!(err, "type error: arg expects a number, got j");
@@ -431,7 +431,10 @@ fn the_refusals_name_both_sides() {
         e.message_args(),
         vec![("name", "arg".to_string()), ("got", "j".to_string())]
     );
-    assert_eq!(eval_err("log2(j)"), "type error: log2 expects a number, got j");
+    assert_eq!(
+        eval_err("log2(j)"),
+        "type error: log2 expects a number, got j"
+    );
 }
 
 #[test]
@@ -442,11 +445,7 @@ fn the_angle_reports_what_the_quaternion_encodes() {
     let long = eval_str("qangle(qaxis({0, 0, 1}, 270 deg))");
     assert_near(float_of(&long), 3.0 * std::f64::consts::FRAC_PI_2, 1e-12);
     let canonical = eval_str("qangle(m2q(q2m(qaxis({0, 0, 1}, 270 deg))))");
-    assert_near(
-        float_of(&canonical),
-        std::f64::consts::FRAC_PI_2,
-        1e-12,
-    );
+    assert_near(float_of(&canonical), std::f64::consts::FRAC_PI_2, 1e-12);
     // The zero quaternion has no angle; its square root is still zero.
     assert!(eval_err("qangle(quaternion(0, 0, 0, 0))").contains("zero"));
     assert_quaternion_near(
