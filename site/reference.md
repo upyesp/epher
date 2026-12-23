@@ -609,7 +609,7 @@ Integers the float type reaches exactly (`|n| < 2^53`).
 | `random()` | uniform draw in `[0, 1)` |
 | `random(a, b)` | uniform draw in `[a, b)` |
 | `randint(a, b)` | whole number in the closed range `[a, b]` |
-| `randn()` | standard normal draw (Box–Muller) |
+| `randn(mu, sigma)` | normal draw with mean `mu` and standard deviation `sigma` (Box–Muller) |
 | `randseed(n)` | re-seed the generator and report `n`; a fresh session seeds from the clock, `randseed` makes draws reproducible |
 
 ### 10.11 Word size

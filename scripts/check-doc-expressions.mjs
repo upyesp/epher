@@ -332,17 +332,56 @@ function stageExamples() {
 
 /** Probe `name(args…)` with numeric placeholders. The error message
  *  tells existence and arity apart: an unknown name is a missing
- *  builtin, a type/domain error means the call was accepted at this
- *  arity with a wrong placeholder type, and an `expects N …, got M`
- *  message with M outside the signature is arity drift. */
+ *  builtin, and a count complaint whose accepted counts exclude the
+ *  documented arity is drift. True arity complaints name their
+ *  accepted counts ("expects 1 number", "takes 0 or 1 arguments",
+ *  "expects (jd, lat, lon)"); type complaints ("expects a string, got
+ *  1 argument(s)") name none -- the tail's number is what the caller
+ *  sent. A type/domain rejection proves the builtin exists at that
+ *  arity. */
+function acceptedCounts(msg) {
+  for (const kw of ["expects ", "takes "]) {
+    let from = 0;
+    for (;;) {
+      const at = msg.indexOf(kw, from);
+      if (at === -1) break;
+      const counts = countsAfter(msg.slice(at + kw.length));
+      if (counts) return counts;
+      from = at + kw.length;
+    }
+  }
+  return null;
+}
+
+function countsAfter(rest) {
+  if (rest.startsWith("(")) {
+    // "expects (jd, lat, lon)": the shape names its count
+    const close = rest.indexOf(")");
+    if (close === -1) return null;
+    const inner = rest.slice(1, close);
+    if (!inner.trim() || !/^[a-z_, ]+$/.test(inner)) return null;
+    return [inner.split(",").filter((s) => s.trim()).length];
+  }
+  if (rest.startsWith("no arguments or two")) return [0, 2];
+  const m = /^\d+/.exec(rest);
+  if (!m) return null; // "a string", "a data list": types
+  const first = Number(m[0]);
+  const tail = rest.slice(m[0].length).replace(/^ /, "");
+  if (tail.startsWith(",")) return null; // "bits expects 8, 16, 32, or 64": values
+  const or = /^or (\d+)/.exec(tail);
+  if (or) return [first, Number(or[1])];
+  return [first];
+}
+
 function probeCall(name, argCount) {
   const call = argCount === 0 ? `${name}()` : `${name}(${Array(argCount).fill("1").join(", ")})`;
   const got = runFresh(call);
   if (got.code === 0) return { ok: true, msg: `probe ${call} evaluated` };
   const msg = got.err.split("\n")[0];
   if (/unknown name/.test(msg)) return { ok: false, msg: `probe ${call} -> ${msg}` };
-  const m = /expects (\d+)\b.*got (\d+) argument/.exec(msg);
-  if (m && Number(m[2]) !== argCount) return { ok: false, msg: `arity drift: probe ${call} -> ${msg}` };
+  const accepted = acceptedCounts(msg);
+  if (accepted && !accepted.includes(argCount))
+    return { ok: false, msg: `arity drift: probe ${call} -> ${msg} (engine accepts ${JSON.stringify(accepted)})` };
   return { ok: true, msg: `signature ok (placeholder rejected by type/domain: ${msg.slice(0, 60)})` };
 }
 
