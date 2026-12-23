@@ -705,6 +705,7 @@ err-type-the-pattern-has-names-but-the-list-holds = das Muster hat { $want } Nam
 err-type-the-range-end-must-be-a-number = das Ende des Bereichs muss eine Zahl sein
 err-type-the-range-start-must-be-a-number = der Anfang des Bereichs muss eine Zahl sein
 err-type-the-space-curve-needs-two-defined-points = die Raumkurve braucht mindestens zwei definierte Punkte
+err-type-graph-plots-the-free-variable = Graphen zeichnen die freie(n) Variable(n) { $variable }: dieser Plot nutzt nur { $names }
 err-type-the-step-must-be-a-number-got = die Schrittweite muss eine Zahl sein, erhalten { $other }
 err-type-the-values-argument-must-be-a-list = das Werte-Argument muss eine Liste sein
 err-type-the-values-list-holds-numbers-got = die Werte-Liste hält Zahlen, erhalten { $other }

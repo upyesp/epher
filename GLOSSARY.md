@@ -38,6 +38,13 @@ y = f(x)); the plot overlays curves, regions, and points of interest
 (ADR-0014).
 _Avoid_: plot, chart, figure
 
+**Plot variable**:
+The variable a Graph kind binds and samples: x for a cartesian curve, t
+for a parametric curve, theta for a polar curve, and x and y for 3D and
+implicit graphs (ADR-0103). An Expression naming none of its kind's plot
+variables cannot draw, so the plot is rejected naming them.
+_Avoid_: bound variable, free variable
+
 **Trace**:
 Reading coordinates off a plotted curve by moving a cursor along it (pointer
 or arrow keys).

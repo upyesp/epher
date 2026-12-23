@@ -40,6 +40,21 @@ pub enum CurveKind {
     Implicit(Expression),
 }
 
+impl CurveKind {
+    /// The variable(s) this kind binds and samples (ADR-0103): the
+    /// names a plot must reference to draw anything. The shared
+    /// wrong-plot-variable rejection names them when the expressions
+    /// use none.
+    fn plot_variables(&self) -> &'static [&'static str] {
+        match self {
+            CurveKind::Cartesian(_) => &["x"],
+            CurveKind::Parametric { .. } => &["t"],
+            CurveKind::Polar(_) => &["theta"],
+            CurveKind::Implicit(_) => &["x", "y"],
+        }
+    }
+}
+
 /// A parsed graph command: what to plot and over which domain.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CurveSpec {
@@ -171,12 +186,11 @@ fn split_domain(source: &str) -> DomainSplit<'_> {
     let fa = evaluate(a.trim())?;
     let fb = evaluate(b.trim())?;
     let (Value::Float(a), Value::Float(b)) = (fa, fb) else {
-        return Err(EpherError::Type(
-            KeyedMessage::new(
-                "err-type-graph-domain-bounds-must-be-numbers",
-                "graph domain bounds must be numbers",
-                vec![],
-            )));
+        return Err(EpherError::Type(KeyedMessage::new(
+            "err-type-graph-domain-bounds-must-be-numbers",
+            "graph domain bounds must be numbers",
+            vec![],
+        )));
     };
     Ok((body.trim(), Some((a, b))))
 }
@@ -206,14 +220,76 @@ fn split_top_level(s: &str, sep: char) -> Vec<&str> {
 }
 
 /// Sample a parsed spec (ADR-0006: the core computes plot data).
+///
+/// A spec whose expressions never reference the kind's plot variables
+/// cannot draw: every sample fails to evaluate and is skipped, which
+/// used to answer `Ok` with no samples - an accepted plot that draws
+/// nothing (ticket #430). Such a spec errors here, naming the plot
+/// variable(s) and the names the expressions actually use. A constant
+/// expression (`graph 5`) and an env-bound name (`amp = 2`,
+/// `graph amp`) both sample to points and stay legal, and a domain
+/// the expression genuinely cannot evaluate keeps the empty `Ok` the
+/// frontends guard.
 pub fn sample_spec(spec: &CurveSpec, points: usize, env: &Env) -> Result<Vec<Sample>, EpherError> {
     let (a, b) = spec.domain;
-    match &spec.kind {
-        CurveKind::Cartesian(expr) => crate::sample(expr, a, b, points, env),
-        CurveKind::Parametric { x, y } => crate::sample_parametric(x, y, a, b, points, env),
-        CurveKind::Polar(expr) => crate::sample_polar(expr, a, b, points, env),
-        CurveKind::Implicit(expr) => sample_implicit(expr, a, b, points, env),
+    let variables = spec.kind.plot_variables();
+    let mut names = BTreeSet::new();
+    let samples = match &spec.kind {
+        CurveKind::Cartesian(expr) => {
+            free_names(expr, &mut names);
+            crate::sample(expr, a, b, points, env)?
+        }
+        CurveKind::Parametric { x, y } => {
+            free_names(x, &mut names);
+            free_names(y, &mut names);
+            crate::sample_parametric(x, y, a, b, points, env)?
+        }
+        CurveKind::Polar(expr) => {
+            free_names(expr, &mut names);
+            crate::sample_polar(expr, a, b, points, env)?
+        }
+        CurveKind::Implicit(expr) => {
+            free_names(expr, &mut names);
+            sample_implicit(expr, a, b, points, env)?
+        }
+    };
+    if samples.is_empty() {
+        if let Some(err) = wrong_plot_variable(variables, &names) {
+            return Err(err);
+        }
     }
+    Ok(samples)
+}
+
+/// The catalogue key for the wrong-plot-variable rejection (ADR-0098:
+/// the keys are `&'static str` constants in core, so a catalogue edit
+/// can never silently detach from the code).
+const ERR_TYPE_GRAPH_PLOTS_THE_FREE_VARIABLE: &str = "err-type-graph-plots-the-free-variable";
+
+/// The shared wrong-plot-variable rejection (ticket #430), called from
+/// all three samplers: `Some` when the expressions name something but
+/// nothing they name is one of the kind's plot variables - every
+/// sample would fail to evaluate and be skipped. `None` keeps the
+/// caller's own empty path: a constant expression (`graph 5`) and an
+/// env-bound name (`amp = 2`, `graph amp`) both sample to points and
+/// stay legal.
+fn wrong_plot_variable(variables: &[&str], names: &BTreeSet<String>) -> Option<EpherError> {
+    if names.is_empty() || variables.iter().any(|v| names.contains(*v)) {
+        return None;
+    }
+    Some(wrong_plot_variable_error(variables, names))
+}
+
+/// The keyed error behind [`wrong_plot_variable`]: the message names
+/// the plot variable(s) the kind binds and the free names the
+/// expressions actually reference, so the cause is never guessed at.
+fn wrong_plot_variable_error(variables: &[&str], names: &BTreeSet<String>) -> EpherError {
+    let used = names.iter().cloned().collect::<Vec<String>>().join(", ");
+    EpherError::Type(KeyedMessage::new(
+        ERR_TYPE_GRAPH_PLOTS_THE_FREE_VARIABLE,
+        "graphs plot the free variable(s) {variable}: this plot only uses {names}",
+        vec![("variable", variables.join(" and ")), ("names", used)],
+    ))
 }
 
 /// The difference `lhs - rhs` of an implicit equation (ADR-0048); the
@@ -482,15 +558,13 @@ pub fn parse_table_source(source: &str) -> Result<TableSpec, EpherError> {
         Some(idx) => {
             let (expr, n) = rest.split_at(idx);
             let n = n.trim_start_matches(" points ").trim();
-            let n: usize = n
-                .parse()
-                .map_err(|_| {
-                    EpherError::Parse(KeyedMessage::new(
-                        "err-parse-points-whole-number",
-                        "`points {n}` needs a whole number",
-                        vec![("n", n.to_string())],
-                    ))
-                })?;
+            let n: usize = n.parse().map_err(|_| {
+                EpherError::Parse(KeyedMessage::new(
+                    "err-parse-points-whole-number",
+                    "`points {n}` needs a whole number",
+                    vec![("n", n.to_string())],
+                ))
+            })?;
             if !(1..=MAX_POINTS).contains(&n) {
                 return Err(EpherError::Parse(KeyedMessage::new(
                     "err-parse-points-out-of-range",
@@ -605,20 +679,18 @@ pub fn table_rows_at(
     env: &Env,
 ) -> Result<Vec<TableRow>, EpherError> {
     if xs.is_empty() {
-        return Err(EpherError::Type(
-            KeyedMessage::new(
-                "err-type-the-values-list-needs-at-least-one-x",
-                "the values list needs at least one x",
-                vec![],
-            )));
+        return Err(EpherError::Type(KeyedMessage::new(
+            "err-type-the-values-list-needs-at-least-one-x",
+            "the values list needs at least one x",
+            vec![],
+        )));
     }
     if xs.len() > 1000 {
-        return Err(EpherError::Type(
-            KeyedMessage::new(
-                "err-type-the-values-list-is-capped-at-1000-x-values",
-                "the values list is capped at 1000 x values, got {got}",
-                vec![("got", xs.len().to_string())],
-            )));
+        return Err(EpherError::Type(KeyedMessage::new(
+            "err-type-the-values-list-is-capped-at-1000-x-values",
+            "the values list is capped at 1000 x values, got {got}",
+            vec![("got", xs.len().to_string())],
+        )));
     }
     Ok(xs
         .iter()
@@ -1008,24 +1080,22 @@ pub struct DataPlot {
 fn eval_list(expr: &Expression, env: &Env) -> Result<Vec<f64>, EpherError> {
     let v = crate::eval(expr, env)?;
     let Value::List(items) = &v else {
-        return Err(EpherError::Type(
-            KeyedMessage::new(
-                "err-type-data-plots-need-a-list-got",
-                "data plots need a list, got {v}",
-                vec![("v", v.to_string())],
-            )));
+        return Err(EpherError::Type(KeyedMessage::new(
+            "err-type-data-plots-need-a-list-got",
+            "data plots need a list, got {v}",
+            vec![("v", v.to_string())],
+        )));
     };
     let mut out = Vec::with_capacity(items.len());
     for item in items {
         match item {
             Value::Float(x) => out.push(*x),
             other => {
-                return Err(EpherError::Type(
-                    KeyedMessage::new(
-                        "err-type-data-plots-need-numbers-got",
-                        "data plots need numbers, got {other}",
-                        vec![("other", format!("{:?}", other))],
-                    )))
+                return Err(EpherError::Type(KeyedMessage::new(
+                    "err-type-data-plots-need-numbers-got",
+                    "data plots need numbers, got {other}",
+                    vec![("other", format!("{:?}", other))],
+                )))
             }
         }
     }
@@ -1106,12 +1176,14 @@ pub fn sample_data_plot(source: &str, env: &Env) -> Result<DataPlot, EpherError>
         let xs = eval_list(&parse(xs)?, env)?;
         let ys = eval_list(&parse(ys)?, env)?;
         if xs.len() != ys.len() {
-            return Err(EpherError::Type(
-                KeyedMessage::new(
-                    "err-type-scatter-lists-have-different-lengths",
-                    "scatter lists have different lengths: {left} and {right}",
-                    vec![("left", xs.len().to_string()), ("right", ys.len().to_string())],
-                )));
+            return Err(EpherError::Type(KeyedMessage::new(
+                "err-type-scatter-lists-have-different-lengths",
+                "scatter lists have different lengths: {left} and {right}",
+                vec![
+                    ("left", xs.len().to_string()),
+                    ("right", ys.len().to_string()),
+                ],
+            )));
         }
         if xs.is_empty() {
             return Err(EpherError::Type(KeyedMessage::new(
@@ -1134,16 +1206,25 @@ pub fn sample_data_plot(source: &str, env: &Env) -> Result<DataPlot, EpherError>
             let (px, py): (Vec<f64>, Vec<f64>) = points.iter().copied().unzip();
             crate::fit_regression(model.kind(), &px, &py).map(|f| Some(Fit { model, fit: f }))?
         } else if model != ScatterFit::Linreg {
-            return Err(EpherError::Type(
-                KeyedMessage::new(
-                    "err-type-regression-needs-at-least-min-points",
-                    "{model} needs at least {min} points, got {got}",
-                    vec![
-                        ("model", match model { ScatterFit::Linreg => "linreg", ScatterFit::Quadreg => "quadreg", ScatterFit::Expreg => "expreg", ScatterFit::Powreg => "powreg", ScatterFit::Logreg => "logreg", }.to_string()),
-                        ("min", min_points.to_string()),
-                        ("got", points.len().to_string()),
-                    ],
-                )));
+            return Err(EpherError::Type(KeyedMessage::new(
+                "err-type-regression-needs-at-least-min-points",
+                "{model} needs at least {min} points, got {got}",
+                vec![
+                    (
+                        "model",
+                        match model {
+                            ScatterFit::Linreg => "linreg",
+                            ScatterFit::Quadreg => "quadreg",
+                            ScatterFit::Expreg => "expreg",
+                            ScatterFit::Powreg => "powreg",
+                            ScatterFit::Logreg => "logreg",
+                        }
+                        .to_string(),
+                    ),
+                    ("min", min_points.to_string()),
+                    ("got", points.len().to_string()),
+                ],
+            )));
         } else {
             None
         };
@@ -1174,30 +1255,26 @@ pub fn sample_data_plot(source: &str, env: &Env) -> Result<DataPlot, EpherError>
             2 => {
                 let n = crate::eval(&parse(parts[1])?, env)?;
                 let Value::Float(n) = n else {
-                    return Err(EpherError::Type(
-                        KeyedMessage::new(
-                            "err-type-the-bin-count-must-be-a-whole-number",
-                            "the bin count must be a whole number",
-                            vec![],
-                        )));
+                    return Err(EpherError::Type(KeyedMessage::new(
+                        "err-type-the-bin-count-must-be-a-whole-number",
+                        "the bin count must be a whole number",
+                        vec![],
+                    )));
                 };
                 if !(1.0..=50.0).contains(&n) || n.fract() != 0.0 {
-                    return Err(EpherError::Type(
-                        KeyedMessage::new(
-                            "err-type-the-bin-count-must-be-a-whole-number-between",
-                            "the bin count must be a whole number between 1 and 50",
-                            vec![],
-                        )));
+                    return Err(EpherError::Type(KeyedMessage::new(
+                        "err-type-the-bin-count-must-be-a-whole-number-between",
+                        "the bin count must be a whole number between 1 and 50",
+                        vec![],
+                    )));
                 }
                 n as usize
             }
-            _ => {
-                return Err(EpherError::Parse(KeyedMessage::new(
-                    "err-parse-histogram-usage",
-                    "histogram takes the data and an optional bin count: `histogram <data>[, <bins>]`",
-                    vec![],
-                )))
-            }
+            _ => return Err(EpherError::Parse(KeyedMessage::new(
+                "err-parse-histogram-usage",
+                "histogram takes the data and an optional bin count: `histogram <data>[, <bins>]`",
+                vec![],
+            ))),
         };
         let (mut lo, mut hi) = data
             .iter()
@@ -1496,9 +1573,17 @@ pub fn sample_surface(source: &str, grid: usize, env: &Env) -> Result<Surface, E
         }
     }
     if zs.iter().flatten().all(|z| z.is_nan()) {
-        // When every cell failed, say why: an undefined name, a division
-        // by zero, or, if the cells are holes rather than errors, the
-        // generic no-finite-values message.
+        // When every cell failed, say why. A source that binds neither
+        // x nor y (`graph3d sin(s)`) names the surface's variables
+        // instead of the first cell's error (ticket #430); otherwise
+        // an undefined name, a division by zero, or, if the cells are
+        // holes rather than errors, the generic no-finite-values
+        // message.
+        let mut names = BTreeSet::new();
+        free_names(&expr, &mut names);
+        if let Some(err) = wrong_plot_variable(&["x", "y"], &names) {
+            return Err(err);
+        }
         return match first_err {
             Some(e) => Err(e),
             None => Err(EpherError::Domain(KeyedMessage::new(
@@ -1917,12 +2002,23 @@ pub fn sample_space_curve(
         out.push([px, py, pz]);
     }
     if out.len() < 2 {
-        return Err(EpherError::Type(
-            KeyedMessage::new(
-                "err-type-the-space-curve-needs-two-defined-points",
-                "the space curve needs at least two defined points",
-                vec![],
-            )));
+        // A source that never references t cannot produce points
+        // however the domain moves: name the plot variable instead of
+        // the generic count message (ticket #430). A t the sampler
+        // binds keeps the generic message for a domain that fails
+        // everywhere.
+        let mut names = BTreeSet::new();
+        free_names(&x, &mut names);
+        free_names(&y, &mut names);
+        free_names(&z, &mut names);
+        if let Some(err) = wrong_plot_variable(&["t"], &names) {
+            return Err(err);
+        }
+        return Err(EpherError::Type(KeyedMessage::new(
+            "err-type-the-space-curve-needs-two-defined-points",
+            "the space curve needs at least two defined points",
+            vec![],
+        )));
     }
     Ok(SpaceCurve {
         source: source.to_string(),

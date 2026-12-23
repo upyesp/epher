@@ -26,7 +26,10 @@
 # runs as its own job so the fast lint checks never queue behind a Rust
 # build. The workflow therefore also triggers on the crates the suite
 # exercises through the server: lsp (the run request), projection (the
-# transcript), core (the pane shapes).
+# transcript), core (the pane shapes). The suite's markdown-mode tests
+# (the #429 run key) run against a pinned upstream tag tarball unpacked
+# into the job: markdown-mode is not on GNU ELPA, and without it the
+# gated tests skip.
 #
 # The Emacs version is pinned to a stable 30.x release so a new Emacs
 # release cannot break this build by surprise. Bump the pin
@@ -155,5 +158,25 @@ jobs:
       - name: build epher-lsp
         run: cargo build -p epher-lsp
 
+      # markdown-mode gates three of the suite's tests (the #429 run
+      # key). The mode is not on GNU ELPA, so the job takes the pinned
+      # v2.8 tag tarball from the upstream repo; it unpacks to
+      # markdown-mode-2.8/ with markdown-mode.el at its root. Without
+      # this step the gated tests skip instead of running.
+      - name: install markdown-mode
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/elpa
+          curl -fsSL \
+            https://github.com/jrblevin/markdown-mode/archive/refs/tags/v2.8.tar.gz \
+            -o /tmp/markdown-mode.tar.gz
+          tar -xzf /tmp/markdown-mode.tar.gz -C /tmp/elpa
+
+      # The runner quotes $emacs, so EMACS cannot carry extra flags;
+      # the mode goes on the load path through EMACSLOADPATH instead.
+      # The empty trailing element stands for the default load path
+      # (emacs(1)), so nothing built-in is lost.
       - name: ert suite
+        env:
+          EMACSLOADPATH: "/tmp/elpa/markdown-mode-2.8:"
         run: clients/emacs/tests/run

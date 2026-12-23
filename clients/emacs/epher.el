@@ -294,14 +294,53 @@ fence."
           ;; An unclosed epher fence runs its content to end of file.
           (and in-epher content))))))
 
+;; The documented run key in markdown (ticket #429): markdown-mode
+;; binds its own commands under its `C-c' prefix, and a markdown
+;; buffer's keymaps are markdown-mode's, never `epher-mode-map', so
+;; the `C-c C-c' an `epher-mode' buffer runs cannot reach `epher-run'
+;; there.  A minor mode map outranks the major mode's, so the attach
+;; arms a buffer-local one: on, the documented key runs the
+;; document's fences; off, markdown-mode's own commands return.  The
+;; mode is never global: markdown buffers without the attach keep
+;; markdown-mode's bindings, and markdown-mode's map is never
+;; touched.
+
+(defvar epher-markdown-run-mode-map
+  (let ((map (make-sparse-keymap)))
+    (define-key map (kbd "C-c C-c") #'epher-run)
+    map)
+  "The run key's map in markdown buffers (ticket #429).
+The one documented key, `C-c C-c', carried buffer-locally by
+`epher-markdown-run-mode' so it outranks markdown-mode's own `C-c'
+commands exactly while epher is attached.")
+
+(define-minor-mode epher-markdown-run-mode
+  "Put the documented run key to work in this markdown buffer.
+The buffer-local companion of `epher-eglot-ensure-in-markdown'
+(ADR-0088, ticket #429): markdown-mode binds its own commands
+under `C-c C-c', so the key that runs an `epher-mode' script
+reaches markdown-mode there and `M-x epher-run' is the only epher
+route.  With this mode on, `C-c C-c' runs `epher-run' through the
+document's epher fences; with it off, markdown-mode's own commands
+return.
+
+\\{epher-markdown-run-mode-map}"
+  :lighter nil
+  :keymap epher-markdown-run-mode-map)
+
 ;;;###autoload
 (defun epher-eglot-ensure-in-markdown ()
   "Attach the epher language server to the current markdown buffer.
 An explicit opt-in (ADR-0088): only this buffer is affected.  The
 command refuses buffers without an epher fence with content, so
-prose-only markdown never starts a server.  After it answers, the
-buffer has everything an epher-mode buffer has: live diagnostics,
-inline answers as inlay hints, hover, completion, and `epher-run'
+prose-only markdown never starts a server.  It also turns on
+`epher-markdown-run-mode', the buffer-local mode that puts
+`epher-run' on the documented `C-c C-c' key here: markdown-mode
+binds its own commands under that key, so without the mode the
+key reaches markdown-mode and `M-x epher-run' is the only epher
+route.  With the server attached, this buffer gets the language
+server's surface in markdown coordinates: live diagnostics,
+inline answers as inlay hints, hover, completion, and the run
 through the document's fences.  Requires `markdown-mode' (the
 language id eglot sends (the buffer's mode name minus -mode) is
 then exactly the \"markdown\" the server projects on)."
@@ -315,6 +354,7 @@ then exactly the \"markdown\" the server projects on)."
                           (lambda (&optional _interactive)
                             epher-server-program))
                     (default-value 'eglot-server-programs)))
+  (epher-markdown-run-mode 1)
   (eglot-ensure))
 
 ;; The run (ADR-0069, decision 3: the text-first editors send the same

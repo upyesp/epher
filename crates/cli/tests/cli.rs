@@ -46,6 +46,27 @@ fn one_shot_output(expr: &str) -> String {
     String::from_utf8_lossy(&out.stdout).to_string()
 }
 
+/// Run a piped stdin script (`epher -`) against an isolated store
+/// dir, returning its process output.
+fn piped_script(input: &str) -> std::process::Output {
+    let dir = tempfile::tempdir().unwrap();
+    let mut child = epher_bin()
+        .arg("-")
+        .env("EPHER_STORE_DIR", dir.path())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .as_mut()
+        .unwrap()
+        .write_all(input.as_bytes())
+        .unwrap();
+    child.wait_with_output().unwrap()
+}
+
 #[test]
 fn one_shot_evaluates_and_prints() {
     assert_eq!(one_shot_output("2 + 3 * 4").trim(), "14");
@@ -151,7 +172,10 @@ fn repl_clear_history_empties_the_store_and_keeps_definitions() {
         stored.contains("\"value\":[]"),
         "the store holds an empty history after the clear: {stored}"
     );
-    assert!(dir.path().join("function/f.json").exists(), "f is still saved");
+    assert!(
+        dir.path().join("function/f.json").exists(),
+        "f is still saved"
+    );
 
     // A restart sees the empty history, the saved function still
     // answers, and the next line starts a fresh transcript.
@@ -159,8 +183,7 @@ fn repl_clear_history_empties_the_store_and_keeps_definitions() {
     assert!(out3.contains("= 8"), "the saved function survived: {out3}");
     let stored = std::fs::read_to_string(&history_file).unwrap();
     assert_eq!(
-        stored,
-        "{\"key\":\"history\",\"value\":[{\"expr\":\"f(4)\",\"out\":\"= 8\"}]}",
+        stored, "{\"key\":\"history\",\"value\":[{\"expr\":\"f(4)\",\"out\":\"= 8\"}]}",
         "a fresh transcript: only the new line, none of the cleared ones, as a record"
     );
 }
@@ -263,6 +286,23 @@ mod conventions {
         );
         // the script kept going *and* reported failure
         assert_eq!(out.status.code(), Some(1));
+    }
+
+    #[test]
+    fn a_wrong_variable_graph_fails_the_piped_line_with_the_variable_named() {
+        // The plot statement itself errors (ticket #430); the message
+        // goes to stderr like every diagnostic, and the exit code says
+        // the line failed. The control still exits 0.
+        let out = piped_script("graph sin(s) from -6 to 6\n");
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            stderr.contains("free variable(s) x"),
+            "stderr was: {stderr}"
+        );
+        assert_eq!(out.status.code(), Some(1));
+
+        let out = piped_script("graph sin(x) from 0 to 6\n");
+        assert_eq!(out.status.code(), Some(0), "the control plots");
     }
 
     #[test]
@@ -462,14 +502,19 @@ fn repl_keeps_a_foreign_write_that_lands_mid_session() {
     assert!(out.status.success());
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("6"), "7-1 must still evaluate: {stdout}");
-    let final_history =
-        std::fs::read_to_string(dir.path().join("setting/history.json")).unwrap();
-    assert!(final_history.contains("2+3"), "own first line: {final_history}");
+    let final_history = std::fs::read_to_string(dir.path().join("setting/history.json")).unwrap();
+    assert!(
+        final_history.contains("2+3"),
+        "own first line: {final_history}"
+    );
     assert!(
         final_history.contains("4+5"),
         "the foreign entry must survive (it used to be clobbered): {final_history}"
     );
-    assert!(final_history.contains("7-1"), "own last line: {final_history}");
+    assert!(
+        final_history.contains("7-1"),
+        "own last line: {final_history}"
+    );
 }
 
 /// A binding another frontend saved while the REPL is open is visible to
@@ -483,7 +528,11 @@ fn repl_sees_a_foreign_binding_between_prompts() {
     let stdin = child.stdin.as_mut().unwrap();
     stdin.write_all(b"k = 10\n").unwrap();
     stdin.flush().unwrap();
-    wait_for_history(&store_dir, |t| t.contains("k = 10"), "the REPL's assignment");
+    wait_for_history(
+        &store_dir,
+        |t| t.contains("k = 10"),
+        "the REPL's assignment",
+    );
     let foreign = epher_bin()
         .arg("w = 7")
         .env("EPHER_STORE_DIR", &store_dir)

@@ -704,6 +704,7 @@ err-type-the-pattern-has-names-but-the-list-holds = للنمط { $want } أسم�
 err-type-the-range-end-must-be-a-number = يجب أن تكون نهاية النطاق رقمًا
 err-type-the-range-start-must-be-a-number = يجب أن تكون بداية النطاق رقمًا
 err-type-the-space-curve-needs-two-defined-points = تحتاج المنحنى الفضائي إلى نقطتين محددتين على الأقل
+err-type-graph-plots-the-free-variable = الرسومات ترسم المتغير الحر { $variable }: هذا المخطط لا يستخدم إلا { $names }
 err-type-the-step-must-be-a-number-got = يجب أن تكون الخطوة رقمًا، لكن حصل على { $other }
 err-type-the-values-argument-must-be-a-list = يجب أن تكون وسيطة القيم قائمة
 err-type-the-values-list-holds-numbers-got = تحتفظ قائمة القيم بالأرقام، لكن حصل على { $other }

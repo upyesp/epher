@@ -96,6 +96,38 @@ fn graph_command_uses_session_functions() {
 }
 
 #[test]
+fn a_wrong_variable_graph_shows_the_error_and_keeps_the_control_curve() {
+    // `graph sin(s)` never references x: the result line names the
+    // plot variable (ticket #430) and the pane keeps the control
+    // curve and its interest points.
+    let localizer = Localizer::resolve(None, &[]);
+    let mut app = App::default();
+    app.submit_graph("sin(x)", &localizer)
+        .expect("the control plots");
+    assert_eq!(app.graph().len(), 1);
+    assert!(
+        !app.pois().is_empty(),
+        "the control keeps its interest points"
+    );
+
+    app.submit_graph("sin(s)", &localizer)
+        .expect_err("the wrong-variable plot is rejected");
+    // the localized line carries fluent's bidi isolates around the
+    // interpolated names; strip them to assert on the visible text
+    let stripped: String = app
+        .result()
+        .chars()
+        .filter(|c| *c != '\u{2068}' && *c != '\u{2069}')
+        .collect();
+    assert!(
+        stripped.contains("free variable(s) x"),
+        "the error names x: {stripped}"
+    );
+    assert_eq!(app.graph().len(), 1, "a rejected plot stores nothing");
+    assert!(!app.pois().is_empty());
+}
+
+#[test]
 fn graph_command_records_source_for_caption() {
     let mut app = App::default();
     assert_eq!(app.graph().len(), 0);

@@ -130,6 +130,26 @@ fn a_graph_that_samples_to_nothing_drops_no_document() {
 }
 
 #[test]
+fn a_wrong_variable_graph_statement_errors_in_its_run_line() {
+    // The rejection happens when the plot statement runs (ticket
+    // #430), not only at `graph save`: the line reports the error and
+    // the run carries no document for it. The control still draws.
+    let rejected = run("graph sin(s) from -6 to 6");
+    assert_eq!(rejected.lines.len(), 1);
+    assert!(rejected.lines[0].error, "{:?}", rejected.lines[0].display);
+    let message = rejected.lines[0].display.clone().unwrap_or_default();
+    assert!(message.contains("x"), "names the plot variable: {message}");
+    assert!(
+        rejected.svgs.is_empty(),
+        "a rejected plot drops no document"
+    );
+
+    let control = run("graph sin(x) from 0 to 6");
+    assert!(!control.lines[0].error);
+    assert_eq!(control.svgs.len(), 1);
+}
+
+#[test]
 fn a_degenerate_data_plot_drops_no_document() {
     // A data plot whose geometry collapses carries no drawable pixel:
     // a single scatter point (x_min == x_max, no fit to widen it), or

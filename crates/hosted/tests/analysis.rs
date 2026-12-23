@@ -164,6 +164,21 @@ fn a_graph_statement_carries_its_snapshot_at_its_start_line() {
 }
 
 #[test]
+fn a_wrong_variable_graph_carries_a_diagnostic_instead_of_a_graph() {
+    // `graph sin(s)` never references x: the fence carries the
+    // diagnostic so Obsidian renders it (ticket #430), and the empty
+    // plot contributes no graphs entry.
+    let payload = analyze("```epher\ngraph sin(s) from -6 to 6\n```\n");
+    let fence = &payload["fences"][0];
+    assert_eq!(fence["graphs"], serde_json::json!([]));
+    let diagnostics = fence["diagnostics"].as_array().expect("diagnostics");
+    assert_eq!(diagnostics.len(), 1, "{:?}", diagnostics);
+    let message = diagnostics[0]["message"].as_str().expect("message");
+    assert!(message.contains("x"), "names the plot variable: {message}");
+    assert_eq!(diagnostics[0]["line"], 0);
+}
+
+#[test]
 fn two_graph_statements_each_carry_the_plot_state_at_that_point() {
     let payload = analyze("```epher\ngraph sin(x) from 0 to 3\ngraph cos(x) from 0 to 3\n```\n");
     let graphs = payload["fences"][0]["graphs"].as_array().expect("graphs");
