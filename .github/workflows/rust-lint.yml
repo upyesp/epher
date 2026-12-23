@@ -1,0 +1,61 @@
+# Lint the Rust workspace on every change: rustfmt and clippy.
+#
+# This is the contract that keeps the tree clean: the hygiene batch
+# fixed the accumulated drift (fmt across the tree in #432, clippy to
+# zero findings in epher-core in #433, epher-guide in #434), and
+# without a gate the drift quietly returns one "temporary" violation
+# at a time. This workflow fails on both, so a violation cannot merge.
+#
+# Shape decisions:
+#   - No path filters. The gate is workspace-wide; a Cargo.toml or
+#     Cargo.lock change can alter formatting or lints just as much as
+#     a .rs edit, and a skipped run is a hole in the contract. Docs-
+#     only changes pay a few minutes of CI, which is the price of the
+#     guarantee.
+#   - fmt runs first: it is seconds, so a formatting-only regression
+#     fails fast instead of paying the clippy build.
+#   - clippy runs with --keep-going because cargo otherwise stops at
+#     the first failing target and hides sibling-target findings; the
+#     point of the gate is the complete finding list, not the first
+#     one. -D warnings turns every warning into an error, matching the
+#     zero-findings state the clippy tickets left the workspace in.
+#     approx_constant and the other deny-by-default lints fail here by
+#     design.
+#   - stable toolchain with the rustfmt and clippy components, the
+#     same channel every other workflow builds with. Lints move between
+#     releases; the gate and local development therefore move together
+#     and a new stable cannot surprise anyone mid-release train.
+#   - No caching. A lint gate must see the real build; the workspace
+#     is small enough that a cold run fits the timeout comfortably.
+#
+# workflow_dispatch lets the job be re-run on demand without a new
+# commit, including on a probe branch verifying the gate actually
+# turns red.
+name: rust lint
+
+on:
+  push:
+    branches: [staging]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: fmt + clippy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: cargo fmt --check
+        run: cargo fmt --all --check
+
+      - name: cargo clippy (all targets, warnings denied)
+        run: cargo clippy --workspace --all-targets --keep-going -- -D warnings

@@ -410,9 +410,9 @@ fn format_table(rows: &[(f64, Option<f64>, Option<f64>)], exact: bool) -> String
     const W: usize = 10;
     let has_derivative = rows.iter().any(|(_, _, d)| d.is_some());
     let mut out = if has_derivative {
-        String::from(format!("{:>W$}  {:>W$}  {:>W$}\n", "x", "y", "y'"))
+        format!("{:>W$}  {:>W$}  {:>W$}\n", "x", "y", "y'")
     } else {
-        String::from(format!("{:>W$}  {:>W$}\n", "x", "y"))
+        format!("{:>W$}  {:>W$}\n", "x", "y")
     };
     let cell = |v: Option<f64>| -> String {
         match v {

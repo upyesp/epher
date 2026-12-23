@@ -218,9 +218,9 @@ jobs:
             # with VsixPub0029 "already exists". That channel is then
             # already correct, so the refusal is a skip, not a failure.
             if (Select-String -Path $publishLog -Pattern "already exists" -Quiet) {
-              Write-Host "::notice::upyesp.Epher.VisualStudio $VERSION is already on marketplace.visualstudio.com (expected on a re-drive)."
+              Write-Host "::notice::upyesp.Epher.VisualStudio $env:VERSION is already on marketplace.visualstudio.com (expected on a re-drive)."
               exit 0
             }
             exit $LASTEXITCODE
           }
-          Write-Host "::notice::published upyesp.Epher.VisualStudio $VERSION to marketplace.visualstudio.com"
+          Write-Host "::notice::published upyesp.Epher.VisualStudio $env:VERSION to marketplace.visualstudio.com"

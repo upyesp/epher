@@ -443,7 +443,7 @@ impl Plots {
                     palette,
                     &[],
                 )
-                .map(&finish),
+                .map(finish),
             );
         }
         if !self.curve3d.is_empty() {
@@ -462,7 +462,7 @@ impl Plots {
                     palette,
                     &[],
                 )
-                .map(&finish),
+                .map(finish),
             );
         }
         if let Some(scene) = &self.solar {
@@ -475,7 +475,7 @@ impl Plots {
                     palette,
                     &[],
                 )
-                .map(&finish),
+                .map(finish),
             );
         }
         docs
