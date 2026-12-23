@@ -359,7 +359,7 @@ fn post_screen_reader_announcement(text: &str) {
     let announcement = NSString::from_str(text);
     let priority = NSString::from_str("high");
     let keys: [&NSAccessibilityNotificationUserInfoKey; 2] =
-        unsafe { [&NSAccessibilityAnnouncementKey, &NSAccessibilityPriorityKey] };
+        unsafe { [NSAccessibilityAnnouncementKey, NSAccessibilityPriorityKey] };
     let values: [&AnyObject; 2] = [&announcement, &priority];
     let user_info = NSDictionary::from_slices(&keys, &values);
     let app: Retained<AnyObject> = unsafe { msg_send![class!(NSApplication), sharedApplication] };
@@ -721,11 +721,10 @@ where
                 launch_gui(Some(path));
                 return;
             }
-            epher_cli::run_script_file(&path).and_then(|failed| {
+            epher_cli::run_script_file(&path).map(|failed| {
                 if failed {
                     std::process::exit(1);
                 }
-                Ok(())
             })
         }
         dispatch::Action::MissingScriptFile(path) => {

@@ -536,8 +536,7 @@ impl StoreHistory {
             self.grown_from.set(Some(self.anchor.get()));
             self.entry_read.set(false);
         }
-        let first = self.grown_from.get().is_some() && !self.entry_read.replace(true);
-        first
+        self.grown_from.get().is_some() && !self.entry_read.replace(true)
     }
 
     /// The length rustyline sees while its cursor predates a rebuild:
@@ -1452,7 +1451,7 @@ mod tests {
         // must not move the length rustyline later checks its cursor
         // against.
         assert_eq!(history.len(), 2, "the bound is the real length");
-        history.is_empty();
+        let _ = history.is_empty();
         assert_eq!(
             history.len(),
             1,
