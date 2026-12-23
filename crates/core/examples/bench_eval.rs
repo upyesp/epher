@@ -25,12 +25,20 @@ fn to_f64(v: &Value) -> f64 {
         Value::Rational(r) => {
             let n: f64 = r.numer().to_string().parse().unwrap_or(f64::NAN);
             let d: f64 = r.denom().to_string().parse().unwrap_or(f64::NAN);
-            if d == 0.0 { f64::NAN } else { n / d }
+            if d == 0.0 {
+                f64::NAN
+            } else {
+                n / d
+            }
         }
         Value::Decimal(d) => d.to_string().parse().unwrap_or(f64::NAN),
         Value::Big(b) => b.to_string().parse().unwrap_or(f64::NAN),
         Value::Complex(c) => {
-            if c.im == 0.0 { c.re } else { f64::NAN }
+            if c.im == 0.0 {
+                c.re
+            } else {
+                f64::NAN
+            }
         }
         Value::Bool(b) => {
             if *b {
@@ -114,8 +122,8 @@ fn verify(lines_mode: bool, path: &str) {
         let lines = read_lines(path);
         let mut env = Env::default();
         for line in &lines {
-            let value = expr_pass(std::slice::from_ref(line), &mut env)
-                .expect("verify pass failed");
+            let value =
+                expr_pass(std::slice::from_ref(line), &mut env).expect("verify pass failed");
             let f = value.map(|v| to_f64(&v)).unwrap_or(f64::NAN);
             writeln!(out, "{f:.17e}").expect("write");
         }
@@ -170,7 +178,11 @@ fn verify_all(path: &str) {
                     format!("STR:{}", s.replace('\\', "\\\\").replace('\n', "\\n"))
                 } else {
                     let f = to_f64(&v);
-                    if f.is_nan() { "NAN".to_string() } else { format!("{f:.17e}") }
+                    if f.is_nan() {
+                        "NAN".to_string()
+                    } else {
+                        format!("{f:.17e}")
+                    }
                 }
             }
             Ok(_) => continue,

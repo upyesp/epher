@@ -17,9 +17,7 @@ use epher_core::graph::{
     analyze, free_names, parse_graph_source, sample_data_plot, sample_spec, CurveKind, CurveSpec,
     DataPlot, InterestPoint, SampledCurve,
 };
-use epher_core::{
-    CatalogKind, DisplayPrefs, Env, HistoryEntry, Notation, Session, Value,
-};
+use epher_core::{CatalogKind, DisplayPrefs, Env, HistoryEntry, Notation, Session, Value};
 use epher_i18n::Localizer;
 use epher_shell::{classify, message, prepare};
 use std::cell::RefCell;
@@ -151,8 +149,7 @@ pub fn play_step(lo: f64, hi: f64) -> f64 {
 /// constants (`pi`, `h`) are inherited, never defined here, and get no
 /// slider.
 fn slider_gate(session: &Session, draw_env: Option<&Env>, name: &str) -> bool {
-    session.const_sources().contains_key(name)
-        || draw_env.is_some_and(|e| e.defines(name))
+    session.const_sources().contains_key(name) || draw_env.is_some_and(|e| e.defines(name))
 }
 
 /// The value a tune-panel row shows: the session's constant first
@@ -278,8 +275,10 @@ fn sampling_env(session: &Session, draw_env: Option<&Env>) -> Env {
 /// environment. A re-sample that loses every point (`Ok` with no
 /// samples — the definition is gone from the env, or the domain is
 /// fully undefined) never replaces drawn samples: the pane keeps
-/// rendering what the user drew instead of silently wiping it.
-fn resample(curves: &mut [SampledCurve], env: &Env) {
+/// rendering what the user drew instead of silently wiping it, and an
+/// errored re-sample keeps them too. `pub` so the graph tests drive
+/// this real loop instead of hand-copying its guard.
+pub fn resample(curves: &mut [SampledCurve], env: &Env) {
     for c in curves.iter_mut() {
         if let Ok(samples) = sample_spec(&curve_spec(c), 120, env) {
             if !samples.is_empty() || c.samples.is_empty() {
@@ -1560,12 +1559,12 @@ fn download_icon() -> yew::Html {
 /// render exactly as one item.
 const ANSWER_SEP: char = '\u{1f}';
 
-/// The result pane's presentation contract (ADR-0078). The pane
-/// receives the transcript verbatim and re-renders it: setup echoes
-/// dim, the final labeled line carries the answer's weight, grids
-/// become grids, and wrap points fall between values. Copy paths —
-/// the transcript button and every per-line button — always send the
-/// original text; these views only decide what the pane *shows*.
+// The result pane's presentation contract (ADR-0078). The pane
+// receives the transcript verbatim and re-renders it: setup echoes
+// dim, the final labeled line carries the answer's weight, grids
+// become grids, and wrap points fall between values. Copy paths —
+// the transcript button and every per-line button — always send the
+// original text; these views only decide what the pane *shows*.
 
 /// Display-side significant digits for the short-numbers view
 /// (ADR-0078 R7): what a value collapses to when the toggle is on.
@@ -1672,8 +1671,7 @@ fn pane_spans(
             // The instant and its optional seconds/fraction/zone.
             let mut j = i + 11;
             while j < chars.len()
-                && (chars[j].is_ascii_digit()
-                    || matches!(chars[j], ':' | '.' | '+' | '-' | 'Z'))
+                && (chars[j].is_ascii_digit() || matches!(chars[j], ':' | '.' | '+' | '-' | 'Z'))
             {
                 j += 1;
             }
@@ -1695,7 +1693,10 @@ fn pane_spans(
             while j < chars.len() && chars[j].is_ascii_digit() {
                 j += 1;
             }
-            if j < chars.len() && chars[j] == '.' && j + 1 < chars.len() && chars[j + 1].is_ascii_digit()
+            if j < chars.len()
+                && chars[j] == '.'
+                && j + 1 < chars.len()
+                && chars[j + 1].is_ascii_digit()
             {
                 j += 1;
                 while j < chars.len() && chars[j].is_ascii_digit() {
@@ -1777,8 +1778,7 @@ fn pane_body(line: &str, short_digits: Option<usize>, group: bool) -> PaneBodyVi
             widths: grid.widths,
             suffix,
         }
-    } else if let Some((prefix, elements, suffix)) =
-        epher_core::pane::long_list(line, LIST_ELSIDE)
+    } else if let Some((prefix, elements, suffix)) = epher_core::pane::long_list(line, LIST_ELSIDE)
     {
         PaneBodyView::LongList {
             prefix: spans(&prefix),
@@ -1794,7 +1794,6 @@ fn pane_body(line: &str, short_digits: Option<usize>, group: bool) -> PaneBodyVi
         }
     }
 }
-
 
 /// One pane answer line as HTML (ADR-0078): its tier class, verdict
 /// glyph, shaped body, and per-line copy. Display only — the button
@@ -1848,7 +1847,12 @@ fn pane_answer_html(
                 }) }
             </span>
         },
-        PaneBodyView::Grid { prefix, rows, widths, suffix } => html! {
+        PaneBodyView::Grid {
+            prefix,
+            rows,
+            widths,
+            suffix,
+        } => html! {
             <span class="answer-body">
                 { spans_html(prefix) }
                 <span class="matrix">
@@ -1871,8 +1875,16 @@ fn pane_answer_html(
                 { suffix.clone() }
             </span>
         },
-        PaneBodyView::LongList { prefix, elements, suffix } => {
-            let shown = if expanded { elements.len() } else { LIST_ELSIDE };
+        PaneBodyView::LongList {
+            prefix,
+            elements,
+            suffix,
+        } => {
+            let shown = if expanded {
+                elements.len()
+            } else {
+                LIST_ELSIDE
+            };
             let hidden = elements.len().saturating_sub(shown);
             html! {
                 <span class="answer-body">
@@ -1971,12 +1983,7 @@ fn pane_answer_html(
 /// The whole transcript, shaped (ADR-0078): one view per display
 /// line, tiered by the core contract's classification, with the last
 /// labeled line marked as the answer.
-fn pane_line_views(
-    result: &str,
-    sep: char,
-    short_digits: bool,
-    group: bool,
-) -> Vec<PaneLineView> {
+fn pane_line_views(result: &str, sep: char, short_digits: bool, group: bool) -> Vec<PaneLineView> {
     let lines = epher_core::pane::display_lines(result, Some(sep));
     let final_idx = epher_core::pane::final_labeled_index(&lines);
     let short = short_digits.then_some(SHORT_DIGITS);
@@ -2062,7 +2069,9 @@ fn announce_answer_in_shell() {
     // of the Tab order.
     let _ = answer.set_attribute("tabindex", "-1");
     if let Some(html_el) = answer.dyn_ref::<web_sys::HtmlElement>() {
-        html_el.focus();
+        // Benign if it fails: the pane may not be in the render tree
+        // yet, and focus is a nicety here, not a guard.
+        let _ = html_el.focus();
     }
 
     gloo_timers::callback::Timeout::new(2_000, move || {
@@ -2084,7 +2093,7 @@ fn announce_answer_in_shell() {
         }
         if let Some(entry) = doc.query_selector("textarea").ok().flatten() {
             if let Some(html_el) = entry.dyn_ref::<web_sys::HtmlElement>() {
-                html_el.focus();
+                let _ = html_el.focus();
             }
         }
     })
@@ -3239,9 +3248,7 @@ fn epher_app() -> Html {
                         let target = match answer {
                             Ok(Some(el)) => Some(el),
                             _ => doc
-                                .query_selector(
-                                    "#graph-pane .pane-answer:not(.pane-answer-setup)",
-                                )
+                                .query_selector("#graph-pane .pane-answer:not(.pane-answer-setup)")
                                 .ok()
                                 .flatten(),
                         };
@@ -3321,7 +3328,7 @@ fn epher_app() -> Html {
     // checkbox, checked by default; unchecking hides that curve from the
     // plot, its points of interest, and the SVG export. Reset whenever a
     // new plot replaces the curve list.
-    let hidden = use_state(|| Vec::<bool>::new());
+    let hidden = use_state(Vec::<bool>::new);
     // 3D per-element visibility (ADR-0055): the surface and space-curve
     // legends carry the same checkboxes as the 2D curve legend. Hidden
     // indices keep their palette slots, so a hidden neighbour never
@@ -3378,7 +3385,7 @@ fn epher_app() -> Html {
     let view2d_cell = use_state(|| Rc::new(RefCell::new(Option::<(f64, f64)>::None)));
     // The solar legend (ADR-0038): the bodies whose orbit, trail, and dot
     // are unchecked. A fresh scene starts with everything visible.
-    let solar_hidden = use_state(|| Vec::<i64>::new());
+    let solar_hidden = use_state(Vec::<i64>::new);
     // Live mirrors of the rotation slider values for the spin loop.
     let view_h_cell = use_state(|| Rc::new(RefCell::new(0.0_f64)));
     let view_v_cell = use_state(|| Rc::new(RefCell::new(0.0_f64)));
@@ -3569,7 +3576,7 @@ fn epher_app() -> Html {
                     // release flick's read on how fast the drawer
                     // was really moving.
                     let t = js_sys::Date::now();
-                    let dt = (t - d.last_t) as f64;
+                    let dt = t - d.last_t;
                     if dt > 0.0 {
                         d.vel = 0.7 * ((y - d.last_y) / dt) + 0.3 * d.vel;
                     }
@@ -3841,21 +3848,21 @@ fn epher_app() -> Html {
         let history_box_ref = history_box_ref.clone();
         use_effect_with(recall.clone(), move |recall| {
             let Some(row) = recalled_row(recall, &input) else {
-                return ();
+                return;
             };
             if mobile_layout() {
-                return ();
+                return;
             }
             let Some(section) = history_box_ref.cast::<HtmlElement>() else {
-                return ();
+                return;
             };
             let Ok(Some(li)) =
                 section.query_selector(&format!(".history-row:nth-child({})", row + 1))
             else {
-                return ();
+                return;
             };
             let Ok(li) = li.dyn_into::<HtmlElement>() else {
-                return ();
+                return;
             };
             let head = section
                 .query_selector(".history-head")
@@ -3870,8 +3877,9 @@ fn epher_app() -> Html {
             if row_rect.top() < top {
                 section.set_scroll_top(section.scroll_top() - (top - row_rect.top()).ceil() as i32);
             } else if row_rect.bottom() > box_rect.bottom() {
-                section
-                    .set_scroll_top(section.scroll_top() + (row_rect.bottom() - box_rect.bottom()).ceil() as i32);
+                section.set_scroll_top(
+                    section.scroll_top() + (row_rect.bottom() - box_rect.bottom()).ceil() as i32,
+                );
             }
         });
     }
@@ -4037,7 +4045,6 @@ fn epher_app() -> Html {
     let apply_store_state = {
         let session = session.clone();
         let session_live = session_live.clone();
-        let result = result.clone();
         let localizer = localizer.clone();
         let theme = theme.clone();
         let display_prefs = display_prefs.clone();
@@ -4456,7 +4463,6 @@ fn epher_app() -> Html {
     let on_set_display = {
         let display_prefs = display_prefs.clone();
         let session_live = session_live.clone();
-        let bridge = bridge;
         Callback::from(move |prefs: DisplayPrefs| {
             display_prefs.set(prefs);
             session_live.borrow_mut().set_display(prefs);
@@ -4587,7 +4593,6 @@ fn epher_app() -> Html {
         let input = input.clone();
         let result = result.clone();
         let localizer = localizer.clone();
-        let bridge = bridge;
         Callback::from(move |_| {
             if !matches!(bridge, Bridge::Tauri) && browser_open_picker().is_some() {
                 let file_ref = file_ref.clone();
@@ -4977,10 +4982,7 @@ fn epher_app() -> Html {
                     ) {
                         epher_shell::HistoryStep::Row(row) => {
                             let entry = &history[history.len() - 1 - row];
-                            (
-                                epher_shell::HistoryStep::Row(row),
-                                Some(entry.expr.clone()),
-                            )
+                            (epher_shell::HistoryStep::Row(row), Some(entry.expr.clone()))
                         }
                         epher_shell::HistoryStep::Leave => {
                             (epher_shell::HistoryStep::Leave, Some(String::new()))
@@ -5563,8 +5565,8 @@ fn epher_app() -> Html {
                         bridge.save_theme("system");
                         theme.set("system".to_string());
                         if matches!(bridge, Bridge::Tauri) {
-                            if let Some(store) = web_sys::window()
-                                .and_then(|w| w.local_storage().ok().flatten())
+                            if let Some(store) =
+                                web_sys::window().and_then(|w| w.local_storage().ok().flatten())
                             {
                                 let _ = store.set_item("epher-theme", "system");
                             }
@@ -5827,7 +5829,7 @@ fn epher_app() -> Html {
             let mut curve3ds_local = (*curve3ds).clone();
             resample_space_curves(&mut curve3ds_local, &env);
             let mut solar = (*solar_handle).clone();
-            resample_solar(&mut solar, &*solar_source_handle, &env);
+            resample_solar(&mut solar, &solar_source_handle, &env);
             let found = analyze(&curves, s.env());
             session.set(s.clone());
             *session_live.borrow_mut() = s;
@@ -5867,7 +5869,6 @@ fn epher_app() -> Html {
         let surface3d_cell = surface3d_cell.clone();
         let hidden = hidden.clone();
         let tick_no = tick_no.clone();
-        let result = result.clone();
         let live = live.clone();
         Callback::from(move |(name, value): (String, f64)| {
             // Two steps: a borrow_mut must never be alive while the
@@ -5906,9 +5907,7 @@ fn epher_app() -> Html {
             let mut curve3ds_local = (*curve3ds).clone();
             for c in curve3ds_local.iter_mut() {
                 if space_curve_references(c, &name) {
-                    if let Ok(fresh) =
-                        epher_core::graph::sample_space_curve(&c.source, 240, &env)
-                    {
+                    if let Ok(fresh) = epher_core::graph::sample_space_curve(&c.source, 240, &env) {
                         *c = fresh;
                     }
                 }
@@ -5917,7 +5916,7 @@ fn epher_app() -> Html {
             // scene rebuilds only when its time expression references the
             // animated constant (ADR-0037).
             let mut solar = (*solar_handle).clone();
-            resample_solar(&mut solar, &*solar_source_handle, &env);
+            resample_solar(&mut solar, &solar_source_handle, &env);
             if n % 4 == 0 {
                 let found = analyze(&curves, &env);
                 pois.set(poi_labels(&found, &localizer));
@@ -6160,7 +6159,7 @@ fn epher_app() -> Html {
         Callback::from(move |(px, py): (f64, f64)| {
             let found = {
                 let l = (*live).borrow();
-                let geom = match (*view2d_cell).borrow().clone() {
+                let geom = match *view2d_cell.borrow() {
                     Some((lo, hi)) => graph::geometry_in(&l.curves, lo, hi),
                     None => graph::geometry(&l.curves),
                 };
@@ -6613,17 +6612,14 @@ fn epher_app() -> Html {
             // was. (A deliberate gap view — zooming into the space
             // between a curve's branches — still works through the zoom
             // slider, whose windows always span sampled territory.)
-            let has_sample_in =
-                |cs: &[SampledCurve], w: Option<(f64, f64)>| match w {
-                    Some((lo, hi)) => cs.iter().any(|c| {
-                        c.samples
-                            .iter()
-                            .any(|s| s.y.is_finite() && s.x >= lo && s.x <= hi)
-                    }),
-                    None => cs
+            let has_sample_in = |cs: &[SampledCurve], w: Option<(f64, f64)>| match w {
+                Some((lo, hi)) => cs.iter().any(|c| {
+                    c.samples
                         .iter()
-                        .any(|c| c.samples.iter().any(|s| s.y.is_finite())),
-                };
+                        .any(|s| s.y.is_finite() && s.x >= lo && s.x <= hi)
+                }),
+                None => cs.iter().any(|c| c.samples.iter().any(|s| s.y.is_finite())),
+            };
             let showed_a_curve = has_sample_in(&curves, view2d_cell.borrow().to_owned());
             if showed_a_curve && !has_sample_in(&curves, window) {
                 return;
@@ -7553,8 +7549,6 @@ fn epher_app() -> Html {
         let localizer = localizer.clone();
         let view_h = view_h.clone();
         let view_v = view_v.clone();
-        let view_h_cell = view_h_cell.clone();
-        let view_v_cell = view_v_cell.clone();
         let view_z = view_z.clone();
         let spin_phase = spin_phase.clone();
         let spin_phase_cell = spin_phase_cell.clone();
@@ -7686,7 +7680,6 @@ fn epher_app() -> Html {
     // back, so the click rides the shell's OS opener command; the
     // browser PWA follows the anchor's href like any link.
     let on_brand_click = {
-        let bridge = bridge;
         Callback::from(move |e: web_sys::MouseEvent| {
             if bridge == Bridge::Tauri {
                 e.prevent_default();
@@ -9473,7 +9466,7 @@ fn epher_app() -> Html {
                                                         .flatten()
                                                     })
                                                 {
-                                                    let _ = el.scroll_into_view();
+                                                    el.scroll_into_view();
                                                 }
                                             }
                                         }
@@ -9526,7 +9519,10 @@ fn epher_app() -> Html {
                     };
                     // The catalog is name-sorted, so cluster by group
                     // explicitly: four headed sections in a fixed order.
-                    let mut groups: Vec<(String, Vec<(&'static str, Option<f64>)>)> = Vec::new();
+                    // One constants-catalog section: its localized
+                    // heading and the (name, value) rows.
+                    type GroupRows = Vec<(String, Vec<(&'static str, Option<f64>)>)>;
+                    let mut groups: GroupRows = Vec::new();
                     for g in [
                         epher_core::ConstGroup::Math,
                         epher_core::ConstGroup::Astronomy,
@@ -9825,7 +9821,7 @@ mod tests {
         let table = "x   y\n0   0";
         assert_eq!(answer_clip(table), table);
         assert_eq!(answer_clip("= 4"), "4");
-        assert_eq!(answer_clip(&format!("= 4\u{1f}= 9")), "4\n9");
+        assert_eq!(answer_clip("= 4\u{1f}= 9"), "4\n9");
     }
 
     /// The HTML clipboard flavor carries a real table so a paste lands
@@ -10071,9 +10067,8 @@ mod tests {
     #[test]
     fn a_graph_sampling_unknown_name_renders_localised() {
         let localizer = epher_i18n::Localizer::resolve(Some("de"), &[]);
-        let err =
-            sample_data_plot("scatter({nosuch}, {1, 2, 3})", &epher_core::Env::default())
-                .unwrap_err();
+        let err = sample_data_plot("scatter({nosuch}, {1, 2, 3})", &epher_core::Env::default())
+            .unwrap_err();
         assert_eq!(
             strip_isolates(&error_line(&err, &localizer)),
             "error: unbekannter Name: nosuch"

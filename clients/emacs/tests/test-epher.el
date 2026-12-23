@@ -436,6 +436,125 @@ buffer again."
     (should (equal (epher-run--buffer-name (current-buffer))
                    "*epher run: notes.md*"))))
 
+;;; The markdown run key (ticket #429; markdown-mode is third-party)
+
+;; markdown-mode is a third-party package the suite never installs;
+;; local runs without it skip the markdown-mode tests.  CI installs a
+;; pinned copy (see .github/workflows/emacs-lint.yml), so they run there.
+;; The mechanism itself (a minor mode map outranking the major mode
+;; map on the documented key) is tested against a built-in stand-in
+;; that collides the same way, so it runs everywhere.
+
+(defun epher-test--require-markdown-mode ()
+  "Load markdown-mode, third-party and optional; nil when absent.
+The suite's batch Emacs skips the init file, so a package-installed
+copy is not on the load path on its own; the look through
+`package-user-dir' covers that the way `package-initialize' would,
+without running the rest of package.el's setup.  CI installs a
+pinned markdown-mode, so the markdown tests run there; local runs
+without it skip them (ticket #429)."
+  (or (and (locate-library "markdown-mode")
+           (require 'markdown-mode nil t))
+      (ignore-errors
+        (require 'package)
+        (setq load-path
+              (append (directory-files package-user-dir t
+                                       "\\`markdown-mode" t)
+                      load-path))
+        (and (locate-library "markdown-mode")
+             (require 'markdown-mode nil t)))))
+
+(defvar epher-test--shadow-mode-map
+  (let ((map (make-sparse-keymap)))
+    (define-key map (kbd "C-c C-c") #'forward-word)
+    map)
+  "A major mode map owning `C-c C-c', the collision markdown-mode has.
+`epher-test--shadow-mode' carries it, so the lookup-order tests
+need no third-party package.")
+
+(define-derived-mode epher-test--shadow-mode fundamental-mode "shadow"
+  "Major mode standing in for markdown-mode in the keymap tests.
+Its map binds `C-c C-c', so it collides with the run key exactly
+the way markdown-mode does (ticket #429).")
+
+(ert-deftest epher-test/markdown-key/run-mode-outranks-the-major-mode-map ()
+  "The run mode's map outranks the major mode map on the run key
+(ticket #429): on, `C-c C-c' resolves to `epher-run'; off, the
+major mode's own command returns; and a sibling buffer of the same
+major mode never sees the run key, so the arming stays
+buffer-local.  `epher-test--shadow-mode' stands in for
+markdown-mode here, so this runs where markdown-mode is absent."
+  (with-temp-buffer
+    (epher-test--shadow-mode)
+    (should (eq (key-binding (kbd "C-c C-c")) #'forward-word))
+    (epher-markdown-run-mode 1)
+    (should (eq (key-binding (kbd "C-c C-c")) #'epher-run))
+    ;; the arming is this buffer's alone: a sibling of the same major
+    ;; mode keeps its own command
+    (with-temp-buffer
+      (epher-test--shadow-mode)
+      (should (null epher-markdown-run-mode))
+      (should (eq (key-binding (kbd "C-c C-c")) #'forward-word)))
+    (should (eq (key-binding (kbd "C-c C-c")) #'epher-run))
+    ;; off, the major mode's command is back
+    (epher-markdown-run-mode -1)
+    (should (null epher-markdown-run-mode))
+    (should (eq (key-binding (kbd "C-c C-c")) #'forward-word))))
+
+(ert-deftest epher-test/markdown-key/epher-mode-keeps-its-run-key ()
+  "The run key keeps its `epher-mode' binding (ticket #429 guard):
+the markdown work adds a buffer-local minor mode, it never touches
+`epher-mode-map'."
+  (with-temp-buffer
+    (let ((epher-lsp-autostart nil))
+      (epher-mode))
+    (should (eq (key-binding (kbd "C-c C-c")) #'epher-run))))
+
+(ert-deftest epher-test/markdown-key/attach-arms-the-run-key-in-markdown ()
+  "The markdown attach arms the documented run key (ticket #429).
+After `epher-eglot-ensure-in-markdown' answers, `C-c C-c'
+resolves to `epher-run' in that buffer, over markdown-mode's own
+`C-c' commands, and the arming stays buffer-local: a markdown
+buffer that never attached keeps markdown-mode's commands, so
+markdown-mode's map is untouched.  The connect is stubbed; the
+attach's gate and the key arming are the seam here, the real
+connect has the full-path test."
+  (skip-unless (epher-test--require-markdown-mode))
+  (with-temp-buffer
+    (insert "# notes\n\n```epher\nconst r = 5\n```\n")
+    (markdown-mode)
+    (should-not (eq (key-binding (kbd "C-c C-c")) #'epher-run))
+    (cl-letf (((symbol-function 'eglot-ensure) (lambda ())))
+      (epher-eglot-ensure-in-markdown))
+    (should epher-markdown-run-mode)
+    (should (eq (key-binding (kbd "C-c C-c")) #'epher-run))
+    ;; off, markdown-mode's own commands return
+    (epher-markdown-run-mode -1)
+    (should-not (eq (key-binding (kbd "C-c C-c")) #'epher-run)))
+  ;; a markdown buffer without the attach keeps markdown-mode's key
+  (with-temp-buffer
+    (insert "# prose only\n")
+    (markdown-mode)
+    (should (null epher-markdown-run-mode))
+    (should-not (eq (key-binding (kbd "C-c C-c")) #'epher-run))))
+
+(ert-deftest epher-test/markdown-key/run-command-accepts-a-fence-buffer ()
+  "M-x epher-run keeps taking markdown fence buffers (ADR-0088
+guard, ticket #429): the run gate admits the document, so without
+a server it fails on the attach, never on the mode; prose-only
+markdown still refuses."
+  (skip-unless (epher-test--require-markdown-mode))
+  (with-temp-buffer
+    (insert "# notes\n\n```epher\nconst r = 5\n```\n")
+    (markdown-mode)
+    (let ((err (should-error (epher-run) :type 'user-error)))
+      (should (string-match-p "not attached" (cadr err)))))
+  (with-temp-buffer
+    (insert "# prose only, no fence\n")
+    (markdown-mode)
+    (let ((err (should-error (epher-run) :type 'user-error)))
+      (should (string-match-p "epher-mode buffer" (cadr err))))))
+
 ;;; Opening the graphs (pure, no server; the viewer is the boundary)
 
 ;; The seam is the platform viewer: `call-process' is the boundary the
@@ -749,6 +868,111 @@ another."
         (let ((kill-buffer-query-functions nil))
           (when (buffer-live-p second-buffer)
             (kill-buffer second-buffer)))))))
+
+;;; The full path in markdown (real server, real attach, the key)
+
+(defconst epher-test--markdown-doc
+  (concat "# notes\n\n"
+          "```epher\n"
+          "const r = 5\n"
+          "r * 2\n"
+          "```\n\n"
+          "Prose between the fences: only the fenced script runs\n"
+          "(ADR-0088).\n\n"
+          "```epher\n"
+          "r * 4\n"
+          "```\n")
+  "A markdown document with two epher fences (ADR-0088).
+The projection joins them into one script: the const and the
+multiplication from the first fence, the follow-up from the
+second, one answer at the end.")
+
+(defun epher-test--attach-markdown ()
+  "Attach eglot to the current markdown buffer, without a command loop.
+The markdown twin of `epher-test--attach': the same direct
+connect, the mode list and the language id the markdown attach
+registers (ADR-0088).  Returns the server."
+  (let* ((default-directory (file-name-directory buffer-file-name))
+         (project (or (project-current)
+                      (cons 'transient default-directory))))
+    (eglot '(markdown-mode gfm-mode) project 'eglot-lsp-server
+           (list epher-test--lsp-path) '("markdown")))
+  (eglot--maybe-activate-editing-mode)
+  (or (eglot-current-server)
+      (ert-skip "eglot did not attach to the markdown buffer")))
+
+(ert-deftest epher-test/full-path/markdown-keybinding-runs-the-fences ()
+  "The documented key runs a markdown document's fences (ticket #429).
+The real server attaches through `epher-eglot-ensure-in-markdown'
+(the deferred connect runs directly here, as in the `epher-mode'
+full-path tests), the buffer's `C-c C-c' resolves to `epher-run'
+over markdown-mode's commands, invoking it projects both fences
+into the per-script run pane, and `M-x epher-run' (the same
+command, run directly) re-runs into that same pane."
+  :tags '(:server)
+  (skip-unless (file-executable-p epher-test--lsp-path))
+  (skip-unless (epher-test--require-markdown-mode))
+  (let* ((dir (make-temp-file "epher-ert-md" t))
+         (file (expand-file-name "notes.md" dir))
+         (buffer (progn (with-temp-file file (insert epher-test--markdown-doc))
+                        (find-file-noselect file)))
+         (servers nil))
+    (unwind-protect
+        (with-current-buffer buffer
+          ;; the autostart path defers to post-command-hook, which
+          ;; batch has none of; the attach command's own gate runs,
+          ;; the connect is the direct one the epher-mode tests use
+          (markdown-mode)
+          (cl-letf (((symbol-function 'eglot-ensure)
+                     (lambda () (push (epher-test--attach-markdown)
+                                      servers))))
+            (epher-eglot-ensure-in-markdown))
+          (should (eglot-current-server))
+          ;; the documented key, resolved and invoked: both fences
+          ;; project into the per-script pane
+          (should (eq (key-binding (kbd "C-c C-c")) #'epher-run))
+          (call-interactively (key-binding (kbd "C-c C-c")))
+          (let ((run (get-buffer (epher-run--buffer-name buffer))))
+            (should run)
+            (with-current-buffer run
+              (should (derived-mode-p 'epher-run-mode))
+              (should (epher-test--find-row "epher run: notes\\.md"))
+              ;; the fences' statements echo in one pane: the silent
+              ;; const echoes without rows (ADR-0080), the two
+              ;; follow-ups carry the runs' tiers, the answer bold
+              (should (epher-test--find-row "\\`const r = 5\\'"))
+              (should (epher-test--find-row "\\`r \\* 2\\'"))
+              (should (epher-test--find-row "\\`r \\* 4\\'"))
+              (let ((setup (epher-test--find-row
+                            (regexp-quote "  = 10"))))
+                (should setup)
+                (should (eq (get-text-property (car setup) 'face)
+                            'epher-run-setup-face)))
+              (let ((answer (epher-test--find-row
+                             (regexp-quote "  = 20"))))
+                (should answer)
+                (should (eq (get-text-property (car answer) 'face)
+                            'epher-run-answer-face))
+                (should (eq (get-text-property (car answer)
+                                               'epher-answer)
+                            t))))
+          ;; M-x epher-run is the same command: it re-runs into the
+          ;; same per-script pane (ticket #429 regression guard)
+          (with-current-buffer buffer (epher-run))
+          (should (eq (get-buffer (epher-run--buffer-name buffer))
+                      run))))
+      (dolist (server servers)
+        (ignore-errors (eglot-shutdown server)))
+      (let ((kill-buffer-query-functions nil))
+        (when (buffer-live-p buffer)
+          (kill-buffer buffer))
+        (dolist (b (buffer-list))
+          (when (string-match-p "\\`\\*epher run" (buffer-name b))
+            (ignore-errors (kill-buffer b))))
+        (dolist (b (buffer-list))
+          (when (string-match-p "\\`\\*EGLOT" (buffer-name b))
+            (ignore-errors (kill-buffer b)))))
+      (ignore-errors (delete-directory dir t)))))
 
 ;;; Local Variables:
 ;;; no-byte-compile: t

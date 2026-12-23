@@ -5,6 +5,18 @@ language changes independently; the extension bundles the shared
 grammar, snippets, and the WebAssembly language server of whatever
 epher release built it.
 
+## 0.9.47 - 2026-12-23
+
+A hygiene release: the language and every editor behave exactly as in
+0.9.46, and this build differs only in coming from a tidier tree. The
+whole Rust codebase is now canonical under rustfmt and passes clippy
+with zero warnings in every crate, and a new CI job enforces both on
+every change, so the formatting that had quietly accumulated across 24
+source files cannot drift back in. The guide's test suite also stopped
+depending on where it was built: a stale test binary could bake in a
+dead path from a deleted checkout, and the guide lookup now validates
+its source and falls back to the running binary's location.
+
 ## 0.9.46 - 2026-12-22
 
 The install and editor docs tell the truth. The Any LSP page names what

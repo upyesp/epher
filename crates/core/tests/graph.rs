@@ -3,8 +3,8 @@
 
 use epher_core::graph::{
     analyze, free_names, nice_step, parse_graph_source, project_clipped, project_mesh,
-    project_point, project_surface, sample_spec, sample_surface, surface_frame, table_rows,
-    zoom_window, CurveKind, Fill, InterestKind, SampledCurve, View3D,
+    project_point, project_surface, sample_space_curve, sample_spec, sample_surface, surface_frame,
+    table_rows, zoom_window, CurveKind, Fill, InterestKind, SampledCurve, View3D,
 };
 use epher_core::{parse, Env, Session, Value};
 
@@ -73,6 +73,27 @@ fn parses_domain_bounds_including_expressions() {
 fn rejects_backwards_domain() {
     assert!(parse_graph_source("x from 5 to -5").is_err());
     assert!(parse_graph_source("x from 2 to 2").is_err());
+}
+
+#[test]
+fn non_numeric_domain_bounds_are_a_keyed_type_error() {
+    // The bounds evaluate as expressions (`2*pi` works), so a bound
+    // that evaluates to something other than a number (`{1, 2}` is a
+    // list) is the keyed type error, not a parse failure (ADR-0098).
+    let e = parse_graph_source("sin(x) from {1, 2} to 6").unwrap_err();
+    assert_eq!(
+        e.message_key(),
+        Some("err-type-graph-domain-bounds-must-be-numbers")
+    );
+    assert_eq!(e.message_args(), vec![]);
+    assert_eq!(
+        e.to_string(),
+        "type error: graph domain bounds must be numbers"
+    );
+    // A bare unbound name never reaches the type check: it fails
+    // evaluation first, as an unknown name.
+    let e = parse_graph_source("sin(x) from nosuch to 6").unwrap_err();
+    assert_eq!(e.message_key(), Some("err-unknown-name"));
 }
 
 #[test]
@@ -387,7 +408,7 @@ fn segments_project_at_any_depth() {
     };
     // Orthographic: depth changes nothing about the mapping, so a
     // segment "behind" the old camera plane projects like any other.
-    let (x1, y1, zp1, x2, y2, zp2) = project_clipped(0.0, 0.0, 13.0, 1.0, 0.0, 14.0, &view)
+    let (x1, _y1, zp1, x2, _y2, zp2) = project_clipped(0.0, 0.0, 13.0, 1.0, 0.0, 14.0, &view)
         .expect("finite segments always project");
     assert!(zp2 > zp1);
     assert!((x2 - x1 - 1.0).abs() < 1e-12);
@@ -788,6 +809,137 @@ fn space_curves_parse_sample_and_project() {
     assert_eq!(frame.len(), 7);
 }
 
+// ===== the wrong-plot-variable rejection (ticket #430) =====
+
+#[test]
+fn a_wrong_variable_cartesian_plot_errors_at_sample_naming_x() {
+    // `graph sin(s)`: the sampler binds x, every point fails to
+    // evaluate, and the skip-each-error loop used to answer `Ok` with
+    // no samples - an accepted plot that draws nothing. The sampler
+    // names the plot variable instead (ticket #430).
+    let spec = parse_graph_source("sin(s) from -6 to 6").unwrap();
+    let e = sample_spec(&spec, 120, &env()).unwrap_err();
+    assert_eq!(
+        e.message_key(),
+        Some("err-type-graph-plots-the-free-variable")
+    );
+    assert_eq!(
+        e.message_args(),
+        vec![("variable", "x".to_string()), ("names", "s".to_string())]
+    );
+    assert_eq!(
+        e.to_string(),
+        "type error: graphs plot the free variable(s) x: this plot only uses s"
+    );
+}
+
+#[test]
+fn wrong_variable_kinds_each_name_their_plot_variables() {
+    // Parametric binds t, polar binds theta, and implicit relations
+    // and 3D surfaces bind x and y: the same wrong-variable shape
+    // names the kind's own variables (ticket #430).
+    let spec = parse_graph_source("param sin(s), s").unwrap();
+    let e = sample_spec(&spec, 120, &env()).unwrap_err();
+    assert_eq!(e.message_args()[0], ("variable", "t".to_string()));
+
+    let spec = parse_graph_source("polar sin(s)").unwrap();
+    let e = sample_spec(&spec, 120, &env()).unwrap_err();
+    assert_eq!(e.message_args()[0], ("variable", "theta".to_string()));
+
+    let spec = parse_graph_source("s ^ 2 == 1").unwrap();
+    let e = sample_spec(&spec, 120, &env()).unwrap_err();
+    assert_eq!(e.message_args()[0], ("variable", "x and y".to_string()));
+}
+
+#[test]
+fn constant_and_env_bound_plots_stay_legal() {
+    // The refined trigger fires only on empty samples: `graph 5` is a
+    // legal constant horizontal line, and a name the session binds
+    // (`amp = 2`, `graph amp`) samples to points everywhere.
+    let spec = parse_graph_source("5").unwrap();
+    assert_eq!(sample_spec(&spec, 120, &env()).unwrap().len(), 120);
+
+    let spec = parse_graph_source("polar 2").unwrap();
+    let s = sample_spec(&spec, 64, &env()).unwrap();
+    assert_eq!(s.len(), 64);
+
+    let mut session = Session::default();
+    session.submit("amp = 2");
+    let spec = parse_graph_source("amp").unwrap();
+    let s = sample_spec(&spec, 120, session.env()).unwrap();
+    assert_eq!(s.len(), 120);
+    assert!(s.iter().all(|p| (p.y - 2.0).abs() < 1e-12));
+}
+
+#[test]
+fn a_genuinely_empty_domain_keeps_the_ok_contract() {
+    // A plot variable PRESENT whose every point fails (`sqrt(x - 100)`
+    // over 0..1) is not a wrong-variable shape: it keeps today's
+    // empty-Ok contract, and `graph-empty` stays the save-time message
+    // for it (ticket #430). Same for a free name that is merely
+    // unbound beside a real x.
+    let spec = parse_graph_source("sqrt(x - 100) from 0 to 1").unwrap();
+    let samples = sample_spec(&spec, 120, &env()).unwrap();
+    assert!(samples.is_empty());
+
+    let spec = parse_graph_source("nosuch * sin(x) from 0 to 6").unwrap();
+    let samples = sample_spec(&spec, 120, &env()).unwrap();
+    assert!(samples.is_empty());
+}
+
+#[test]
+fn a_wrong_variable_surface_names_x_and_y() {
+    // `graph3d sin(s)` binds neither x nor y: the surface names both
+    // instead of the first cell's unknown-name error (ticket #430).
+    let e = sample_surface("sin(s)", 8, &env()).unwrap_err();
+    assert_eq!(
+        e.message_key(),
+        Some("err-type-graph-plots-the-free-variable")
+    );
+    assert_eq!(
+        e.message_args(),
+        vec![
+            ("variable", "x and y".to_string()),
+            ("names", "s".to_string())
+        ]
+    );
+    // A constant plane and a real surface keep sampling.
+    assert_eq!(sample_surface("5", 8, &env()).unwrap().zs.len(), 9);
+    assert_eq!(
+        sample_surface("x ^ 2 + y ^ 2", 8, &env()).unwrap().zs.len(),
+        9
+    );
+    // An x (or y) beside an unknown name keeps the cell's own error:
+    // the wrong-variable shape is specifically about the plot
+    // variables being absent.
+    let e = sample_surface("x + s", 8, &env()).unwrap_err();
+    assert_eq!(e.message_key(), Some("err-unknown-name"));
+}
+
+#[test]
+fn a_wrong_variable_space_curve_names_t() {
+    // `graph3d param sin(s), 0, 0` needs two defined points and
+    // cannot get one: the error names t instead of the generic count
+    // message (ticket #430). A t the sampler binds but the domain
+    // cannot evaluate keeps the generic message, and a real space
+    // curve keeps sampling.
+    let e = sample_space_curve("param sin(s), 0, 0", 240, &env()).unwrap_err();
+    assert_eq!(
+        e.message_key(),
+        Some("err-type-graph-plots-the-free-variable")
+    );
+    assert_eq!(e.message_args()[0], ("variable", "t".to_string()));
+
+    let e = sample_space_curve("param sqrt(t - 100), 0, 0", 240, &env()).unwrap_err();
+    assert_eq!(
+        e.message_key(),
+        Some("err-type-the-space-curve-needs-two-defined-points")
+    );
+
+    let curve = sample_space_curve("param cos(t), sin(t), t / 6", 240, &env()).unwrap();
+    assert_eq!(curve.points.len(), 240);
+}
+
 // ===== the fully-undefined-domain contract and the draw-env snapshot (ADR-0012) =====
 
 #[test]
@@ -811,9 +963,7 @@ fn absorb_defs_restores_a_script_scoped_def_for_resampling() {
     let mut session = Session::default();
     session.begin_script();
     assert!(
-        !session
-            .submit("def f(x) = x ^ 2 + 1")
-            .contains("error"),
+        !session.submit("def f(x) = x ^ 2 + 1").contains("error"),
         "the def runs inside the script scope"
     );
     let draw_env = session.env().clone();
@@ -823,11 +973,7 @@ fn absorb_defs_restores_a_script_scoped_def_for_resampling() {
 
     session.end_script();
     // The def did not cross back: the published session cannot sample it.
-    assert!(
-        sample_spec(&spec, 24, session.env())
-            .unwrap()
-            .is_empty()
-    );
+    assert!(sample_spec(&spec, 24, session.env()).unwrap().is_empty());
 
     // Absorbing the draw-time snapshot restores the curve exactly.
     let mut env = session.env().clone();
@@ -859,7 +1005,12 @@ fn sampling_sees_the_sessions_own_variables() {
     session.submit("amp = 3");
     let spec = parse_graph_source("amp * sin(x) from 0 to 6").unwrap();
     let samples = sample_spec(&spec, 120, session.env()).unwrap();
-    assert_eq!(samples.len(), 120, "every point samples, got {}", samples.len());
+    assert_eq!(
+        samples.len(),
+        120,
+        "every point samples, got {}",
+        samples.len()
+    );
     assert!(samples.iter().all(|s| s.y.is_finite()));
     // the data really carries the assignment: y is amp * sin at the
     // sampled x, with amp the session's 3 (the grid need not land on

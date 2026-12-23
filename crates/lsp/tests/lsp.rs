@@ -9,7 +9,7 @@ use crossbeam_channel::Receiver;
 use lsp_server::{Connection, Message, Notification, Request, Response};
 use lsp_types::{
     DidOpenTextDocumentParams, InitializeParams, Position, PublishDiagnosticsParams,
-    TextDocumentItem, TextDocumentIdentifier, TextDocumentPositionParams, Uri,
+    TextDocumentIdentifier, TextDocumentItem, TextDocumentPositionParams, Uri,
 };
 use serde_json::{json, Value};
 
@@ -28,12 +28,19 @@ impl Client {
     fn request(&mut self, method: &str, params: Value) -> i32 {
         let id = self.next_id;
         self.next_id += 1;
-        self.send(Message::Request(Request::new(id.into(), method.to_string(), params)));
+        self.send(Message::Request(Request::new(
+            id.into(),
+            method.to_string(),
+            params,
+        )));
         id
     }
 
     fn notify(&self, method: &str, params: Value) {
-        self.send(Message::Notification(Notification::new(method.to_string(), params)));
+        self.send(Message::Notification(Notification::new(
+            method.to_string(),
+            params,
+        )));
     }
 
     /// The response with the given id, skipping notifications.
@@ -93,7 +100,10 @@ fn start() -> Result<Client, Box<dyn Error>> {
         next_id: 1,
         capabilities: Value::Null,
     };
-    let id = client.request("initialize", serde_json::to_value(InitializeParams::default())?);
+    let id = client.request(
+        "initialize",
+        serde_json::to_value(InitializeParams::default())?,
+    );
     let response = client.response(id);
     assert!(response.error.is_none(), "initialize succeeds");
     client.capabilities = response.result.expect("initialize result");
@@ -127,7 +137,9 @@ fn a_document_evaluates_and_reports_inline_results_and_errors() -> Result<(), Bo
 
     let published = client.diagnostics();
     assert_eq!(published.diagnostics.len(), 1, "one error: the division");
-    assert!(published.diagnostics[0].message.contains("division by zero"));
+    assert!(published.diagnostics[0]
+        .message
+        .contains("division by zero"));
     assert_eq!(published.diagnostics[0].range.start.line, 1);
     assert_eq!(published.version, Some(1));
 
@@ -140,7 +152,12 @@ fn a_document_evaluates_and_reports_inline_results_and_errors() -> Result<(), Bo
         }),
     );
     let response = client.response(id);
-    let hints = response.result.expect("hints").as_array().expect("array").clone();
+    let hints = response
+        .result
+        .expect("hints")
+        .as_array()
+        .expect("array")
+        .clone();
     let labels: Vec<&str> = hints
         .iter()
         .map(|h| h["label"].as_str().expect("label"))
@@ -162,25 +179,42 @@ fn hover_and_completion_answer_from_the_catalog() -> Result<(), Box<dyn Error>> 
         "textDocument/hover",
         serde_json::to_value(TextDocumentPositionParams {
             text_document: TextDocumentIdentifier { uri: uri.clone() },
-            position: Position { line: 0, character: 1 },
+            position: Position {
+                line: 0,
+                character: 1,
+            },
         })?,
     );
     let response = client.response(id);
     let hover = response.result.expect("hover");
     let value = hover["contents"]["value"].as_str().expect("markdown");
-    assert!(value.contains("circle constant"), "hover says what pi is: {value}");
-    assert!(value.contains("3.14159"), "hover shows the live value: {value}");
+    assert!(
+        value.contains("circle constant"),
+        "hover says what pi is: {value}"
+    );
+    assert!(
+        value.contains("3.14159"),
+        "hover shows the live value: {value}"
+    );
 
     // completion lists builtins and keywords
     let id = client.request(
         "textDocument/completion",
         serde_json::to_value(TextDocumentPositionParams {
             text_document: TextDocumentIdentifier { uri },
-            position: Position { line: 0, character: 0 },
+            position: Position {
+                line: 0,
+                character: 0,
+            },
         })?,
     );
     let response = client.response(id);
-    let items = response.result.expect("items").as_array().expect("array").clone();
+    let items = response
+        .result
+        .expect("items")
+        .as_array()
+        .expect("array")
+        .clone();
     let labels: Vec<&str> = items
         .iter()
         .map(|i| i["label"].as_str().expect("label"))
@@ -228,17 +262,28 @@ fn snippets_arrive_as_snippet_completion_items() -> Result<(), Box<dyn Error>> {
         "textDocument/completion",
         serde_json::to_value(TextDocumentPositionParams {
             text_document: TextDocumentIdentifier { uri },
-            position: Position { line: 0, character: 0 },
+            position: Position {
+                line: 0,
+                character: 0,
+            },
         })?,
     );
     let response = client.response(id);
-    let items = response.result.expect("items").as_array().expect("array").clone();
+    let items = response
+        .result
+        .expect("items")
+        .as_array()
+        .expect("array")
+        .clone();
     let def = items
         .iter()
         .find(|i| i["label"] == "def")
         .expect("a def snippet");
     assert_eq!(def["insertTextFormat"], 2, "snippet format");
-    assert!(def["insertText"].as_str().expect("body").contains("def ${1:"));
+    assert!(def["insertText"]
+        .as_str()
+        .expect("body")
+        .contains("def ${1:"));
     Ok(())
 }
 
@@ -290,7 +335,11 @@ fn unit_suffixes_color_as_units() -> Result<(), Box<dyn Error>> {
         .chunks(5)
         .map(|t| t[3].as_u64().expect("token type"))
         .collect();
-    assert_eq!(types, vec![0, 6, 4, 1, 2, 4, 0, 4], "the m in 2 m is a unit");
+    assert_eq!(
+        types,
+        vec![0, 6, 4, 1, 2, 4, 0, 4],
+        "the m in 2 m is a unit"
+    );
     Ok(())
 }
 
@@ -311,24 +360,74 @@ fn run_reports_lines_and_graphs() -> Result<(), Box<dyn Error>> {
         json!({ "textDocument": { "uri": uri.to_string() } }),
     );
     let response = client.response(id);
-    assert!(response.error.is_none(), "run succeeds: {:?}", response.error);
+    assert!(
+        response.error.is_none(),
+        "run succeeds: {:?}",
+        response.error
+    );
     let result = response.result.expect("run report");
     let statements = result["statements"].as_array().expect("statements");
     assert_eq!(statements.len(), 3, "one entry per statement");
     assert_eq!(statements[0]["line"], json!(0));
     assert!(
-        statements[0]["display"].as_str().unwrap_or("").contains("42"),
+        statements[0]["display"]
+            .as_str()
+            .unwrap_or("")
+            .contains("42"),
         "the assignment's answer shows: {:?}",
         statements[0]["display"]
     );
     assert_eq!(
-        statements[1]["display"], json!(null),
+        statements[1]["display"],
+        json!(null),
         "a def produces no value"
     );
-    assert!(!statements[2]["error"].as_bool().unwrap_or(true), "the graph line plots");
+    assert!(
+        !statements[2]["error"].as_bool().unwrap_or(true),
+        "the graph line plots"
+    );
     let svgs = result["svgs"].as_array().expect("svgs");
     assert_eq!(svgs.len(), 1, "one 2D graph document");
-    assert!(svgs[0].as_str().unwrap().contains("<svg"), "an SVG document");
+    assert!(
+        svgs[0].as_str().unwrap().contains("<svg"),
+        "an SVG document"
+    );
+    Ok(())
+}
+
+#[test]
+fn run_reports_a_wrong_variable_graph_as_an_error_not_empty_svgs() -> Result<(), Box<dyn Error>> {
+    let mut client = start()?;
+    // `graph sin(s)` never references x: the statement reports the
+    // diagnostic instead of succeeding with empty svgs (ticket #430),
+    // so every svgs-consuming client shows the error.
+    let uri = open(
+        &mut client,
+        "memo://wrong-var.epher",
+        "graph sin(s) from -6 to 6\n",
+    );
+    let _ = client.diagnostics();
+    let id = client.request(
+        "epher/run",
+        json!({ "textDocument": { "uri": uri.to_string() } }),
+    );
+    let response = client.response(id);
+    assert!(
+        response.error.is_none(),
+        "run succeeds: {:?}",
+        response.error
+    );
+    let result = response.result.expect("run report");
+    let statements = result["statements"].as_array().expect("statements");
+    assert!(
+        statements[0]["error"].as_bool().unwrap_or(false),
+        "the wrong-variable plot is an error: {:?}",
+        statements[0]
+    );
+    let display = statements[0]["display"].as_str().unwrap_or_default();
+    assert!(display.contains("x"), "names the plot variable: {display}");
+    let svgs = result["svgs"].as_array().expect("svgs");
+    assert!(svgs.is_empty(), "a rejected plot carries no document");
     Ok(())
 }
 
@@ -357,12 +456,19 @@ fn run_renders_a_graph_over_the_documents_own_variables() -> Result<(), Box<dyn 
         json!({ "textDocument": { "uri": uri.to_string() } }),
     );
     let response = client.response(id);
-    assert!(response.error.is_none(), "run succeeds: {:?}", response.error);
+    assert!(
+        response.error.is_none(),
+        "run succeeds: {:?}",
+        response.error
+    );
     let result = response.result.expect("run report");
     let svgs = result["svgs"].as_array().expect("svgs");
     assert_eq!(svgs.len(), 1, "one svg per graph, got: {svgs:?}");
     let svg = svgs[0].as_str().expect("svg document");
-    assert!(svg.starts_with("<svg "), "a standalone document, got {svg:?}");
+    assert!(
+        svg.starts_with("<svg "),
+        "a standalone document, got {svg:?}"
+    );
     const POLYLINE: &str = "<polyline class=\"curve curve-0\" points=\"";
     let start = svg
         .find(POLYLINE)
@@ -372,7 +478,11 @@ fn run_renders_a_graph_over_the_documents_own_variables() -> Result<(), Box<dyn 
         + svg[start..]
             .find("\" />")
             .unwrap_or_else(|| panic!("the polyline closes: {svg:?}"));
-    assert_eq!(&svg[start..end], GOLDEN_POINTS, "samples map to drawn coordinates");
+    assert_eq!(
+        &svg[start..end],
+        GOLDEN_POINTS,
+        "samples map to drawn coordinates"
+    );
     Ok(())
 }
 
@@ -393,9 +503,15 @@ fn run_survives_a_failing_statement() -> Result<(), Box<dyn Error>> {
     assert!(response.error.is_none(), "the run itself succeeds");
     let result = response.result.expect("run report");
     let statements = result["statements"].as_array().expect("statements");
-    assert!(statements[1]["error"].as_bool().unwrap_or(false), "the bad statement is marked");
     assert!(
-        statements[2]["display"].as_str().unwrap_or("").contains("2"),
+        statements[1]["error"].as_bool().unwrap_or(false),
+        "the bad statement is marked"
+    );
+    assert!(
+        statements[2]["display"]
+            .as_str()
+            .unwrap_or("")
+            .contains("2"),
         "evaluation continues past the failure"
     );
     // A failure is its own tier (ADR-0079): the pane presentation
@@ -425,7 +541,11 @@ fn run_carries_the_pane_presentation() -> Result<(), Box<dyn Error>> {
         json!({ "textDocument": { "uri": uri.to_string() } }),
     );
     let response = client.response(id);
-    assert!(response.error.is_none(), "run succeeds: {:?}", response.error);
+    assert!(
+        response.error.is_none(),
+        "run succeeds: {:?}",
+        response.error
+    );
     let result = response.result.expect("run report");
     let statements = result["statements"].as_array().expect("statements");
     assert_eq!(statements.len(), 8, "one entry per statement");
@@ -436,13 +556,22 @@ fn run_carries_the_pane_presentation() -> Result<(), Box<dyn Error>> {
     assert!(statements[0].get("presentation").is_none());
 
     // The knob echo is setup: dim, value voice, no answer.
-    assert_eq!(statements[1]["presentation"]["lines"][0]["kind"], json!("setup"));
-    assert_eq!(statements[1]["presentation"]["lines"][0]["text"], json!("= 5"));
+    assert_eq!(
+        statements[1]["presentation"]["lines"][0]["kind"],
+        json!("setup")
+    );
+    assert_eq!(
+        statements[1]["presentation"]["lines"][0]["text"],
+        json!("= 5")
+    );
     assert_eq!(statements[1]["presentation"]["answer"], json!(false));
 
     // The labeled result carries the answer (the trailing check
     // points above itself), and the run names its source line.
-    assert_eq!(statements[2]["presentation"]["lines"][0]["kind"], json!("labeled"));
+    assert_eq!(
+        statements[2]["presentation"]["lines"][0]["kind"],
+        json!("labeled")
+    );
     assert_eq!(statements[2]["presentation"]["answer"], json!(true));
     assert_eq!(result["answerLine"], json!(2));
 
@@ -512,12 +641,19 @@ fn run_shows_tables_multiline() -> Result<(), Box<dyn Error>> {
         json!({ "textDocument": { "uri": uri.to_string() } }),
     );
     let response = client.response(id);
-    assert!(response.error.is_none(), "run succeeds: {:?}", response.error);
+    assert!(
+        response.error.is_none(),
+        "run succeeds: {:?}",
+        response.error
+    );
     let result = response.result.expect("run report");
     let statements = result["statements"].as_array().expect("statements");
     assert_eq!(statements.len(), 1);
     let display = statements[0]["display"].as_str().expect("table rendered");
-    assert!(display.contains('\n'), "the table keeps its newlines: {display:?}");
+    assert!(
+        display.contains('\n'),
+        "the table keeps its newlines: {display:?}"
+    );
     assert!(!statements[0]["error"].as_bool().unwrap_or(true));
     Ok(())
 }
@@ -545,11 +681,16 @@ total + base";
         "textDocument/definition",
         serde_json::to_value(TextDocumentPositionParams {
             text_document: TextDocumentIdentifier { uri: uri.clone() },
-            position: Position { line: 2, character: 9 },
+            position: Position {
+                line: 2,
+                character: 9,
+            },
         })?,
     );
     let response = client.response(id);
-    let location = response.result.expect("a location for a user-defined function");
+    let location = response
+        .result
+        .expect("a location for a user-defined function");
     assert_eq!(location["uri"], json!(uri.to_string()));
     assert_eq!(location["range"]["start"]["line"], 0);
     assert_eq!(location["range"]["start"]["character"], 4);
@@ -560,7 +701,10 @@ total + base";
         "textDocument/definition",
         serde_json::to_value(TextDocumentPositionParams {
             text_document: TextDocumentIdentifier { uri: uri.clone() },
-            position: Position { line: 2, character: 13 },
+            position: Position {
+                line: 2,
+                character: 13,
+            },
         })?,
     );
     let response = client.response(id);
@@ -574,11 +718,16 @@ total + base";
         "textDocument/definition",
         serde_json::to_value(TextDocumentPositionParams {
             text_document: TextDocumentIdentifier { uri: uri.clone() },
-            position: Position { line: 3, character: 2 },
+            position: Position {
+                line: 3,
+                character: 2,
+            },
         })?,
     );
     let response = client.response(id);
-    let location = response.result.expect("a location for an assigned variable");
+    let location = response
+        .result
+        .expect("a location for an assigned variable");
     assert_eq!(location["range"]["start"]["line"], 2);
     assert_eq!(location["range"]["start"]["character"], 0);
     assert_eq!(location["range"]["end"]["character"], 5);
@@ -591,7 +740,9 @@ total + base";
         let id = client.request(
             "textDocument/definition",
             serde_json::to_value(TextDocumentPositionParams {
-                text_document: TextDocumentIdentifier { uri: builtin.clone() },
+                text_document: TextDocumentIdentifier {
+                    uri: builtin.clone(),
+                },
                 position: Position { line, character: 1 },
             })?,
         );
@@ -616,7 +767,11 @@ fn run_svgs(client: &mut Client, uri: &Uri, palette: Option<&str>) -> Vec<String
     }
     let id = client.request("epher/run", params);
     let response = client.response(id);
-    assert!(response.error.is_none(), "run succeeds: {:?}", response.error);
+    assert!(
+        response.error.is_none(),
+        "run succeeds: {:?}",
+        response.error
+    );
     let result = response.result.expect("run report");
     result["svgs"]
         .as_array()
@@ -629,7 +784,11 @@ fn run_svgs(client: &mut Client, uri: &Uri, palette: Option<&str>) -> Vec<String
 #[test]
 fn the_run_paints_the_default_canvas_without_a_palette_parameter() -> Result<(), Box<dyn Error>> {
     let mut client = start()?;
-    let uri = open(&mut client, "memo://canvas-default.epher", "graph sin(x) from 0 to 6\n");
+    let uri = open(
+        &mut client,
+        "memo://canvas-default.epher",
+        "graph sin(x) from 0 to 6\n",
+    );
     let _ = client.diagnostics();
     let svgs = run_svgs(&mut client, &uri, None);
     assert_eq!(svgs.len(), 1);
@@ -644,25 +803,49 @@ fn the_run_paints_the_default_canvas_without_a_palette_parameter() -> Result<(),
 #[test]
 fn the_run_wears_the_requested_palette() -> Result<(), Box<dyn Error>> {
     let mut client = start()?;
-    let light = open(&mut client, "memo://canvas-light.epher", "graph sin(x) from 0 to 6\n");
+    let light = open(
+        &mut client,
+        "memo://canvas-light.epher",
+        "graph sin(x) from 0 to 6\n",
+    );
     let _ = client.diagnostics();
     let svgs = run_svgs(&mut client, &light, Some("light"));
     assert_eq!(svgs.len(), 1);
-    assert!(svgs[0].contains("fill=\"#f7f8f8\""), "the light canvas: {}", svgs[0]);
-    assert!(svgs[0].contains("stroke: #0e8074"), "the light curve: {}", svgs[0]);
+    assert!(
+        svgs[0].contains("fill=\"#f7f8f8\""),
+        "the light canvas: {}",
+        svgs[0]
+    );
+    assert!(
+        svgs[0].contains("stroke: #0e8074"),
+        "the light curve: {}",
+        svgs[0]
+    );
 
     // Case-insensitive names, and the night theme reaches the client too.
-    let night = open(&mut client, "memo://canvas-night.epher", "graph sin(x) from 0 to 6\n");
+    let night = open(
+        &mut client,
+        "memo://canvas-night.epher",
+        "graph sin(x) from 0 to 6\n",
+    );
     let _ = client.diagnostics();
     let svgs = run_svgs(&mut client, &night, Some("  NIGHT  "));
-    assert!(svgs[0].contains("fill=\"#0d0000\""), "the night canvas: {}", svgs[0]);
+    assert!(
+        svgs[0].contains("fill=\"#0d0000\""),
+        "the night canvas: {}",
+        svgs[0]
+    );
     Ok(())
 }
 
 #[test]
 fn an_unknown_palette_falls_back_to_dark() -> Result<(), Box<dyn Error>> {
     let mut client = start()?;
-    let uri = open(&mut client, "memo://canvas-bogus.epher", "graph sin(x) from 0 to 6\n");
+    let uri = open(
+        &mut client,
+        "memo://canvas-bogus.epher",
+        "graph sin(x) from 0 to 6\n",
+    );
     let _ = client.diagnostics();
     let svgs = run_svgs(&mut client, &uri, Some("solarized"));
     assert_eq!(svgs.len(), 1);

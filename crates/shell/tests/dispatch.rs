@@ -126,7 +126,30 @@ fn a_graph_that_samples_to_nothing_drops_no_document() {
     );
     let drawn = run("amp = 3\ngraph amp * sin(x) from 0 to 6");
     assert_eq!(drawn.svgs.len(), 1, "the session's variable draws");
-    assert!(drawn.svgs[0].contains("<polyline"), "the sampled curve is drawn");
+    assert!(
+        drawn.svgs[0].contains("<polyline"),
+        "the sampled curve is drawn"
+    );
+}
+
+#[test]
+fn a_wrong_variable_graph_statement_errors_in_its_run_line() {
+    // The rejection happens when the plot statement runs (ticket
+    // #430), not only at `graph save`: the line reports the error and
+    // the run carries no document for it. The control still draws.
+    let rejected = run("graph sin(s) from -6 to 6");
+    assert_eq!(rejected.lines.len(), 1);
+    assert!(rejected.lines[0].error, "{:?}", rejected.lines[0].display);
+    let message = rejected.lines[0].display.clone().unwrap_or_default();
+    assert!(message.contains("x"), "names the plot variable: {message}");
+    assert!(
+        rejected.svgs.is_empty(),
+        "a rejected plot drops no document"
+    );
+
+    let control = run("graph sin(x) from 0 to 6");
+    assert!(!control.lines[0].error);
+    assert_eq!(control.svgs.len(), 1);
 }
 
 #[test]
@@ -221,8 +244,14 @@ fn themed_runs_paint_their_canvas_in_the_requested_palette() {
         true,
     );
     assert_eq!(light.svgs.len(), 1);
-    assert!(light.svgs[0].contains("<rect x=\"0\" y=\"0\""), "the canvas");
-    assert!(light.svgs[0].contains("fill=\"#f7f8f8\""), "the light paint");
+    assert!(
+        light.svgs[0].contains("<rect x=\"0\" y=\"0\""),
+        "the canvas"
+    );
+    assert!(
+        light.svgs[0].contains("fill=\"#f7f8f8\""),
+        "the light paint"
+    );
     assert!(
         light.svgs[0].contains("stroke: #0e8074"),
         "curve-0 wears the light accent: {}",
@@ -238,8 +267,7 @@ fn themed_runs_paint_their_canvas_in_the_requested_palette() {
     );
     assert_eq!(dark3d.svgs.len(), 1);
     assert!(
-        dark3d.svgs[0]
-            .contains("<rect x=\"0\" y=\"0\" width=\"640\" height=\"400\""),
+        dark3d.svgs[0].contains("<rect x=\"0\" y=\"0\" width=\"640\" height=\"400\""),
         "the 3D canvas: {}",
         dark3d.svgs[0]
     );

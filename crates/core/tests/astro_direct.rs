@@ -28,8 +28,9 @@ fn float_at(text: &str) -> f64 {
 fn snapshot_field(jd: f64, lat: f64, lon: f64, name: &str, key: &str) -> f64 {
     use std::cell::RefCell;
     use std::collections::HashMap;
+    type SnapshotKey = (u64, [u8; 8], [u8; 8]);
     thread_local! {
-        static SNAPS: RefCell<HashMap<(u64, [u8; 8], [u8; 8]), serde_json::Value>> =
+        static SNAPS: RefCell<HashMap<SnapshotKey, serde_json::Value>> =
             RefCell::new(HashMap::new());
     }
     let ck = (

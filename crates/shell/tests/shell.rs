@@ -396,6 +396,31 @@ fn graph_lines_accumulate_and_clear() {
 }
 
 #[test]
+fn a_wrong_variable_plot_errors_at_submit_and_save_stays_graph_empty() {
+    // `graph sin(s)` never references x: the statement errors at once
+    // (ticket #430), nothing is stored, so a later `graph save` keeps
+    // the generic graph-empty message for the genuinely empty pane.
+    let mut plots = Plots::new();
+    let env = epher_core::Env::default();
+    let out = plots.submit_graph("sin(s) from -6 to 6", &env, &en());
+    assert!(out.error, "{}", out.message);
+    assert!(
+        out.message.contains("x"),
+        "names the plot variable: {}",
+        out.message
+    );
+    assert!(plots.curves().is_empty(), "a rejected plot stores nothing");
+    let path = temp_svg("wrong-var");
+    let out = plots.submit_graph(&format!("save {path}"), &env, &en());
+    assert!(out.error);
+    assert_eq!(out.message, "Nothing is plotted");
+    // the control still plots
+    let out = plots.submit_graph("sin(x)", &env, &en());
+    assert!(!out.error, "{}", out.message);
+    assert_eq!(plots.curves().len(), 1);
+}
+
+#[test]
 fn graph_save_writes_the_same_document_the_web_app_copies() {
     let mut plots = Plots::new();
     let env = epher_core::Env::default();
@@ -528,7 +553,7 @@ fn solar3d_clear_and_errors_follow_the_graph_grammar() {
 
 #[test]
 fn prepare_formats_a_table_with_forced_exact_cells() {
-    let mut s = Session::new();
+    let s = Session::new();
     let cmd = classify("table x / 3 from 1 to 2 points 2 exact").expect("a table command");
     let out = prepare(&cmd, &s, &en()).expect("prepares");
     match &out {

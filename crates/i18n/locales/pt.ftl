@@ -704,6 +704,7 @@ err-type-the-pattern-has-names-but-the-list-holds = o padrão tem { $want } nome
 err-type-the-range-end-must-be-a-number = o fim do intervalo deve ser um número
 err-type-the-range-start-must-be-a-number = o início do intervalo deve ser um número
 err-type-the-space-curve-needs-two-defined-points = a curva espacial precisa de pelo menos dois pontos definidos
+err-type-graph-plots-the-free-variable = os gráficos plotam a(s) variável(is) livre(s) { $variable }: este gráfico usa apenas { $names }
 err-type-the-step-must-be-a-number-got = o passo deve ser um número, recebeu { $other }
 err-type-the-values-argument-must-be-a-list = o argumento de valores deve ser uma lista
 err-type-the-values-list-holds-numbers-got = a lista de valores contém números, recebeu { $other }

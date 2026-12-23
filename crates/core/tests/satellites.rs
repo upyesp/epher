@@ -11,19 +11,6 @@
 
 use epher_core::evaluate;
 
-fn floats(text: &str) -> Vec<f64> {
-    match evaluate(text) {
-        Ok(epher_core::Value::List(items)) => items
-            .into_iter()
-            .map(|v| match v {
-                epher_core::Value::Float(f) => f,
-                other => panic!("{text} produced {other:?}"),
-            })
-            .collect(),
-        other => panic!("{text} produced {other:?}"),
-    }
-}
-
 fn float_at(text: &str) -> f64 {
     match evaluate(text) {
         Ok(epher_core::Value::Float(x)) => x,
@@ -36,21 +23,24 @@ fn float_at(text: &str) -> f64 {
 /// points `pa_deg` east of north (negative at these epochs).
 fn sky_offsets(x: f64, y: f64, sc: f64, pa_deg: f64) -> (f64, f64) {
     let (spa, cpa) = (pa_deg.to_radians().sin(), pa_deg.to_radians().cos());
-    (-(x * sc) * cpa + (y * sc) * spa, -(x * sc) * spa + (y * sc) * cpa)
+    (
+        -(x * sc) * cpa + (y * sc) * spa,
+        -(x * sc) * spa + (y * sc) * cpa,
+    )
 }
 
 /// (satellite, model offset vs the Horizons anchor, in arcseconds)
 const JUP_ANCHORS: &[(usize, f64, f64)] = &[
-    (1, -42.7, 15.7),   // Io
-    (2, 129.9, -46.0),  // Europa
-    (3, -227.6, 81.6),  // Ganymede
-    (4, 272.4, -96.4),  // Callisto
+    (1, -42.7, 15.7),  // Io
+    (2, 129.9, -46.0), // Europa
+    (3, -227.6, 81.6), // Ganymede
+    (4, 272.4, -96.4), // Callisto
 ];
 
 const SAT_ANCHORS: &[(usize, f64, f64)] = &[
-    (1, 22.2, -3.6),    // Mimas
-    (5, -25.3, -3.6),   // Rhea
-    (6, 166.4, -22.6),  // Titan
+    (1, 22.2, -3.6),   // Mimas
+    (5, -25.3, -3.6),  // Rhea
+    (6, 166.4, -22.6), // Titan
 ];
 
 const JDD: f64 = 2461300.5; // 2026-09-17 00:00 UT

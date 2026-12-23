@@ -32,9 +32,12 @@ pub struct InitState {
 
 /// The script file the OS handed the desktop launch (double-click on a
 /// `.epher` file, ADR-0069): the shell kept it until the webview asked.
+/// The shell's answer carries the file's display name too, but nothing
+/// in the frontend reads it (the staged entry takes the content only;
+/// this struct never crosses back into JS), so the field is not
+/// modeled here and serde ignores the extra JSON key.
 #[derive(Debug, Default, Deserialize)]
 pub struct OpenFile {
-    pub name: String,
     pub content: String,
 }
 
@@ -80,7 +83,10 @@ impl Bridge {
         if self != Bridge::Tauri {
             return None;
         }
-        let value = self.invoke("take_open_file", &JsValue::UNDEFINED).await.ok()?;
+        let value = self
+            .invoke("take_open_file", &JsValue::UNDEFINED)
+            .await
+            .ok()?;
         if value.is_null() || value.is_undefined() {
             return None;
         }
@@ -202,8 +208,8 @@ impl Bridge {
         if Bridge::detect() != Bridge::Tauri {
             return;
         }
-        let args = serde_wasm_bindgen::to_value(&AnnounceArgs { text })
-            .unwrap_or(JsValue::UNDEFINED);
+        let args =
+            serde_wasm_bindgen::to_value(&AnnounceArgs { text }).unwrap_or(JsValue::UNDEFINED);
         Bridge::Tauri.spawn("announce", args);
     }
 

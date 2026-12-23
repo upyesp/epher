@@ -44,7 +44,10 @@ fn names_numbers_operators_and_strings_classify() {
 
 #[test]
 fn keywords_classify_as_keywords() {
-    for kw in ["def", "const", "if", "then", "else", "while", "do", "end", "for", "in", "return", "break", "continue", "solve", "not", "and", "or", "xor", "to", "step"] {
+    for kw in [
+        "def", "const", "if", "then", "else", "while", "do", "end", "for", "in", "return", "break",
+        "continue", "solve", "not", "and", "or", "xor", "to", "step",
+    ] {
         let classes = rendered(kw);
         assert_eq!(classes[0].0, TokenClass::Keyword, "keyword {kw}");
     }
@@ -64,7 +67,10 @@ fn comments_produce_no_tokens() {
     let classes = rendered(text);
     assert_eq!(
         classes,
-        vec![(TokenClass::Number, "1".into()), (TokenClass::Number, "2".into())]
+        vec![
+            (TokenClass::Number, "1".into()),
+            (TokenClass::Number, "2".into())
+        ]
     );
 }
 

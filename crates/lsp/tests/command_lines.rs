@@ -36,8 +36,14 @@ fn dispatched_command_lines_do_not_squiggle() {
 fn command_lines_do_not_swallow_the_neighbouring_answers() {
     let doc = Document::new(SCRIPT.to_string(), 1);
     let hints = doc.inlay_hints(lsp_types::Range {
-        start: lsp_types::Position { line: 0, character: 0 },
-        end: lsp_types::Position { line: u32::MAX, character: u32::MAX },
+        start: lsp_types::Position {
+            line: 0,
+            character: 0,
+        },
+        end: lsp_types::Position {
+            line: u32::MAX,
+            character: u32::MAX,
+        },
     });
     let labels: Vec<&str> = hints
         .iter()

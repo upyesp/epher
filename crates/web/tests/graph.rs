@@ -9,8 +9,8 @@ use epher_web::graph::{
     DEFAULT_STROKE_WIDTH,
 };
 use epher_web::{
-    anchored_window, solar_slider_span, solar_slider_span_shown, slider_names, slider_window,
-    tune_value, zoom_slider_value,
+    anchored_window, resample, slider_names, slider_window, solar_slider_span,
+    solar_slider_span_shown, tune_value, zoom_slider_value,
 };
 
 fn env() -> Env {
@@ -73,7 +73,7 @@ fn a_script_scoped_constant_still_gets_its_slider_and_value() {
 
     // With the draw env the knob exists, with the value the pane drew.
     assert_eq!(
-        slider_names(&[curve.clone()], &[], &s, Some(&draw_env)),
+        slider_names(std::slice::from_ref(&curve), &[], &s, Some(&draw_env)),
         vec!["a".to_string()]
     );
     assert_eq!(tune_value(&s, Some(&draw_env), "a"), Some(1.0));
@@ -112,7 +112,7 @@ fn slider_gates_still_know_interactive_constants_and_skip_builtins() {
 
     let pi = mk("sin(x * pi)");
     assert!(
-        slider_names(&[pi.clone()], &[], &s, None).is_empty(),
+        slider_names(std::slice::from_ref(&pi), &[], &s, None).is_empty(),
         "builtins get no slider from the session"
     );
     let inherited = s.env().clone();
@@ -125,6 +125,83 @@ fn slider_gates_still_know_interactive_constants_and_skip_builtins() {
 #[test]
 fn empty_curves_render_nothing() {
     assert_eq!(graph_svg(&[], &[], None, true, DEFAULT_STROKE_WIDTH), "");
+}
+
+#[test]
+fn a_wrong_variable_plot_is_rejected_at_submit_and_drawn_samples_survive_resampling() {
+    // The web submit gates a `graph` line on parse + sample: the
+    // wrong-variable shape (ticket #430) errors instead of drawing an
+    // empty pane, and the submit's Err branch renders it in the result
+    // area. A curve drawn while its name was bound re-samples to the
+    // same rejection once the binding is gone; the pane's guard keeps
+    // the drawn samples (Err never replaces them), so a re-sample can
+    // no longer silently wipe the curve either.
+    let mut s = Session::new();
+    s.submit_quiet("amp = 2");
+    let spec = parse_graph_source("amp").unwrap();
+    let drawn = sample_spec(&spec, 120, s.env()).unwrap();
+    assert_eq!(drawn.len(), 120, "the env-bound plot draws");
+
+    // The same source in a session that lost the binding: rejected at
+    // submit, naming the plot variable.
+    let spec = parse_graph_source("amp").unwrap();
+    let e = sample_spec(&spec, 120, &Env::default()).unwrap_err();
+    assert_eq!(
+        e.message_key(),
+        Some("err-type-graph-plots-the-free-variable")
+    );
+
+    // The pane's real re-sample loop (the submit path already proved
+    // above): the wrong-variable rejection keeps the drawn samples, an
+    // empty `Ok` keeps them too, and a bound re-sample still redraws.
+    let mut curves = vec![SampledCurve {
+        source: "amp".to_string(),
+        kind: spec.kind.clone(),
+        domain: spec.domain,
+        samples: drawn.clone(),
+        fill: None,
+    }];
+    resample(&mut curves, &Env::default());
+    assert_eq!(
+        curves[0].samples, drawn,
+        "the drawn samples survive the rejection"
+    );
+
+    // The other half of the guard: an `Ok` with no samples (the plot
+    // variable is present, every point merely fails) must not replace
+    // drawn samples either.
+    s.submit_quiet("amp = 2");
+    let spec = parse_graph_source("amp / (x - 100) from 0 to 1").unwrap();
+    let drawn = sample_spec(&spec, 120, s.env()).unwrap();
+    assert_eq!(drawn.len(), 120, "the amp plot draws on the small domain");
+    let mut curves = vec![SampledCurve {
+        source: "amp / (x - 100) from 0 to 1".to_string(),
+        kind: spec.kind.clone(),
+        domain: spec.domain,
+        samples: drawn.clone(),
+        fill: None,
+    }];
+    resample(&mut curves, &Env::default());
+    assert_eq!(
+        curves[0].samples, drawn,
+        "an empty Ok never replaces drawn samples"
+    );
+
+    // The positive control: a re-sample that succeeds redraws.
+    let spec = parse_graph_source("x").unwrap();
+    let mut curves = vec![SampledCurve {
+        source: "x".to_string(),
+        kind: spec.kind,
+        domain: spec.domain,
+        samples: Vec::new(),
+        fill: None,
+    }];
+    resample(&mut curves, &Env::default());
+    assert_eq!(
+        curves[0].samples.len(),
+        120,
+        "a successful re-sample redraws"
+    );
 }
 
 #[test]
@@ -307,7 +384,7 @@ fn legend_captions_keep_the_y_prefix_for_cartesian() {
 #[test]
 fn trace_at_center_of_sin_finds_the_zero_crossing() {
     let c = curve("sin(x)");
-    let geom = geometry(&[c.clone()]).unwrap();
+    let geom = geometry(std::slice::from_ref(&c)).unwrap();
     // The viewBox is 640x400; sin(0)=0 passes exactly through the center.
     let found = trace_nearest(&[c], &geom, 320.0, 200.0);
     assert!(found.is_some(), "center of sin(x) must trace");
@@ -453,13 +530,13 @@ struct ZoomState {
 
 impl ZoomState {
     fn new(source: &str) -> Self {
-        Self::sampled(source, curve(source), env())
+        Self::sampled(curve(source), env())
     }
 
     /// A pane whose samples were drawn inside a script scope: the
     /// samples are baked, and `env` is whatever re-sampling will run
     /// against (the caller models the submit path's env choice).
-    fn sampled(source: &str, c: SampledCurve, env: Env) -> Self {
+    fn sampled(c: SampledCurve, env: Env) -> Self {
         let base = epher_web::zoom_base(std::slice::from_ref(&c)).expect("base window");
         Self {
             render: vec![c.clone()],
@@ -490,17 +567,14 @@ impl ZoomState {
     /// window that holds none of it.
     fn apply(&mut self, window: Option<(f64, f64)>) -> bool {
         let mut curves = self.live.clone();
-        let has_sample_in =
-            |cs: &[SampledCurve], w: Option<(f64, f64)>| match w {
-                Some((lo, hi)) => cs.iter().any(|c| {
-                    c.samples
-                        .iter()
-                        .any(|s| s.y.is_finite() && s.x >= lo && s.x <= hi)
-                }),
-                None => cs
+        let has_sample_in = |cs: &[SampledCurve], w: Option<(f64, f64)>| match w {
+            Some((lo, hi)) => cs.iter().any(|c| {
+                c.samples
                     .iter()
-                    .any(|c| c.samples.iter().any(|s| s.y.is_finite())),
-            };
+                    .any(|s| s.y.is_finite() && s.x >= lo && s.x <= hi)
+            }),
+            None => cs.iter().any(|c| c.samples.iter().any(|s| s.y.is_finite())),
+        };
         let showed_a_curve = has_sample_in(&curves, self.window);
         for c in curves.iter_mut() {
             if matches!(c.kind, CurveKind::Cartesian(_)) {
@@ -656,7 +730,7 @@ fn a_script_scoped_def_keeps_zoom_and_reset_working_after_the_scope_closes() {
         samples,
         fill: spec.fill,
     };
-    let mut z = ZoomState::sampled("planck(x) from 100 to 2000", curve, env);
+    let mut z = ZoomState::sampled(curve, env);
     assert!(!z.pane_blank(), "the drawn plot renders");
 
     // Wheel: the re-samples are faithful, so every notch applies.
@@ -695,7 +769,7 @@ fn a_lost_draw_env_never_blanks_the_pane_it_just_rendered() {
         fill: spec.fill,
     };
     // The def-less published env, no snapshot absorbed.
-    let mut z = ZoomState::sampled("planck(x) from 100 to 2000", curve, session.env().clone());
+    let mut z = ZoomState::sampled(curve, session.env().clone());
     assert!(!z.pane_blank());
     for _ in 0..3 {
         assert!(
@@ -738,7 +812,10 @@ fn solar_time_knob_spans_the_outermost_displayed_orbit_and_play_keeps_the_24s_cy
         (58_000.0..62_000.0).contains(&width8),
         "Neptune takes the sweep: {width8} days"
     );
-    assert!(width8 < width, "hiding the outermost planet shortens the sweep");
+    assert!(
+        width8 < width,
+        "hiding the outermost planet shortens the sweep"
+    );
 
     // Hide every orbit-bearing body: the month fallback keeps the pane
     // alive (the ADR-0039 empty pane still animates).
