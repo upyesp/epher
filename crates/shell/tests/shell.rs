@@ -553,7 +553,7 @@ fn solar3d_clear_and_errors_follow_the_graph_grammar() {
 
 #[test]
 fn prepare_formats_a_table_with_forced_exact_cells() {
-    let mut s = Session::new();
+    let s = Session::new();
     let cmd = classify("table x / 3 from 1 to 2 points 2 exact").expect("a table command");
     let out = prepare(&cmd, &s, &en()).expect("prepares");
     match &out {
