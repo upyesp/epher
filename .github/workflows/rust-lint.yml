@@ -25,6 +25,14 @@
 #     same channel every other workflow builds with. Lints move between
 #     releases; the gate and local development therefore move together
 #     and a new stable cannot surprise anyone mid-release train.
+#   - The workspace cannot be clippy-checked from a fresh checkout
+#     as-is: compiling the tauri-app crate runs tauri::generate_context!,
+#     which requires the frontendDist (crates/web/dist) to exist, and
+#     dist is gitignored. The trunk install and web build therefore
+#     precede clippy, mirroring site-build.yml (cargo install from
+#     crates.io rather than a third-party action: the action's tarball
+#     downloads from codeload.github.com, which rate-limits) and
+#     macos-silicon.yml (same dist-before-workspace ordering).
 #   - No caching. A lint gate must see the real build; the workspace
 #     is small enough that a cold run fits the timeout comfortably.
 #
@@ -53,9 +61,20 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
 
       - name: cargo fmt --check
         run: cargo fmt --all --check
+
+      - name: Install trunk
+        run: cargo install trunk --locked --version 0.21.14
+
+      - name: Build the web dist
+        # Must precede clippy: compiling the tauri-app crate runs
+        # tauri::generate_context!, which requires the frontendDist
+        # (crates/web/dist) to exist.
+        run: trunk build --release
+        working-directory: crates/web
 
       - name: cargo clippy (all targets, warnings denied)
         run: cargo clippy --workspace --all-targets --keep-going -- -D warnings
