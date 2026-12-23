@@ -438,8 +438,9 @@ buffer again."
 
 ;;; The markdown run key (ticket #429; markdown-mode is third-party)
 
-;; markdown-mode is a third-party package the suite never installs,
-;; and CI ships no packages, so the markdown-mode tests skip there.
+;; markdown-mode is a third-party package the suite never installs;
+;; local runs without it skip the markdown-mode tests.  CI installs a
+;; pinned copy (see .github/workflows/emacs-lint.yml), so they run there.
 ;; The mechanism itself (a minor mode map outranking the major mode
 ;; map on the documented key) is tested against a built-in stand-in
 ;; that collides the same way, so it runs everywhere.
@@ -449,8 +450,9 @@ buffer again."
 The suite's batch Emacs skips the init file, so a package-installed
 copy is not on the load path on its own; the look through
 `package-user-dir' covers that the way `package-initialize' would,
-without running the rest of package.el's setup.  CI ships no
-packages, so the markdown tests skip there (ticket #429)."
+without running the rest of package.el's setup.  CI installs a
+pinned markdown-mode, so the markdown tests run there; local runs
+without it skip them (ticket #429)."
   (or (and (locate-library "markdown-mode")
            (require 'markdown-mode nil t))
       (ignore-errors
