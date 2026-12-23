@@ -92,7 +92,7 @@ pub fn load(locale: &str) -> Result<String, GuideUnavailable> {
     // bundle-relative steps below would look next to the symlink, where
     // no guide ever sits).
     let exe = std::env::current_exe().ok();
-    let exe = exe.map(|p| p.canonicalize().unwrap_or_else(|_| p));
+    let exe = exe.map(|p| p.canonicalize().unwrap_or(p));
     if let Some(exe) = exe {
         if let Some(parent) = exe.parent() {
             for rel in ["guide", "resources/guide", "../Resources/guide"] {
@@ -219,10 +219,7 @@ fn inline(s: &str) -> String {
 
 /// Strip the inline marks for plain-text output.
 fn strip_inline(s: &str) -> String {
-    strip_links(s)
-        .replace("**", "")
-        .replace('*', "")
-        .replace('`', "")
+    strip_links(s).replace("**", "").replace(['*', '`'], "")
 }
 
 /// `#`–`####` → (level, rest); nothing else.
@@ -556,7 +553,71 @@ mod tests {
     /// The repo's site/guide: the single source of truth the build
     /// script copies for the web app (ADR-0053).
     fn site_guide() -> std::path::PathBuf {
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../site/guide")
+        resolve_guide_dir(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+            std::env::current_exe().ok().as_deref(),
+        )
+    }
+
+    /// Resolve the guide dir from the manifest dir the binary was
+    /// compiled with, falling back to the running binary's checkout.
+    /// `CARGO_MANIFEST_DIR` is baked in at compile time, and cargo may
+    /// reuse a test binary whose inputs look unchanged even when it was
+    /// built from another checkout (one sharing this target dir that
+    /// has since been deleted), leaving a dead manifest path. The
+    /// binary itself always sits in the checkout cargo is testing
+    /// (`<checkout>/target/debug/deps/`), so walking up from it finds
+    /// the live repo.
+    fn resolve_guide_dir(
+        manifest_dir: &std::path::Path,
+        exe: Option<&std::path::Path>,
+    ) -> std::path::PathBuf {
+        let manifest = manifest_dir.join("../../site/guide");
+        if manifest.join("en.md").is_file() {
+            return manifest;
+        }
+        if let Some(exe) = exe {
+            for dir in exe.ancestors().skip(1) {
+                let candidate = dir.join("site/guide");
+                if candidate.join("en.md").is_file() {
+                    return candidate;
+                }
+            }
+        }
+        manifest
+    }
+
+    #[test]
+    fn site_guide_falls_back_to_the_running_binarys_checkout() {
+        // A stale test binary can carry a manifest path baked at compile
+        // time from a checkout that has since been deleted; the guide
+        // dir is then re-found by walking up from the running binary,
+        // which always sits in the checkout cargo is testing
+        // (<checkout>/target/debug/deps/).
+        let base = std::env::temp_dir().join(format!("epher-guide-resolve-{}", std::process::id()));
+        let repo = base.join("repo");
+        std::fs::create_dir_all(repo.join("crates/guide")).unwrap();
+        std::fs::create_dir_all(repo.join("site/guide")).unwrap();
+        std::fs::write(repo.join("site/guide/en.md"), "epher user guide").unwrap();
+        std::fs::create_dir_all(repo.join("target/debug/deps")).unwrap();
+        let exe = repo.join("target/debug/deps/epher_guide-test");
+        let dead = base.join("gone/crates/guide");
+        assert_eq!(
+            resolve_guide_dir(&dead, Some(&exe)),
+            repo.join("site/guide")
+        );
+        // A live manifest path wins over the fallback.
+        assert_eq!(
+            resolve_guide_dir(&repo.join("crates/guide"), Some(&exe)),
+            repo.join("crates/guide/../../site/guide")
+        );
+        // Nothing found anywhere: the manifest path comes back so the
+        // failure still names what was tried.
+        assert_eq!(
+            resolve_guide_dir(&dead, None),
+            dead.join("../../site/guide")
+        );
+        std::fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]
