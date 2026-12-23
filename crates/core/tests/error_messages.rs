@@ -402,10 +402,7 @@ fn a_bad_prefixed_digit_names_the_digit_and_the_prefix() {
     );
     assert_eq!(
         e.message_args(),
-        vec![
-            ("ch", "8".to_string()),
-            ("marker", "b".to_string())
-        ]
+        vec![("ch", "8".to_string()), ("marker", "b".to_string())]
     );
     assert_eq!(e.to_string(), "parse error: invalid digit 8 after 0b");
 }
@@ -432,10 +429,7 @@ fn a_truncated_expression_says_the_input_ended() {
 #[test]
 fn trailing_input_after_an_expression_is_reported() {
     let e = parse("1 2").unwrap_err();
-    assert_eq!(
-        e.message_key(),
-        Some("err-parse-unexpected-trailing-input")
-    );
+    assert_eq!(e.message_key(), Some("err-parse-unexpected-trailing-input"));
     assert!(e.message_args().is_empty());
     assert_eq!(e.to_string(), "parse error: unexpected trailing input");
 }
@@ -504,10 +498,7 @@ fn an_unterminated_string_is_reported() {
 #[test]
 fn an_unsupported_latex_command_names_the_command() {
     let e = parse_latex("\\foo{1}").unwrap_err();
-    assert_eq!(
-        e.message_key(),
-        Some("err-parse-unsupported-latex-command")
-    );
+    assert_eq!(e.message_key(), Some("err-parse-unsupported-latex-command"));
     assert_eq!(e.message_args(), vec![("cmd", "foo".to_string())]);
     assert_eq!(
         e.to_string(),
@@ -526,10 +517,7 @@ fn a_latex_group_needs_its_opening_brace() {
     assert!(e.message_args().is_empty());
     assert_eq!(e.to_string(), "parse error: expected '{'");
     let e = parse_latex("{{1").unwrap_err();
-    assert_eq!(
-        e.message_key(),
-        Some("err-parse-unbalanced-braces-latex")
-    );
+    assert_eq!(e.message_key(), Some("err-parse-unbalanced-braces-latex"));
     assert!(e.message_args().is_empty());
     assert_eq!(e.to_string(), "parse error: unbalanced braces in LaTeX");
 }
@@ -550,14 +538,8 @@ fn a_do_body_needs_its_end() {
 #[test]
 fn a_do_body_separator_must_be_semicolon_or_end() {
     let e = parse_script("def g() do 1 2 end").unwrap_err();
-    assert_eq!(
-        e.message_key(),
-        Some("err-parse-expected-separator-or-end")
-    );
-    assert_eq!(
-        e.message_args(),
-        vec![("other", "Number(2.0)".to_string())]
-    );
+    assert_eq!(e.message_key(), Some("err-parse-expected-separator-or-end"));
+    assert_eq!(e.message_args(), vec![("other", "Number(2.0)".to_string())]);
     assert_eq!(
         e.to_string(),
         "parse error: expected ';' or 'end' in a do body, found Number(2.0)"
@@ -572,10 +554,7 @@ fn a_do_body_separator_must_be_semicolon_or_end() {
 #[test]
 fn a_keyword_position_names_the_keyword_and_the_found_token() {
     let e = parse("if 1 then 2 3").unwrap_err();
-    assert_eq!(
-        e.message_key(),
-        Some("err-parse-expected-keyword-found")
-    );
+    assert_eq!(e.message_key(), Some("err-parse-expected-keyword-found"));
     assert_eq!(
         e.message_args(),
         vec![
@@ -610,10 +589,7 @@ fn a_named_expectation_names_what_and_the_found_token() {
 fn a_call_argument_list_rejects_a_stray_token() {
     let e = parse("f(x 1)").unwrap_err();
     assert_eq!(e.message_key(), Some("err-parse-expected-comma-or-paren"));
-    assert_eq!(
-        e.message_args(),
-        vec![("other", "Number(1.0)".to_string())]
-    );
+    assert_eq!(e.message_args(), vec![("other", "Number(1.0)".to_string())]);
     assert_eq!(
         e.to_string(),
         "parse error: expected ',' or ')', found Number(1.0)"
@@ -624,11 +600,11 @@ fn a_call_argument_list_rejects_a_stray_token() {
 fn a_group_needs_its_closing_paren() {
     let e = parse("(1 2)").unwrap_err();
     assert_eq!(e.message_key(), Some("err-parse-expected-paren-found"));
+    assert_eq!(e.message_args(), vec![("other", "Number(2.0)".to_string())]);
     assert_eq!(
-        e.message_args(),
-        vec![("other", "Number(2.0)".to_string())]
+        e.to_string(),
+        "parse error: expected ')', found Number(2.0)"
     );
-    assert_eq!(e.to_string(), "parse error: expected ')', found Number(2.0)");
 }
 
 #[test]
@@ -662,10 +638,7 @@ fn unit_powers_must_be_whole_numbers() {
         "parse error: expected a whole-number power after the unit, found Some(Number(2.5))"
     );
     let e = parse("1 m in m^2.5").unwrap_err();
-    assert_eq!(
-        e.message_key(),
-        Some("err-parse-expected-unit-power-inner")
-    );
+    assert_eq!(e.message_key(), Some("err-parse-expected-unit-power-inner"));
     assert_eq!(
         e.to_string(),
         "parse error: expected a whole-number power in the unit, found Some(Number(2.5))"
@@ -755,10 +728,7 @@ fn a_reversed_graph_domain_is_reported_with_the_bounds() {
     assert_eq!(e.message_key(), Some("err-parse-graph-domain-order"));
     assert_eq!(
         e.message_args(),
-        vec![
-            ("low", "5.000".to_string()),
-            ("high", "1.000".to_string())
-        ]
+        vec![("low", "5.000".to_string()), ("high", "1.000".to_string())]
     );
     assert_eq!(
         e.to_string(),
@@ -786,13 +756,8 @@ fn table_points_must_be_a_whole_number_in_range() {
 
 #[test]
 fn an_unknown_scatter_model_is_reported() {
-    let e =
-        graph::sample_data_plot("scatter {1, 2}, {3, 4}, wobble", &Env::default())
-            .unwrap_err();
-    assert_eq!(
-        e.message_key(),
-        Some("err-parse-unknown-scatter-model")
-    );
+    let e = graph::sample_data_plot("scatter {1, 2}, {3, 4}, wobble", &Env::default()).unwrap_err();
+    assert_eq!(e.message_key(), Some("err-parse-unknown-scatter-model"));
     assert!(e.message_args().is_empty());
     assert_eq!(
         e.to_string(),
@@ -821,12 +786,18 @@ fn an_arity_mismatch_names_the_count() {
 #[test]
 fn a_one_argument_builtin_names_what_it_got() {
     let e = eval_err("arg()");
-    assert_eq!(e.message_key(), Some("err-type-expects-1-argument-got-arguments"));
+    assert_eq!(
+        e.message_key(),
+        Some("err-type-expects-1-argument-got-arguments")
+    );
     assert_eq!(
         e.message_args(),
         vec![("name", "arg".to_string()), ("got", "0".to_string())]
     );
-    assert_eq!(e.to_string(), "type error: arg expects 1 argument, got 0 argument(s)");
+    assert_eq!(
+        e.to_string(),
+        "type error: arg expects 1 argument, got 0 argument(s)"
+    );
 }
 
 #[test]
@@ -835,9 +806,15 @@ fn a_non_numeric_list_element_is_named_as_data() {
     assert_eq!(e.message_key(), Some("err-type-expects-numbers-got"));
     assert_eq!(
         e.message_args(),
-        vec![("name", "mean".to_string()), ("got", "Str(\"x\")".to_string())]
+        vec![
+            ("name", "mean".to_string()),
+            ("got", "Str(\"x\")".to_string())
+        ]
     );
-    assert_eq!(e.to_string(), "type error: mean expects numbers, got Str(\"x\")");
+    assert_eq!(
+        e.to_string(),
+        "type error: mean expects numbers, got Str(\"x\")"
+    );
 }
 
 #[test]
@@ -864,7 +841,10 @@ fn mismatched_matrix_shapes_name_both() {
             ("cb", "2".to_string())
         ]
     );
-    assert_eq!(e.to_string(), "type error: matrix shapes must match: 1x1 and 1x2");
+    assert_eq!(
+        e.to_string(),
+        "type error: matrix shapes must match: 1x1 and 1x2"
+    );
 }
 
 #[test]
@@ -887,9 +867,15 @@ fn a_matrix_product_names_the_inner_dimensions() {
 #[test]
 fn string_arithmetic_names_the_operator_it_lacks() {
     let e = eval_err("\"abc\" * 2");
-    assert_eq!(e.message_key(), Some("err-type-strings-only-support-concatenation"));
+    assert_eq!(
+        e.message_key(),
+        Some("err-type-strings-only-support-concatenation")
+    );
     assert!(e.message_args().is_empty());
-    assert_eq!(e.to_string(), "type error: strings only support + (concatenation)");
+    assert_eq!(
+        e.to_string(),
+        "type error: strings only support + (concatenation)"
+    );
 }
 
 #[test]
@@ -931,7 +917,10 @@ fn a_non_boolean_condition_names_what_it_got() {
 #[test]
 fn an_out_of_range_index_names_the_bounds() {
     let e = eval_err("{1, 2}[5]");
-    assert_eq!(e.message_key(), Some("err-type-index-is-out-of-range-for-a-list"));
+    assert_eq!(
+        e.message_key(),
+        Some("err-type-index-is-out-of-range-for-a-list")
+    );
     assert_eq!(
         e.message_args(),
         vec![("i", "5".to_string()), ("len", "2".to_string())]
@@ -965,7 +954,10 @@ fn the_solver_names_the_unbound_variables() {
 #[test]
 fn the_factorial_operator_names_its_operand() {
     let e = eval_err("5.5!");
-    assert_eq!(e.message_key(), Some("err-type-factorial-expects-integers-got"));
+    assert_eq!(
+        e.message_key(),
+        Some("err-type-factorial-expects-integers-got")
+    );
     assert_eq!(e.message_args(), vec![("x", "5.5".to_string())]);
     assert_eq!(e.to_string(), "type error: ! expects integers, got 5.5");
 }
@@ -1017,40 +1009,128 @@ fn a_quaternion_component_names_the_part() {
 #[test]
 fn every_type_error_the_session_can_raise_carries_a_key() {
     let scripts = [
-        "substr(\"a\", 1, 1, 1)", "substr(\"abc\")", "len(3)", "str()", "split(\"a\")",
-        "join(3)", "join(\"a\")", "find(\"a\")", "replace(\"a\")", "fixed(1, 2, 3)",
-        "dec()", "dec(\"x\")", "big()", "big(\"x\")", "frac(1)", "frac(1.5, 2)",
-        "frac(\"a\", \"b\")", "modpow(2, 3)", "modpow(2.5, 3, 5)", "mean()",
-        "mean(\"x\")", "mean({\"a\"})", "anova({1})", "quartile({1, 2})",
-        "quartile({1, 2}, 1.5)", "ztest({1, 2})", "ztest(\"x\", 0, 1)",
-        "zinterval({1, 2})", "invnorm()", "qslerp(j, k)", "qslerp(j, {1}, 0.5)",
-        "qrot(j)", "qrot(j, 3)", "qrot(j, {1, 2})", "qrot({1, 2, 3}, {1, 2, 3})",
-        "m2q()", "m2q(3)", "m2q([[1, 2]])", "det(\"x\")", "quaternion(1, 2, 3)",
-        "quaternion(1, \"x\", 2, 3)", "npv(0.1)", "npv(\"a\", 2)", "irr(3)",
-        "npv(0.1, {\"x\"})", "irr({\"x\"})", "solve 1 == 2", "solve x + y == 9",
-        "solve x^2 == \"a\"", "derivative(1)", "derivative(x^2, \"a\")",
-        "integral(x)", "integral({1}, 0, 1)", "integral(x, \"a\", 1)",
-        "integral(x*y, 0, 1)", "if 1 then 2", "not 1", "1 and 2", "1 or \"x\"",
-        "while 1 do 2", "break", "continue", "return 1", "{1, 2}[5]",
-        "[[1, 2]][5]", "\"abc\"[9]", "{1, 2}[\"a\"]", "{1, \"a\"} + 1",
-        "{1, 2} + \"x\"", "[[1]] + [[1, 2]]", "[[1, 2]] * [[1]]",
-        "[[1]] ^ [[1]]", "[[1]] ^ 1.5", "[[1]] ^ 2000", "[[1, 2]] ^ 2",
-        "[[1, 2]] / [[1, 2]]", "[[1]] * \"x\"", "[[1]] - \"x\"",
-        "\"x\" * [[1]]", "2 m * \"x\"", "(2 m) ^ (2 m)", "\"abc\" * 2",
-        "5.5!", "1 << 10^100", "gcd(2.5, 4)", "2.5 & 3", "bits(2.5)",
-        "bits(1, 2)", "totient(2.5)", "for i in 3 do 1",
-        "for i in 1 to 5 step \"x\" do 1", "{a, b} = 3", "{a, b} = {1}",
-        "linreg({1}, {2, 3})", "atan2(1)", "sin()", "arg()", "arg(j)", "log2(j)",
-        "round(1.5, \"x\")", "sort({\"a\"})", "now(1)", "jd(2026)",
-        "jd(2026.5, 1, 1)", "jd(2026, 1, 1, \"a\")",
-        "december_solstice(2026.5)", "phase()", "phase(5.5, 1)", "qeq2hor(1)",
-        "satx(5.5, 1, 1)", "satx(1)", "qnorm(\"a\")", "re({1})",
+        "substr(\"a\", 1, 1, 1)",
+        "substr(\"abc\")",
+        "len(3)",
+        "str()",
+        "split(\"a\")",
+        "join(3)",
+        "join(\"a\")",
+        "find(\"a\")",
+        "replace(\"a\")",
+        "fixed(1, 2, 3)",
+        "dec()",
+        "dec(\"x\")",
+        "big()",
+        "big(\"x\")",
+        "frac(1)",
+        "frac(1.5, 2)",
+        "frac(\"a\", \"b\")",
+        "modpow(2, 3)",
+        "modpow(2.5, 3, 5)",
+        "mean()",
+        "mean(\"x\")",
+        "mean({\"a\"})",
+        "anova({1})",
+        "quartile({1, 2})",
+        "quartile({1, 2}, 1.5)",
+        "ztest({1, 2})",
+        "ztest(\"x\", 0, 1)",
+        "zinterval({1, 2})",
+        "invnorm()",
+        "qslerp(j, k)",
+        "qslerp(j, {1}, 0.5)",
+        "qrot(j)",
+        "qrot(j, 3)",
+        "qrot(j, {1, 2})",
+        "qrot({1, 2, 3}, {1, 2, 3})",
+        "m2q()",
+        "m2q(3)",
+        "m2q([[1, 2]])",
+        "det(\"x\")",
+        "quaternion(1, 2, 3)",
+        "quaternion(1, \"x\", 2, 3)",
+        "npv(0.1)",
+        "npv(\"a\", 2)",
+        "irr(3)",
+        "npv(0.1, {\"x\"})",
+        "irr({\"x\"})",
+        "solve 1 == 2",
+        "solve x + y == 9",
+        "solve x^2 == \"a\"",
+        "derivative(1)",
+        "derivative(x^2, \"a\")",
+        "integral(x)",
+        "integral({1}, 0, 1)",
+        "integral(x, \"a\", 1)",
+        "integral(x*y, 0, 1)",
+        "if 1 then 2",
+        "not 1",
+        "1 and 2",
+        "1 or \"x\"",
+        "while 1 do 2",
+        "break",
+        "continue",
+        "return 1",
+        "{1, 2}[5]",
+        "[[1, 2]][5]",
+        "\"abc\"[9]",
+        "{1, 2}[\"a\"]",
+        "{1, \"a\"} + 1",
+        "{1, 2} + \"x\"",
+        "[[1]] + [[1, 2]]",
+        "[[1, 2]] * [[1]]",
+        "[[1]] ^ [[1]]",
+        "[[1]] ^ 1.5",
+        "[[1]] ^ 2000",
+        "[[1, 2]] ^ 2",
+        "[[1, 2]] / [[1, 2]]",
+        "[[1]] * \"x\"",
+        "[[1]] - \"x\"",
+        "\"x\" * [[1]]",
+        "2 m * \"x\"",
+        "(2 m) ^ (2 m)",
+        "\"abc\" * 2",
+        "5.5!",
+        "1 << 10^100",
+        "gcd(2.5, 4)",
+        "2.5 & 3",
+        "bits(2.5)",
+        "bits(1, 2)",
+        "totient(2.5)",
+        "for i in 3 do 1",
+        "for i in 1 to 5 step \"x\" do 1",
+        "{a, b} = 3",
+        "{a, b} = {1}",
+        "linreg({1}, {2, 3})",
+        "atan2(1)",
+        "sin()",
+        "arg()",
+        "arg(j)",
+        "log2(j)",
+        "round(1.5, \"x\")",
+        "sort({\"a\"})",
+        "now(1)",
+        "jd(2026)",
+        "jd(2026.5, 1, 1)",
+        "jd(2026, 1, 1, \"a\")",
+        "december_solstice(2026.5)",
+        "phase()",
+        "phase(5.5, 1)",
+        "qeq2hor(1)",
+        "satx(5.5, 1, 1)",
+        "satx(1)",
+        "qnorm(\"a\")",
+        "re({1})",
     ];
     let mut session = Session::new();
     session.set_error_renderer(Some(Box::new(|e| match e.message_key() {
         Some(key) => format!(
             "error: key={key} args={:?}",
-            e.message_args().iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>()
+            e.message_args()
+                .iter()
+                .map(|(k, v)| format!("{k}={v}"))
+                .collect::<Vec<_>>()
         ),
         None => format!("error: KEYLESS: {e}"),
     })));
@@ -1069,13 +1149,18 @@ fn every_type_error_the_session_can_raise_carries_a_key() {
 fn every_type_error_the_graph_pipeline_raises_carries_a_key() {
     let env = Env::default();
     let sources = [
-        "scatter({1}, {1, 2})", "scatter({1}, {1}, quadreg)", "scatter({}, {})",
-        "histogram({})", "histogram(3)", "histogram({\"a\"})", "histogram({1}, \"a\")",
-        "boxplot({})", "plot x from 1 to \"a\"",
+        "scatter({1}, {1, 2})",
+        "scatter({1}, {1}, quadreg)",
+        "scatter({}, {})",
+        "histogram({})",
+        "histogram(3)",
+        "histogram({\"a\"})",
+        "histogram({1}, \"a\")",
+        "boxplot({})",
+        "plot x from 1 to \"a\"",
     ];
     for src in sources {
-        let e = epher_core::graph::sample_data_plot(src, &env)
-            .expect_err("{src} should raise");
+        let e = epher_core::graph::sample_data_plot(src, &env).expect_err("{src} should raise");
         assert_eq!(
             e.message_key().map(|k| k.starts_with("err-type-")),
             Some(true),

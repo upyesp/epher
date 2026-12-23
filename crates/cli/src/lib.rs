@@ -102,9 +102,7 @@ fn open_store_with_session() -> (DocStore<FsStore>, Session, Localizer) {
 
 /// The same door rooted at an explicit directory, for the REPL (which
 /// keeps reading the store while it runs) and the tests.
-fn open_store_with_session_at(
-    dir: &std::path::Path,
-) -> (DocStore<FsStore>, Session, Localizer) {
+fn open_store_with_session_at(dir: &std::path::Path) -> (DocStore<FsStore>, Session, Localizer) {
     let store = DocStore::new(FsStore::new(dir));
     let session = match load_session(&store) {
         Ok(s) => s,
@@ -215,8 +213,7 @@ pub fn run_one_shot(expr: &str) -> Result<(), EpherError> {
                     "{}",
                     epher_core::format_value(&value, &epher_core::DisplayPrefs::default())
                 );
-                last_output =
-                    format!("= {}", epher_core::format_value(&value, &session.display()));
+                last_output = format!("= {}", epher_core::format_value(&value, &session.display()));
             }
         }
         Ok(())

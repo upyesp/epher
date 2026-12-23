@@ -18,6 +18,7 @@ use std::error::Error;
 use std::time::{Duration, Instant};
 
 use crate::analysis::{map_run_lines, server_capabilities, Document, Documents};
+use crate::markdown::Projection;
 use crossbeam_channel::{RecvTimeoutError, SendTimeoutError};
 use lsp_server::{
     Connection, Message, Notification as ServerNotification, Request as ServerRequest, Response,
@@ -27,7 +28,6 @@ use lsp_types::request::{
     Completion, GotoDefinition, HoverRequest, InlayHintRequest, Request as LspRequest,
     SemanticTokensFullRequest,
 };
-use crate::markdown::Projection;
 
 /// How long typing must pause before the pass runs (ADR-0066: "a short
 /// debounce").
