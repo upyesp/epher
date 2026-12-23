@@ -801,3 +801,5 @@ pub fn run_script_themed(
         svgs: plots.svg_documents(true, session.env(), localizer, palette, paint_canvas),
     }
 }
+
+pub mod _fmt_proof {pub fn probe(){}   }
