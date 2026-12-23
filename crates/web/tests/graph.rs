@@ -9,8 +9,8 @@ use epher_web::graph::{
     DEFAULT_STROKE_WIDTH,
 };
 use epher_web::{
-    anchored_window, solar_slider_span, solar_slider_span_shown, slider_names, slider_window,
-    tune_value, zoom_slider_value,
+    anchored_window, resample, slider_names, slider_window, solar_slider_span,
+    solar_slider_span_shown, tune_value, zoom_slider_value,
 };
 
 fn env() -> Env {
@@ -151,21 +151,57 @@ fn a_wrong_variable_plot_is_rejected_at_submit_and_drawn_samples_survive_resampl
         Some("err-type-graph-plots-the-free-variable")
     );
 
-    // The re-sample guard (the `resample` loop's shape): only an Ok
-    // carrying points replaces drawn samples.
-    let curve = SampledCurve {
+    // The pane's real re-sample loop (the submit path already proved
+    // above): the wrong-variable rejection keeps the drawn samples, an
+    // empty `Ok` keeps them too, and a bound re-sample still redraws.
+    let mut curves = vec![SampledCurve {
         source: "amp".to_string(),
         kind: spec.kind.clone(),
         domain: spec.domain,
         samples: drawn.clone(),
         fill: None,
-    };
-    let mut c = curve;
-    match sample_spec(&spec, 120, &Env::default()) {
-        Ok(samples) if !samples.is_empty() || c.samples.is_empty() => c.samples = samples,
-        _ => {}
-    }
-    assert_eq!(c.samples, drawn, "the drawn samples survive the rejection");
+    }];
+    resample(&mut curves, &Env::default());
+    assert_eq!(
+        curves[0].samples, drawn,
+        "the drawn samples survive the rejection"
+    );
+
+    // The other half of the guard: an `Ok` with no samples (the plot
+    // variable is present, every point merely fails) must not replace
+    // drawn samples either.
+    s.submit_quiet("amp = 2");
+    let spec = parse_graph_source("amp / (x - 100) from 0 to 1").unwrap();
+    let drawn = sample_spec(&spec, 120, s.env()).unwrap();
+    assert_eq!(drawn.len(), 120, "the amp plot draws on the small domain");
+    let mut curves = vec![SampledCurve {
+        source: "amp / (x - 100) from 0 to 1".to_string(),
+        kind: spec.kind.clone(),
+        domain: spec.domain,
+        samples: drawn.clone(),
+        fill: None,
+    }];
+    resample(&mut curves, &Env::default());
+    assert_eq!(
+        curves[0].samples, drawn,
+        "an empty Ok never replaces drawn samples"
+    );
+
+    // The positive control: a re-sample that succeeds redraws.
+    let spec = parse_graph_source("x").unwrap();
+    let mut curves = vec![SampledCurve {
+        source: "x".to_string(),
+        kind: spec.kind,
+        domain: spec.domain,
+        samples: Vec::new(),
+        fill: None,
+    }];
+    resample(&mut curves, &Env::default());
+    assert_eq!(
+        curves[0].samples.len(),
+        120,
+        "a successful re-sample redraws"
+    );
 }
 
 #[test]
@@ -531,17 +567,14 @@ impl ZoomState {
     /// window that holds none of it.
     fn apply(&mut self, window: Option<(f64, f64)>) -> bool {
         let mut curves = self.live.clone();
-        let has_sample_in =
-            |cs: &[SampledCurve], w: Option<(f64, f64)>| match w {
-                Some((lo, hi)) => cs.iter().any(|c| {
-                    c.samples
-                        .iter()
-                        .any(|s| s.y.is_finite() && s.x >= lo && s.x <= hi)
-                }),
-                None => cs
+        let has_sample_in = |cs: &[SampledCurve], w: Option<(f64, f64)>| match w {
+            Some((lo, hi)) => cs.iter().any(|c| {
+                c.samples
                     .iter()
-                    .any(|c| c.samples.iter().any(|s| s.y.is_finite())),
-            };
+                    .any(|s| s.y.is_finite() && s.x >= lo && s.x <= hi)
+            }),
+            None => cs.iter().any(|c| c.samples.iter().any(|s| s.y.is_finite())),
+        };
         let showed_a_curve = has_sample_in(&curves, self.window);
         for c in curves.iter_mut() {
             if matches!(c.kind, CurveKind::Cartesian(_)) {
@@ -779,7 +812,10 @@ fn solar_time_knob_spans_the_outermost_displayed_orbit_and_play_keeps_the_24s_cy
         (58_000.0..62_000.0).contains(&width8),
         "Neptune takes the sweep: {width8} days"
     );
-    assert!(width8 < width, "hiding the outermost planet shortens the sweep");
+    assert!(
+        width8 < width,
+        "hiding the outermost planet shortens the sweep"
+    );
 
     // Hide every orbit-bearing body: the month fallback keeps the pane
     // alive (the ADR-0039 empty pane still animates).
