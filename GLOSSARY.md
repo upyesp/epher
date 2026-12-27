@@ -262,7 +262,9 @@ the same character at least as long (ADR-0088). The Projection lists the
 fences it projected, in document order, each with its verbatim content
 and the markdown lines it occupies; a fence with no content contributes
 nothing to the script, so it is not listed (ADR-0100).
-_Avoid_: code block, snippet, example block
+In the user guide and on the website the same thing is called an *epher
+code block*, the reader's word (user decision, 2026-12-27).
+_Avoid_: snippet, example block
 
 **Projection**:
 The script a markdown document's epher code blocks concatenate into, in
