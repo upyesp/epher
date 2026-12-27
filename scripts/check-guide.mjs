@@ -44,21 +44,36 @@ const NOT_A_TRANSCRIPT = [
   /^\s*$/, // empty
 ];
 
+// The leading run of backticks on a line, and the rest of the line.
+function fence(line) {
+  const m = /^(`+)(.*)$/.exec(line);
+  return m ? { ticks: m[1].length, rest: m[2].trim() } : null;
+}
+
 function blocks(md) {
-  // [{lang, body, line}] in document order.
+  // [{lang, body, line}] in document order. A fence is three or more
+  // backticks and closes only on a run at least as long with nothing
+  // after it (the rule crates/guide and marked follow), so a
+  // four-backtick block can hold a three-backtick example inside it
+  // (the guide's markdown-note examples) without that inner block being
+  // read as a transcript.
   const out = [];
   const lines = md.split("\n");
   let i = 0;
   while (i < lines.length) {
-    const m = /^```(\w*)\s*$/.exec(lines[i]);
-    if (!m) {
+    const f = fence(lines[i]);
+    if (!f || f.ticks < 3 || !/^\w*$/.test(f.rest)) {
       i += 1;
       continue;
     }
-    const lang = m[1];
+    const lang = f.rest;
     const start = i + 1;
     i += 1;
-    while (i < lines.length && !/^```\s*$/.test(lines[i])) i += 1;
+    while (i < lines.length) {
+      const c = fence(lines[i]);
+      if (c && c.ticks >= f.ticks && c.rest === "") break;
+      i += 1;
+    }
     out.push({ lang, body: lines.slice(start, i).join("\n"), line: start });
     i += 1;
   }
