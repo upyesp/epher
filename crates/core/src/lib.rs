@@ -1750,7 +1750,7 @@ fn imaginary_unit_or_number(
     chars: &mut std::iter::Peekable<std::str::Chars>,
     offset: &mut usize,
 ) -> Token {
-    if let Some(unit @ ('i' | 'j' | 'k')) = chars.peek().copied() {
+    if let Some(unit @ 'i'..='k') = chars.peek().copied() {
         let mut rest = chars.clone();
         rest.next();
         if !matches!(rest.peek(), Some(c) if c.is_alphanumeric() || *c == '_') {

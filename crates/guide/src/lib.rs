@@ -13,7 +13,11 @@
 //! markdown feature set is bounded by the guide itself: ATX headings
 //! (1–4), fenced code blocks (`epher`, `sh`, `text`), flat lists, pipe
 //! tables, blockquotes, paragraphs, and the inline marks `` `code` ``,
-//! `**bold**`, `*italic*`. No images or raw HTML. Link syntax
+//! `**bold**`, `*italic*`. A fence is three or more backticks and closes
+//! only on a run at least as long ([`closes_fence`]), so a four-backtick
+//! fence can show a three-backtick one inside itself: how the guide shows
+//! an epher code block inside a markdown note (chapter 6). No images or
+//! raw HTML. Link syntax
 //! `[label](target)` may appear (the astronomy section's pointer at the
 //! language reference); both renderers degrade it to its label — they
 //! display no links — and every byte of text is escaped.
@@ -246,6 +250,27 @@ fn is_ol_line(l: &str) -> bool {
     digits > 0 && l[digits..].starts_with(". ")
 }
 
+/// A line that opens a fenced code block: the number of backticks it
+/// starts with (three or more) and the info string after them, trimmed.
+/// `None` for any other line.
+fn fence(line: &str) -> Option<(usize, &str)> {
+    let ticks = line.chars().take_while(|c| *c == '`').count();
+    if ticks < 3 {
+        return None;
+    }
+    Some((ticks, line[ticks..].trim()))
+}
+
+/// Whether `line` closes a fence opened with `ticks` backticks: a run
+/// of the same length or longer. A three-backtick fence is closed by
+/// any line that starts with three backticks, exactly as before the
+/// length rule; a longer fence is not, which is what lets a
+/// four-backtick fence show a three-backtick fence inside itself
+/// (CommonMark), the shape of the guide's markdown-note examples.
+fn closes_fence(line: &str, ticks: usize) -> bool {
+    line.chars().take_while(|c| *c == '`').count() >= ticks
+}
+
 /// The guide's top-level chapters: the `## ` heading titles, in order,
 /// with inline marks stripped. The in-app table of contents (ADR-0018
 /// amendment) is built from this list in every frontend, so the ToC is
@@ -279,11 +304,10 @@ pub fn render_html(md: &str, toc_label: &str) -> String {
             i += 1;
             continue;
         }
-        if let Some(lang) = line.strip_prefix("```") {
-            let lang = lang.trim();
+        if let Some((ticks, lang)) = fence(line) {
             i += 1;
             let mut code = String::new();
-            while i < lines.len() && !lines[i].starts_with("```") {
+            while i < lines.len() && !closes_fence(lines[i], ticks) {
                 if !code.is_empty() {
                     code.push('\n');
                 }
@@ -452,15 +476,14 @@ pub fn render_text(md: &str) -> Vec<TLine> {
             i += 1;
             continue;
         }
-        if let Some(lang) = line.strip_prefix("```") {
+        if let Some((ticks, _lang)) = fence(line) {
             i += 1;
             let mut code = Vec::new();
-            while i < lines.len() && !lines[i].starts_with("```") {
+            while i < lines.len() && !closes_fence(lines[i], ticks) {
                 code.push(lines[i].to_string());
                 i += 1;
             }
             i += 1;
-            let _ = lang;
             out.push(TLine::Blank);
             for c in code {
                 out.push(TLine::Code(c));
@@ -691,6 +714,42 @@ mod tests {
             h2.contains("data-code=\"x &gt; 1 and &quot;a&quot;\""),
             "{h2}"
         );
+    }
+
+    #[test]
+    fn a_longer_fence_shows_a_shorter_fence_inside_itself() {
+        // The guide's markdown-note examples (chapter 6) show an epher
+        // code block inside a note: the outer fence is four backticks,
+        // so the inner three-backtick fence is content, not a boundary
+        // (CommonMark). The website's build (marked) reads it the same
+        // way, and scripts/check-guide.mjs walks the same rule.
+        let md = "````markdown\n```epher\npi * 3 ^ 2\n```\n````\n\nAfter.\n";
+        let h = render_html(md, "Contents");
+        assert!(
+            h.contains(
+                "<pre class=\"guide-out\"><code>```epher\npi * 3 ^ 2\n```</code></pre><p>After.</p>"
+            ),
+            "{h}"
+        );
+        // No inner block leaked out as a clickable example.
+        assert!(!h.contains("guide-example-btn"), "{h}");
+        let t = render_text(md);
+        assert_eq!(t.iter().filter(|l| matches!(l, TLine::Code(_))).count(), 3);
+        assert!(t.contains(&TLine::Code("```epher".into())));
+        assert!(t.contains(&TLine::Text("After.".into())));
+    }
+
+    #[test]
+    fn three_backtick_fences_render_as_before() {
+        // The ordinary guide block is unchanged: any line that starts
+        // with three backticks still closes it, opener or not.
+        let md = "```text\na\n```\n\n```epher\n1+1\n```\n";
+        let h = render_html(md, "Contents");
+        assert!(
+            h.contains("<pre class=\"guide-out\"><code>a</code></pre>"),
+            "{h}"
+        );
+        assert!(h.contains("data-code=\"1+1\">1+1"), "{h}");
     }
 
     #[test]

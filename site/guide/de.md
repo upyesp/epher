@@ -1,14 +1,17 @@
 # epher-Benutzerhandbuch
 
-Willkommen! epher ist ein programmierbarer, skriptfähiger Taschenrechner. Du
-kannst ihn für eine schnelle Berechnung nutzen oder eigene Funktionen und
-kleine Programme aufbauen. Alles ist in acht Sprachen verfügbar.
+Willkommen! epher ist ein programmierbarer, skriptfähiger Taschenrechner. Die
+Sprache, die er ausführt, heißt ebenfalls epher, und sie ist überall
+dieselbe: im Taschenrechner, auf der Befehlszeile, in deinem Code-Editor und
+in einer Markdown-Notiz. Du kannst ihn für eine schnelle Berechnung nutzen
+oder eigene Funktionen und kleine Programme aufbauen. Alles ist in acht
+Sprachen verfügbar.
 
 Dieses Handbuch richtet sich an komplette Einsteiger. Es beginnt mit der
 einfachsten möglichen Berechnung und steigert sich bis zur vollen Kraft der
 Sprache. Jedes Beispiel zeigt, was du eintippst und was epher antwortet.
 
-Es gibt fünf Arten, epher zu nutzen. Wähle, was zu dir passt:
+Es gibt sechs Arten, epher zu nutzen. Wähle, was zu dir passt:
 
 | Version | Was es ist | Am besten, wenn |
 |---|---|---|
@@ -17,13 +20,16 @@ Es gibt fünf Arten, epher zu nutzen. Wähle, was zu dir passt:
 | **Terminal-Oberfläche** (TUI) | Ein Vollbild-Programm im Terminal | Du willst eine Terminal-App mit Graphen und Verlauf auf dem Bildschirm |
 | **Desktop-App** | Ein normales Desktop-Programm mit eigenem Fenster | Du willst eine normale Anwendung |
 | **Web-App** (PWA) | Läuft in deinem Browser, installierbar, funktioniert offline | Du willst den schnellsten Start; keine Installation |
+| **Editor** | Die epher-Erweiterung in deinem Code-Editor oder deiner Notiz-App: die Sprache, live beim Tippen | Du schreibst Skripte als Dateien oder hältst Rechnungen in Markdown-Notizen fest |
 
 Die Desktop-App, die Befehlszeile, das REPL und die Terminal-Oberfläche
 sind ein Programm: Ein einziger Download installiert den Befehl `epher`,
 der alle vier kann. Die Web-App ist die Ausnahme: Sie braucht überhaupt
-keinen Download.
+keinen Download. Der Editor ist die andere Ausnahme: Die epher-Erweiterung
+bringt ihre eigene Kopie der Sprache mit, du musst den Taschenrechner also
+nicht installieren.
 
-Alle fünf Versionen verstehen genau dieselbe Sprache. Lerne sie einmal,
+Alle sechs Versionen verstehen genau dieselbe Sprache. Lerne sie einmal,
 nutze sie überall.
 
 ## 1. Die Sprache epher
@@ -33,7 +39,9 @@ der Web-App oder der Desktop-App gibst du einen Ausdruck ein und drückst
 **Enter** (oder klickst auf den Button **=**). In der CLI startest du die
 Sitzung mit `epher repl` und tippst nach dem Prompt `epher>`. In der TUI
 (`epher tui`) tippst du einfach und drückst **Enter**. In der CLI kannst du
-auch `epher "expression"` schreiben, um einen Ausdruck direkt auszuwerten.
+auch `epher "expression"` schreiben, um einen Ausdruck direkt auszuwerten. Im
+Editor tippst du ihn in eine `.epher`-Datei und die Antwort erscheint neben der
+Zeile (Kapitel 6).
 
 ### 1.1 Deine erste Berechnung
 
@@ -725,6 +733,10 @@ Terminal-Oberfläche und `epher repl` führen alle jede Zeile der Reihe
 nach aus, genau so, als hättest du sie eine nach der anderen getippt.
 Mehrere Anweisungen mit `;` in einer Zeile zu verbinden, funktioniert
 ebenfalls überall, auch in der Einmal-Befehlszeile (Abschnitt 4.1).
+
+Ein Skript kann auch in einer Datei mit dem Dateityp `.epher` leben: Die
+Editor-Erweiterung führt es live aus, jede Antwort neben ihrer Zeile (Kapitel
+6), und die Befehlszeile führt es nach Namen aus (Abschnitt 4.2).
 
 
 Skripte können **Kommentare** tragen - Notizen für dich, die epher überspringt, geschrieben wie in PHP. `//` oder `#` kommentiert bis zum Zeilenende, und `/* ... */` kommentiert einen Block aus. Eine Notiz zu einer Anweisung steht an deren Ende, hinter `//`, niemals innerhalb der Anweisung:
@@ -3163,7 +3175,7 @@ Anweisungen mit `;` verbinden. Zeilenumbrüche und `;` bedeuten überall
 in epher dasselbe.
 
 
-Eine Datei funktioniert genauso: `epher plots/sine.es` führt jede Zeile der Datei der Reihe nach aus und druckt jedes Ergebnis. Das Argument gilt als Datei, wenn es eine vorhandene Datei benennt und einen `.`, `/` oder `\` enthält - `epher x` wertet also weiterhin den Namen `x` aus.
+Eine Datei funktioniert genauso: `epher plots/sine.epher` führt jede Zeile der Datei der Reihe nach aus und druckt jedes Ergebnis. Das Argument gilt als Datei, wenn es eine vorhandene Datei benennt und einen `.`, `/` oder `\` enthält - `epher x` wertet also weiterhin den Namen `x` aus. Gib Skriptdateien den Dateityp `.epher`: Das ist die Art Datei, die die epher-Editor-Erweiterung mit live Antworten öffnet (Kapitel 6), und jedes Skript, das mit epher kommt, benutzt sie.
 ### 4.3 Die interaktive Sitzung (REPL)
 
 Starte sie mit `epher repl`:
@@ -3206,17 +3218,17 @@ epher> table x ^ 2 from -2 to 2 points 5
         -2           4
         -1           1
          0           0
-         1  Auch `graph`-Zeilen funktionieren hier: Die Kurven sammeln sich über die
+         1           1
+         2           4
+```
+
+Auch `graph`-Zeilen funktionieren hier: Die Kurven sammeln sich über die
 Zeilen, und `graph save plot.svg` schreibt dasselbe SVG-Bild, das die
 Schaltfläche **SVG kopieren** der Web-App liefert. `graph3d
 save datei.svg` speichert eine 3D-Fläche auf dieselbe Weise. Dieselben
 graph-Zeilen gelten auch in Einzeilern und gepipeten Skripten:
 `epher "graph sin(x); graph save plot.svg"` ist ein fertiger Plot in
 einem Befehl.
-
-         1
-         2           4
-```
 
 Jede Antwort wird als `= result` angezeigt. Zum Verlassen tippe `quit`
 (oder `exit`):
@@ -3234,7 +3246,7 @@ Variablen anzufassen.
 Der Befehl `load` führt ein Skript aus - einen Dateipfad oder den Namen eines mit `save script` gespeicherten Skripts - Zeile für Zeile, genau als hättest du es eingetippt:
 
 ```text
-epher> load plots/sine.es
+epher> load plots/sine.epher
 epher> load my_setup
 ```
 ### 4.4 Funktionen, Konstanten und Skripte speichern
@@ -3277,7 +3289,7 @@ Gespeicherte Skripte laufen beim Start von epher automatisch, sodass
 alles, was sie definieren, für dich bereitsteht.
 
 
-Du kannst ein gespeichertes Skript auch bei Bedarf mit `load count_to_five` laden, es als einfache Datei behalten und `load count_to_five.es` ausführen; `epher count_to_five.es` startet es direkt von der Kommandozeile (Abschnitt 4.2).
+Du kannst ein gespeichertes Skript auch bei Bedarf mit `load count_to_five` laden, es als einfache Datei behalten und `load count_to_five.epher` ausführen; `epher count_to_five.epher` startet es direkt von der Kommandozeile (Abschnitt 4.2).
 ### 4.5 Die Sprache der Oberfläche ändern
 
 Die Sprache der Oberfläche wird aus den Sprachen gewählt, die du auf
@@ -3421,7 +3433,151 @@ gespeichert ist, ist in der anderen verfügbar. Funktionen, Skripte,
 Verlauf und die Sprachpräferenz leben in `~/.epher` (Kapitel 4.6), und
 dieselben Befehle `save`, `save script` und `language` funktionieren hier.
 
-## 6. Deine Daten und Privatsphäre
+## 6. In deinem Editor und in deinen Notizen
+
+Die epher-Erweiterung bringt die Sprache in den Editor, in dem du ohnehin schreibst: VS Code, VSCodium, Cursor, die JetBrains-IDEs, Visual Studio, Neovim, Vim, Emacs, Sublime Text, Zed, Eclipse und die Notiz-App Obsidian. Du schreibst ein Skript in eine Datei, und die Antwort jeder Anweisung erscheint daneben, während du tippst. Es gibt kein epher zu installieren und nichts, was du vorher drücken müsstest: Der Editor ist der Taschenrechner.
+
+### 6.1 Was es ist
+
+Installiere die Erweiterung (nächster Abschnitt) und öffne eine Datei, deren Name auf `.epher` endet, zum Beispiel `triangle.epher`. Diese Endung ist der *Dateityp*, und daran erkennt der Editor, dass die Datei epher ist. Tippe irgendetwas aus Kapitel 1, Zeile für Zeile, und die Antworten erscheinen im Lauf:
+
+```epher
+a = 3
+b = 4
+sqrt(a ^ 2 + b ^ 2)
+```
+
+```text
+3
+4
+5
+```
+
+
+epher schreibt jede dieser drei Antworten ans Ende ihrer eigenen Zeile: `= 3` nach der ersten, `= 4` nach der zweiten, `= 5` nach der dritten. Fünf Dinge arbeiten beim Tippen:
+
+- **Antworten neben den Zeilen.** Der Wert jeder Anweisung steht am Ende der Zeile, die ihn erzeugt hat, und ändert sich, sobald sich die Zeile ändert.
+- **Fehler unterstrichen.** Ein Syntaxfehler wird genau am Token unterstrichen, und eine falsche Rechnung zeigt dieselbe Meldung wie der Taschenrechner (Abschnitt 1.16).
+- **Signatur beim Daraufzeigen.** Ruh auf einem Namen, um zu sehen, was er erwartet: Eine eingebaute Funktion oder Konstante zeigt ihre Signatur und eine kurze Beschreibung, deine eigene Funktion zeigt ihre Definition, deine eigene Konstante ihren aktuellen Wert.
+- **Vervollständigung und Bausteine.** Während du einen Namen tippst, bietet eine Liste die eingebauten Funktionen und Konstanten, deine eigenen Definitionen, die Schlüsselwörter und Bausteine für die üblichen Formen: `def`, `for`, `if`, `while`, `solve`, eine Liste, eine Matrix.
+- **Einheiten als Einheiten gefärbt.** In `2 m` ist das `m` eine Einheit, keine Variable, und es wird auch so gefärbt.
+
+### 6.2 Installation
+
+Installiere die Erweiterung für deinen Editor so, wie du jede Erweiterung installierst. Nach der Herkunft der Engine fallen die Editoren in drei Gruppen:
+
+| Editoren | Was du installierst | Danach |
+|---|---|---|
+| VS Code, VSCodium, Cursor, Visual Studio, Obsidian | Die Erweiterung oder das Plugin, aus ihrem Markt oder Verzeichnis | Nichts: Die Engine steckt in der Erweiterung und funktioniert offline |
+| JetBrains-IDEs, Sublime Text, Zed | Die Erweiterung, so wie dein Editor Erweiterungen installiert | Die Erweiterung lädt den Sprachserver einmal herunter, wenn du zuerst eine epher-Datei öffnest; danach ist alles lokal |
+| Neovim, Vim, Emacs, Eclipse | Den Sprachserver `epher-lsp`, einmal, danach die fertige Konfiguration | Diagnosen, Antworten, Hover und Vervollständigung folgen |
+
+Der *Sprachserver* ist das kleine Programm, das epher versteht; die Erweiterung ist sein Fenster im Editor. Die Schritt-für-Schritt-Anleitungen für jeden Editor, in jeder Sprache, stehen auf der IDE-Seite der Website:
+
+```text
+https://epher.org/ide.html
+```
+
+
+### 6.3 Eine Skriptdatei schreiben
+
+Eine `.epher`-Datei ist ein Skript (Abschnitt 1.13): Ihre Anweisungen laufen eine nach der anderen von oben, und Zeilenumbrüche und `;` bedeuten dasselbe wie im Taschenrechner. Drei Dinge sind anders als im Eingabefeld des Taschenrechners.
+
+**Die ganze Datei ist ein Skript und läuft bei jeder Änderung neu.** Füge eine Zeile hinzu, und jede Antwort in der Datei aktualisiert sich, weil epher die Datei von oben neu ausführt. Ein Name, der in Zeile 3 definiert wird, ist in Zeile 30 bekannt, und nie vor Zeile 3:
+
+```epher
+def hyp(a, b) = sqrt(a ^ 2 + b ^ 2)
+hyp(3, 4)
+hyp(5, 12)
+```
+
+```text
+5
+13
+```
+
+
+**Eine Datei ist in sich geschlossen.** Sie beginnt mit einem blatten Blatt: Die Funktionen, Konstanten und Variablen, die du im Taschenrechner gespeichert hast, sind nicht darin, und nichts, was du in eine Datei tippst, wird im Taschenrechner gespeichert (Abschnitt 6.6 sagt warum). Alles, was eine Datei braucht, muss sie selbst definieren.
+
+**Kommentare und Layout gehören dir.** Notiere, wie Abschnitt 1.13 es zeigt: mit `//` oder `#` bis zum Zeilenende oder mit `/* ... */` um einen Block, der über mehrere Zeilen gehen darf. Ein `do ... end`-Rumpf darf ebenfalls über mehrere Zeilen gehen, und du darfst ihn einrücken, wie du magst: epher liest die Struktur, nicht die Leerzeichen.
+
+### 6.4 Das ganze Skript ausführen
+
+Die Antwort neben einer Zeile ist kurz: ein Wert. Eine lange Antwort, eine Tabelle, ein Graph oder das ganze Protokoll gehören in den **Ergebnisbereich**, und der Bereich öffnet sich, wenn du das Skript ausführst. Führe einen Tilgungsplan wie den aus Abschnitt 1.31 aus, und eine Liste von sieben Salden landet neben einer einzigen Zeile:
+
+```epher
+// a 1,000 loan at 1% a month over a year: the balance after each payment
+for k in 0 to 6 do amort(1000, 0.01, 12, k)
+```
+
+```text
+{1000, 921.151211322, 841.513934757, 761.080285426, 679.842299602, 597.791933919, 514.92106458}
+```
+
+
+Ausführen ist in jedem Editor ein einziger Befehl:
+
+| Editoren | So führst du aus |
+|---|---|
+| VS Code, VSCodium, Cursor | **Run script** über der ersten Zeile (das Play-Symbol), **Strg+Enter** (**Cmd+Enter** unter macOS), **F5** oder die Befehlspalette |
+| JetBrains-IDEs, Visual Studio | Das Menü **Tools**, dann **Run Epher Script** |
+| Neovim, Vim | `:EpherRun` |
+| Emacs, Sublime Text | `C-c C-c` in Emacs; **LSP-epher: Run Script** in der Befehlspalette von Sublime Text |
+| Zed | Die Aufgabe `epher: run current file`; sie braucht den Befehl `epher` (Kapitel 4) auf deinem PATH |
+| Eclipse | Noch kein Ausführungsbefehl; die Antworten neben den Zeilen funktionieren trotzdem |
+
+Der Bereich zeigt das Protokoll so, wie der Ergebnisbereich des Taschenrechners es zeigt (Kapitel 2.2): Setup-Zeilen gedimmt, die Antwort betont, Matrizen als Gitter und jeder Fehler in der Zeile, die ihn verursacht hat. Wähle ein Ergebnis, um zu seiner Zeile zu springen. Jeder Graph, den das Skript zeichnet, wird im Bereich als Bild gezeichnet: Kurven, 3D-Flächen, Datendiagramme und das Sonnensystem. In VS Code, den JetBrains-IDEs und Visual Studio werden die Graphen im Bereich gezeichnet; in Neovim, Vim, Emacs und Sublime Text wird jeder Graph als SVG-Datei geschrieben und mit dem Bildbetrachter deines Systems geöffnet.
+
+F5 in VS Code ist nur ein weiterer Weg auszuführen: epher hat nichts zum Anhalten oder schrittweisen Durchlaufen, also gibt es keine Haltepunkte.
+
+### 6.5 epher-Codeblöcke in Markdown-Notizen
+
+Markdown ist das Klartextformat von README-Dateien, Wikis und Notiz-Apps wie Obsidian: eine `.md`-Datei. In Markdown markierst du einen Block als Code mit einem *Codezaun* (fence), drei Backticks in einer eigenen Zeile davor und danach, und das Wort nach dem ersten Zaun nennt die Sprache. Ein *epher-Codeblock* ist ein Zaun, dessen Wort `epher` ist, und im Editor bekommt er alles, was eine `.epher`-Datei bekommt, mitten in der Notiz:
+
+````markdown
+# A note on circles
+
+The area of a circle of radius 3:
+
+```epher
+pi * 3 ^ 2
+```
+````
+
+
+Der Block wird wie epher gefärbt, ein Fehler wird an seinem Token unterstrichen, und `= 28.2743338823` erscheint am Ende der Zeile.
+
+**Alle epher-Codeblöcke einer Datei sind ein einziges Skript.** epher liest sie der Reihe nach von oben, als wäre der Fließtext nicht da. Ein späterer Block kann also einen Namen verwenden, den ein früherer Block definiert hat, und so fließt eine Notiz:
+
+````markdown
+```epher
+radius = 5
+```
+
+The circumference is two pi times the radius:
+
+```epher
+2 * pi * radius
+```
+````
+
+
+Der erste Block zeigt `= 5`, der zweite `= 31.4159265359`.
+
+**Eine Notiz ausführen.** Führe die Datei aus, wie du ein Skript ausführst (voriger Abschnitt). Jeder Block läuft, der Reihe nach, und der Ergebnisbereich führt jede Antwort mit der Zeile der Notiz auf, aus der sie stammt; ein Fehler zeigt also auf die Zeile, die ihn verursacht hat.
+
+Epher-Codeblöcke funktionieren, sobald du die Datei in VS Code, VSCodium, Cursor, den JetBrains-IDEs, Visual Studio, Neovim und Eclipse öffnest. In Vim, Sublime Text und Emacs schaltest du Markdown zuerst frei (eine Zeile; die IDE-Seite zeigt sie). Zed kann die Sprache nicht an Markdown-Dateien anhängen, dort bleiben die Blöcke also gewöhnliche Codeblöcke.
+
+**Obsidian.** Die Notiz-App Obsidian hat ein eigenes epher-Plugin, und es braucht gar keinen Ausführungsbefehl. In der Leseansicht zeigt jeder epher-Codeblock seine Werte neben seinen Anweisungen und zeichnet seine Graphen unter die Zeile, die sie erzeugt hat, und ein Fehler zeigt auf seine Zeile. Das funktioniert auch auf Telefonen und Tablets, weil die Engine im Plugin steckt. Installiere es aus den Community-Plugins von Obsidian: suche nach epher.
+
+### 6.6 Was der Editor nicht tut
+
+- **Er sieht deine gespeicherte Arbeit nicht.** Jede Datei und jede Notiz beginnt mit einem blatten Blatt: Die Funktionen, Konstanten und Skripte, die du im Taschenrechner gespeichert hast (Kapitel 3 bis 5), sind im Editor nicht verfügbar. Und nichts geht in die andere Richtung: `save`, `save script`, `language` und `theme`, in eine Datei getippt, werden ohne Meldung übersprungen, und ein Lauf landet nicht im Verlauf des Taschenrechners. Alles, was ein Skript braucht, muss es selbst definieren; dann läuft es im Editor, im Taschenrechner und von der Befehlszeile gleich.
+- **Er läuft ein Skript nicht Schritt für Schritt ab.** Es gibt keine Haltepunkte, weil es nichts Anzuhaltendes gibt.
+- **Eine Notiz läuft als Ganzes.** Es gibt keine Möglichkeit, einen einzelnen Codeblock allein auszuführen, und `epher note.md` führt die Blöcke nicht von der Befehlszeile aus.
+- **Zed hat keine Markdown-Funktionen.** Epher-Codeblöcke in einer Notiz sind dort gewöhnliche Codeblöcke, und eine `.epher`-Datei auszuführen benutzt den Befehl `epher`, den Zeds Ausführungsaufgabe auf deinem PATH braucht.
+
+## 7. Deine Daten und Privatsphäre
 
 - Das **installierte epher-Programm** (Desktop-App, CLI und TUI)
   speichert Funktionen, Skripte, Verlauf und die Sprachwahl lokal in
@@ -3429,7 +3585,13 @@ dieselben Befehle `save`, `save script` und `language` funktionieren hier.
 - Die **Web-App** behält nichts auf der Festplatte: Der Verlauf dauert
   nur, solange die Seite offen ist. Die Web-App kann offline arbeiten,
   weil die Seite selbst von deinem Browser gespeichert wird.
+- Die **Editor-Erweiterung und das Obsidian-Plugin** rechnen auf deinem
+  Gerät und senden nichts. Die JetBrains-IDEs, Sublime Text und Zed laden den
+  Sprachserver einmal herunter, wenn du zuerst eine epher-Datei öffnest, aus
+  den epher-Releases auf GitHub; danach ist alles lokal. Die übrigen tragen
+  die Engine in der Erweiterung oder benutzen den Server, den du selbst
+  installiert hast.
 
-Alle fünf Versionen führen die Berechnung vollständig auf deinem Gerät
+Alle sechs Versionen führen die Berechnung vollständig auf deinem Gerät
 aus. Nichts wird irgendwohin gesendet.
 

@@ -208,18 +208,38 @@ TUI pager, ADR-0018) opens with a table of contents of the top-level
 chapters: the web overlay's ToC buttons scroll the dialog body, the TUI
 pins the chapter list above the content and jumps on click or number key.
 
+The chapters: 1 the language; 2 the web app; 3 the desktop app; 4 the
+command line; 5 the terminal UI; 6 the editor and notes, where the language
+runs in an editor Extension or an Obsidian note (ADR-0066 to 0069, 0088,
+0100); 7 data and privacy. The guide teaches the concepts and the common
+path through chapter 6 and keeps one home per fact: the per-editor install
+steps and the `epher-lsp` commands live on `ide.html` alone, in all eight
+languages, and the guide points there.
+
+Every `epher` block followed by a `text` block is a transcript that
+`scripts/check-guide.mjs --strict` runs through the CLI; write a new example
+by running the engine and pasting what it answers, never by hand.
+
 Fenced code blocks have three kinds (keep the examples identical across
 translations, and add new ones in the same order so the kinds stay aligned):
 
 - ` ```epher ` / ` ```sh `, what the reader types: rendered as a code block
   with lightweight epher syntax highlighting and a copy-to-clipboard button
   (labels localized in `CHROME` in `build-guide.mjs`)
+- ` ```text `, what epher answers, REPL/TUI transcripts, URLs, paths: the
+  plain box
+- ` ````markdown ` (four backticks), a markdown note that contains an epher
+  code block: the plain box again, with the inner three-backtick fence shown
+  verbatim. Three parsers read the guide and all follow the same rule, a
+  fence closes only on a run of backticks at least as long as the one that
+  opened it: `marked` on the website, `crates/guide` in the apps, and
+  `scripts/check-guide.mjs`, which therefore reads such a block as one unit
+  and never checks its inner fence as a transcript. The note examples in
+  guide section 6.5 are the users of this kind.
 
 The web app's graphing (ADR-0014/0015) is documented in guide section 2.4:
 curves, points of interest, sliders with play/pause animation, 3D surfaces
 (`graph3d`), and export.
-- ` ```text `, what epher answers, REPL/TUI transcripts, URLs, paths: the
-  plain box
 
 Adding a guide language: add `<lang>.md`, add chrome strings in
 `build-guide.mjs`, add the landing page strings in `site/app.js`, and add

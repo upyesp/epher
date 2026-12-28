@@ -5,6 +5,26 @@ language changes independently; the extension bundles the shared
 grammar, snippets, and the WebAssembly language server of whatever
 epher release built it.
 
+## 0.9.49 - 2026-12-28
+
+The user guide now teaches epher where most people write it: in an
+editor. A new chapter 6, In your editor and notes, shows the language
+running in a `.epher` script file and inside markdown notes as epher
+code blocks, where one file is one script and the answers sit beside the
+lines, mistakes are underlined, hover shows a signature, and units are
+colored, all inside the note. It explains how the editor families are
+installed, what the Obsidian plugin adds, and what the editor deliberately
+does not do; the privacy chapter follows it as chapter 7. The
+introduction names both halves of epher, the calculator and the language,
+and counts six ways to use it. The chapter is in all eight languages, on
+epher.org and in the guide built into the apps. To show a code block
+inside a note honestly, the in-app guide renderer learned the CommonMark
+fence rule: a code block closes only on a run of backticks at least as
+long as the one that opened it. Nothing else about how the guide renders
+changes, and the language and every editor behave exactly as in 0.9.48.
+The script file type is `.epher` throughout the guide, and the
+command-line chapter's table example reads as one transcript again.
+
 ## 0.9.48 - 2026-12-23
 
 A documentation-truth release: the language reference now says what

@@ -1,14 +1,16 @@
 # Guide de l'utilisateur de epher
 
-Bienvenue ! epher est une calculatrice programmable et scriptable. Vous pouvez
-l'utiliser pour un calcul rapide, ou construire vos propres fonctions et
-petits programmes. Tout est disponible en huit langues.
+Bienvenue ! epher est une calculatrice programmable et scriptable. Le langage
+qu'elle exécute s'appelle aussi epher, et c'est le même partout : dans la
+calculatrice, en ligne de commande, dans votre éditeur de code et au sein d'une
+note markdown. Vous pouvez l'utiliser pour un calcul rapide, ou construire vos
+propres fonctions et petits programmes. Tout est disponible en huit langues.
 
 Ce guide s'adresse aux débutants complets. Il commence par le calcul le plus
 simple possible et monte jusqu'à toute la puissance du langage. Chaque
 exemple montre ce que vous tapez et ce que epher répond.
 
-Il y a cinq façons d'utiliser epher. Choisissez celle qui vous convient :
+Il y a six façons d'utiliser epher. Choisissez celle qui vous convient :
 
 | Version | Ce que c'est | Quand la choisir |
 |---|---|---|
@@ -17,13 +19,16 @@ Il y a cinq façons d'utiliser epher. Choisissez celle qui vous convient :
 | **Interface de terminal** (TUI) | Un programme plein écran dans le terminal | Pour une appli terminal avec graphiques et historique |
 | **Application de bureau** | Un programme classique avec sa propre fenêtre | Pour une application classique |
 | **Application web** (PWA) | Tourne dans votre navigateur, installable, fonctionne hors ligne | Pour démarrer au plus vite ; sans installation |
+| **Éditeur** | L'extension epher dans votre éditeur de code ou votre application de notes : le langage, en direct pendant que vous tapez | Vous écrivez des scripts sous forme de fichiers, ou gardez des calculs dans des notes markdown |
 
 L'application de bureau, la ligne de commande, le REPL et l'interface de
 terminal sont un seul programme : un unique téléchargement installe la
 commande `epher`, qui fait les quatre. L'application web est l'exception :
-aucun téléchargement n'est nécessaire.
+aucun téléchargement n'est nécessaire. L'éditeur est l'autre exception :
+l'extension epher apporte sa propre copie du langage, donc vous n'avez pas
+besoin d'installer la calculatrice.
 
-Les cinq versions comprennent exactement le même langage. Apprenez-le une
+Les six versions comprennent exactement le même langage. Apprenez-le une
 fois, utilisez-le partout.
 
 ## 1. Le langage de epher
@@ -34,7 +39,8 @@ l'application web ou de bureau, tapez une expression et appuyez sur
 avec `epher repl` et tapez après l'invite `epher>`. Dans la TUI
 (`epher tui`), tapez et appuyez sur **Entrée**. Dans la CLI
 vous pouvez aussi écrire `epher "expression"` pour évaluer directement une
-expression.
+expression. Dans un éditeur, tapez-le dans un fichier `.epher` et la réponse
+apparaît à côté de la ligne (chapitre 6).
 
 ### 1.1 Votre premier calcul
 
@@ -730,6 +736,10 @@ bureau, l'interface de terminal et `epher repl` exécutent toutes les lignes
 dans l'ordre, exactement comme si vous les aviez tapées une à une. Relier
 plusieurs instructions avec `;` sur une seule ligne fonctionne aussi partout,
 y compris sur la ligne de commande à usage unique (section 4.1).
+
+Un script peut aussi vivre dans un fichier du type `.epher` : l'extension
+d'éditeur l'exécute en direct, chaque réponse à côté de sa ligne (chapitre 6),
+et la ligne de commande l'exécute par son nom (section 4.2).
 
 
 Les scripts peuvent porter des **commentaires** - des notes pour vous qu'epher ignore, à la manière de PHP. `//` ou `#` commente jusqu'à la fin de la ligne, et `/* ... */` met un bloc en commentaire. Une note sur une instruction se place à sa fin, après `//`, jamais à l'intérieur de l'instruction :
@@ -3188,7 +3198,7 @@ Une ligne peut relier plusieurs instructions avec `;`. Retours à la ligne
 et `;` signifient la même chose partout dans epher.
 
 
-Un fichier fonctionne pareil : `epher plots/sine.es` exécute chaque ligne du fichier dans l'ordre et affiche chaque résultat. L'argument est traité comme un fichier quand il désigne un fichier existant et contient un `.`, un `/` ou un `\` - `epher x` évalue donc toujours le nom `x`.
+Un fichier fonctionne pareil : `epher plots/sine.epher` exécute chaque ligne du fichier dans l'ordre et affiche chaque résultat. L'argument est traité comme un fichier quand il désigne un fichier existant et contient un `.`, un `/` ou un `\` - `epher x` évalue donc toujours le nom `x`. Donnez aux fichiers script le type de fichier `.epher` : c'est le genre de fichier que l'extension d'éditeur epher ouvre avec des réponses en direct (chapitre 6), et tous les scripts fournis avec epher l'utilisent.
 ### 4.3 La session interactive (REPL)
 
 Lancez-la avec `epher repl` :
@@ -3233,16 +3243,16 @@ epher> table x ^ 2 from -2 to 2 points 5
         -1           1
          0           0
          1           1
-   Les lignes `graph` fonctionnent aussi ici : les courbes s'accumulent au
+         2           4
+```
+
+Les lignes `graph` fonctionnent aussi ici : les courbes s'accumulent au
 fil des lignes, et `graph save plot.svg` écrit la même image SVG que le
 bouton **Copier le SVG** de l'application web. `graph3d
 save fichier.svg` enregistre une surface 3D de la même façon. Ces mêmes
 lignes fonctionnent en évaluation unique et en scripts injectés :
 `epher "graph sin(x); graph save plot.svg"` est un tracé complet en une
 seule commande.
-
-      2           4
-```
 
 Chaque réponse s'affiche sous la forme `= résultat`. Pour quitter, tapez
 `quit` (ou `exit`) :
@@ -3260,7 +3270,7 @@ fonctions, constantes ou variables enregistrées.
 La commande `load` exécute un script - un chemin de fichier ou le nom d'un script enregistré avec `save script` - ligne par ligne, exactement comme si vous veniez de le taper :
 
 ```text
-epher> load plots/sine.es
+epher> load plots/sine.epher
 epher> load my_setup
 ```
 ### 4.4 Enregistrer fonctions, constantes et scripts
@@ -3303,7 +3313,7 @@ Les scripts enregistrés s'exécutent automatiquement au démarrage de epher,
 donc tout ce qu'ils définissent est prêt pour vous.
 
 
-Vous pouvez aussi charger un script enregistré à la demande avec `load count_to_five`, ou le garder en fichier simple et lancer `load count_to_five.es` ; `epher count_to_five.es` l'exécute directement en ligne de commande (section 4.2).
+Vous pouvez aussi charger un script enregistré à la demande avec `load count_to_five`, ou le garder en fichier simple et lancer `load count_to_five.epher` ; `epher count_to_five.epher` l'exécute directement en ligne de commande (section 4.2).
 ### 4.5 Changer la langue de l'interface
 
 La langue de l'interface est choisie parmi les langues configurées sur votre
@@ -3447,7 +3457,151 @@ l'une est disponible dans l'autre. Les fonctions, scripts, historique et la
 préférence de langue vivent dans `~/.epher` (chapitre 4.6), et les mêmes
 commandes `save`, `save script` et `language` fonctionnent ici.
 
-## 6. Vos données et la vie privée
+## 6. Dans votre éditeur et vos notes
+
+L'extension epher apporte le langage dans l'éditeur où vous écrivez déjà : VS Code, VSCodium, Cursor, les IDE JetBrains, Visual Studio, Neovim, Vim, Emacs, Sublime Text, Zed, Eclipse, et l'application de notes Obsidian. Vous écrivez un script dans un fichier, et la réponse de chaque instruction apparaît à côté pendant que vous tapez. Rien d'autre à installer que l'extension, rien à appuyer d'abord : l'éditeur est la calculatrice.
+
+### 6.1 Ce que c'est
+
+Installez l'extension (section suivante) et ouvrez un fichier dont le nom se termine par `.epher`, par exemple `triangle.epher`. Cette terminaison est le *type de fichier*, et c'est comme ça que l'éditeur sait que le fichier est du epher. Tapez n'importe quoi du chapitre 1, ligne par ligne, et les réponses apparaissent au fil de la frappe :
+
+```epher
+a = 3
+b = 4
+sqrt(a ^ 2 + b ^ 2)
+```
+
+```text
+3
+4
+5
+```
+
+
+epher écrit chacune de ces trois réponses à la fin de sa propre ligne : `= 3` après la première, `= 4` après la deuxième, `= 5` après la troisième. Cinq choses travaillent pendant que vous tapez :
+
+- **Les réponses à côté des lignes.** La valeur de chaque instruction se trouve à la fin de la ligne qui l'a produite, et change dès que la ligne change.
+- **Les erreurs soulignées.** Une erreur de syntaxe est soulignée au token exact, et un calcul faux affiche le même message que la calculatrice (section 1.16).
+- **La signature au survol.** Posez le pointeur sur un nom pour voir ce qu'il attend : une fonction ou une constante intégrée montre sa signature et une courte description, votre propre fonction montre sa définition, et votre propre constante sa valeur actuelle.
+- **Complétion et extraits.** Pendant que vous tapez un nom, une liste propose les fonctions et constantes intégrées, vos propres définitions, les mots-clés, et des extraits pour les formes courantes : `def`, `for`, `if`, `while`, `solve`, une liste, une matrice.
+- **Les unités colorées comme des unités.** Dans `2 m`, le `m` est une unité, pas une variable, et il est coloré comme tel.
+
+### 6.2 Installation
+
+Installez l'extension pour votre éditeur comme vous installez n'importe quelle extension. Les éditeurs se répartissent en trois groupes, selon l'origine du moteur :
+
+| Éditeurs | Ce que vous installez | Ensuite |
+|---|---|---|
+| VS Code, VSCodium, Cursor, Visual Studio, Obsidian | L'extension ou le plugin, depuis son marché ou son répertoire | Rien : le moteur est dans l'extension, et ça fonctionne hors ligne |
+| IDE JetBrains, Sublime Text, Zed | L'extension, de la façon dont votre éditeur installe les extensions | L'extension télécharge le serveur de langage une fois, à la première ouverture d'un fichier epher ; après, tout est local |
+| Neovim, Vim, Emacs, Eclipse | Le serveur de langage, `epher-lsp`, une fois, puis la configuration prête à l'emploi | Diagnostics, réponses, survol et complétion suivent |
+
+Le *serveur de langage* est le petit programme qui comprend epher ; l'extension est sa fenêtre dans l'éditeur. Les instructions pas à pas de chaque éditeur, dans toutes les langues, sont sur la page IDE du site :
+
+```text
+https://epher.org/ide.html
+```
+
+
+### 6.3 Écrire un fichier script
+
+Un fichier `.epher` est un script (section 1.13) : ses instructions s'exécutent l'une après l'autre depuis le haut, et les sauts de ligne et `;` veulent dire la même chose que dans la calculatrice. Trois choses diffèrent du champ de saisie de la calculatrice.
+
+**Tout le fichier est un seul script, et il s'exécute à nouveau à chaque changement.** Ajoutez une ligne, et chaque réponse du fichier se met à jour, parce qu'epher exécute le fichier à nouveau depuis le haut. Un nom défini à la ligne 3 est connu à la ligne 30, et jamais avant la ligne 3 :
+
+```epher
+def hyp(a, b) = sqrt(a ^ 2 + b ^ 2)
+hyp(3, 4)
+hyp(5, 12)
+```
+
+```text
+5
+13
+```
+
+
+**Un fichier est autonome.** Il part d'une feuille propre : les fonctions, constantes et variables que vous avez enregistrées dans la calculatrice n'y sont pas, et rien de ce que vous tapez dans un fichier n'est enregistré dans la calculatrice (la section 6.6 dit pourquoi). Tout ce dont un fichier a besoin, il doit le définir lui-même.
+
+**Commentaires et mise en page sont à vous.** Prenez des notes comme le montre la section 1.13, avec `//` ou `#` jusqu'à la fin de la ligne, ou `/* ... */` autour d'un bloc qui peut s'étendre sur plusieurs lignes. Un corps `do ... end` peut aussi s'étendre sur plusieurs lignes, et vous pouvez l'indenter comme vous voulez : epher lit la structure, pas les espaces.
+
+### 6.4 Exécuter le script entier
+
+La réponse à côté d'une ligne est courte : une valeur. Une réponse longue, un tableau, un graphique ou toute la transcription appartiennent au **panneau de résultats**, et le panneau s'ouvre quand vous exécutez le script. Exécutez un échéancier de prêt comme celui de la section 1.31, et une liste de sept soldes se pose à côté d'une seule ligne :
+
+```epher
+// a 1,000 loan at 1% a month over a year: the balance after each payment
+for k in 0 to 6 do amort(1000, 0.01, 12, k)
+```
+
+```text
+{1000, 921.151211322, 841.513934757, 761.080285426, 679.842299602, 597.791933919, 514.92106458}
+```
+
+
+L'exécution est une seule commande dans chaque éditeur :
+
+| Éditeurs | Comment exécuter |
+|---|---|
+| VS Code, VSCodium, Cursor | **Run script** au-dessus de la première ligne (l'icône de lecture), **Ctrl+Entrée** (**Cmd+Entrée** sur macOS), **F5**, ou la palette de commandes |
+| IDE JetBrains, Visual Studio | Le menu **Tools**, puis **Run Epher Script** |
+| Neovim, Vim | `:EpherRun` |
+| Emacs, Sublime Text | `C-c C-c` dans Emacs ; **LSP-epher: Run Script** dans la palette de commandes de Sublime Text |
+| Zed | La tâche `epher: run current file`, qui a besoin de la commande `epher` (chapitre 4) sur votre PATH |
+| Eclipse | Pas encore de commande d'exécution ; les réponses à côté des lignes fonctionnent quand même |
+
+Le panneau montre la transcription comme le panneau de résultats de la calculatrice la montre (chapitre 2.2) : les lignes de préparation atténuées, la réponse mise en évidence, les matrices en grilles, et chaque erreur sur la ligne qui l'a causée. Choisissez un résultat pour sauter à sa ligne. Chaque graphique que le script dessine est dessiné dans le panneau comme une image : courbes, surfaces 3D, graphiques de données et le système solaire. Dans VS Code, les IDE JetBrains et Visual Studio, les graphiques sont dessinés dans le panneau ; dans Neovim, Vim, Emacs et Sublime Text, chaque graphique est écrit comme fichier SVG et ouvert avec la visionneuse d'images de votre système.
+
+F5 dans VS Code n'est qu'une autre façon d'exécuter : epher n'a rien à mettre en pause ni à parcourir pas à pas, donc il n'y a pas de points d'arrêt.
+
+### 6.5 Blocs de code epher dans les notes markdown
+
+Markdown est le format de texte brut des fichiers README, des wikis et des applications de notes comme Obsidian : un fichier `.md`. En markdown, vous marquez un bloc comme code avec une *barrière* (fence), trois accents graves sur leur propre ligne avant et après, et le mot après la première barrière nomme le langage. Un *bloc de code epher* est une barrière dont le mot est `epher`, et dans l'éditeur il reçoit tout ce que reçoit un fichier `.epher`, au sein de la note :
+
+````markdown
+# A note on circles
+
+The area of a circle of radius 3:
+
+```epher
+pi * 3 ^ 2
+```
+````
+
+
+Le bloc est coloré comme du epher, une erreur est soulignée à son token, et `= 28.2743338823` apparaît à la fin de la ligne.
+
+**Tous les blocs de code epher d'un fichier sont un seul script.** epher les lit dans l'ordre depuis le haut, comme si la prose n'y était pas. Un bloc plus loin peut donc utiliser un nom qu'un bloc plus tôt a défini, et c'est ainsi qu'une note s'écoule :
+
+````markdown
+```epher
+radius = 5
+```
+
+The circumference is two pi times the radius:
+
+```epher
+2 * pi * radius
+```
+````
+
+
+Le premier bloc montre `= 5` et le second `= 31.4159265359`.
+
+**Exécuter une note.** Exécutez le fichier comme vous exécutez un script (section précédente). Chaque bloc s'exécute, dans l'ordre, et le panneau de résultats liste chaque réponse avec la ligne de la note d'où elle vient, donc une erreur pointe vers la ligne qui l'a causée.
+
+Les blocs de code epher fonctionnent dès que vous ouvrez le fichier dans VS Code, VSCodium, Cursor, les IDE JetBrains, Visual Studio, Neovim et Eclipse. Dans Vim, Sublime Text et Emacs, vous activez d'abord markdown (une ligne ; la page IDE le montre). Zed ne peut pas attacher le langage aux fichiers markdown, donc là, les blocs restent des blocs de code ordinaires.
+
+**Obsidian.** L'application de notes Obsidian a son propre plugin epher, et il n'a besoin d'aucune commande d'exécution. En vue lecture, chaque bloc de code epher montre ses valeurs à côté de ses instructions et dessine ses graphiques sous la ligne qui les a produits, et une erreur pointe vers sa ligne. Ça fonctionne aussi sur téléphones et tablettes, parce que le moteur est dans le plugin. Installez-le depuis les plugins communautaires d'Obsidian : cherchez epher.
+
+### 6.6 Ce que l'éditeur ne fait pas
+
+- **Il ne voit pas votre travail enregistré.** Chaque fichier, et chaque note, part d'une feuille propre : les fonctions, constantes et scripts que vous avez enregistrés dans la calculatrice (chapitres 3 à 5) ne sont pas disponibles dans l'éditeur. Et rien ne va dans l'autre sens : `save`, `save script`, `language` et `theme` tapés dans un fichier sont ignorés sans message, et une exécution n'est pas ajoutée à l'historique de la calculatrice. Tout ce dont un script a besoin, il doit le définir lui-même ; il s'exécute alors de la même façon dans l'éditeur, dans la calculatrice et depuis la ligne de commande.
+- **Il ne parcourt pas un script pas à pas.** Il n'y a pas de points d'arrêt, parce qu'il n'y a rien à mettre en pause.
+- **Une note s'exécute en entier.** Il n'y a pas moyen d'exécuter un seul bloc de code, et `epher note.md` n'exécute pas les blocs depuis la ligne de commande.
+- **Zed n'a pas de fonctions markdown.** Les blocs de code epher d'une note y sont des blocs de code ordinaires, et exécuter un fichier `.epher` utilise la commande `epher`, dont la tâche d'exécution de Zed a besoin sur votre PATH.
+
+## 7. Vos données et la vie privée
 
 - Le **programme epher installé** (application de bureau, CLI et TUI)
   stocke fonctions, scripts, historique et choix de langue localement dans
@@ -3455,7 +3609,13 @@ commandes `save`, `save script` et `language` fonctionnent ici.
 - L'**application web** ne stocke rien sur le disque : l'historique ne dure
   que tant que la page est ouverte. L'application web peut fonctionner hors
   ligne parce que c'est votre navigateur qui stocke la page elle-même.
+- L'**extension d'éditeur et le plugin Obsidian** calculent sur votre appareil
+  et n'envoient rien. Les IDE JetBrains, Sublime Text et Zed téléchargent le
+  serveur de langage depuis les versions de epher sur GitHub une fois, à la
+  première ouverture d'un fichier epher ; après, tout est local. Les autres
+  portent le moteur dans l'extension, ou utilisent le serveur que vous avez
+  installé vous-même.
 
-Les cinq versions exécutent le calcul entièrement sur votre appareil.
+Les six versions exécutent le calcul entièrement sur votre appareil.
 Rien n'est envoyé nulle part.
 
