@@ -103,6 +103,94 @@ for wf in sublime-publish epher-nvim-publish luarocks-publish vim-publish; do
   fi
 done
 
+echo "== marketplace listings =="
+# ADR-0073 (amended 2026-12-28): every published extension carries the
+# train version. The publishers have concluded by the time this job
+# runs, but a listing takes a minute or two to show the update, so all
+# four are polled inside one ten-minute window (the channel guard's
+# limit) instead of being read once. Each gallery query names its
+# target: the VS Code listing is upyesp.epher under
+# Microsoft.VisualStudio.Code and the Visual Studio one is
+# upyesp.EpherVisualStudio (no dot: the VSIX identity
+# Epher.VisualStudio is not the listing name) under
+# Microsoft.VisualStudio.Ide, and by name alone one marketplace
+# answers for the other. Bodies are captured before parsing, the same
+# discipline as mirror_ok. The Obsidian plugin is not read here: its
+# train runs hourly in its own repository and waits on a pull request
+# (ADR-0100).
+gallery_version() {
+  # gallery_version <item name> <installation target>
+  local body=""
+  body="$(curl -fsSL --max-time 30 -X POST \
+    https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery \
+    -H 'Content-Type: application/json' \
+    -H 'Accept: application/json;api-version=7.2-preview.1' \
+    -d "{\"filters\":[{\"criteria\":[{\"filterType\":7,\"value\":\"$1\"},{\"filterType\":8,\"value\":\"$2\"}],\"pageSize\":1}],\"flags\":513}" \
+    2>/dev/null || true)"
+  printf '%s' "$body" | python3 -c '
+import json, sys
+try:
+    extensions = json.load(sys.stdin)["results"][0]["extensions"]
+    print(extensions[0]["versions"][0]["version"] if extensions else "")
+except (ValueError, KeyError, IndexError):
+    pass' 2>/dev/null || true
+}
+listing_version() {
+  # listing_version <open-vsx|vscode-marketplace|visualstudio-marketplace|jetbrains-marketplace>
+  # Prints the version the listing shows, or nothing.
+  local body=""
+  case "$1" in
+    open-vsx)
+      body="$(curl -fsSL --max-time 30 https://open-vsx.org/api/upyesp/epher 2>/dev/null || true)"
+      printf '%s' "$body" | python3 -c '
+import json, sys
+try:
+    print(json.load(sys.stdin)["version"])
+except (ValueError, KeyError):
+    pass' 2>/dev/null || true ;;
+    vscode-marketplace)
+      gallery_version upyesp.epher Microsoft.VisualStudio.Code ;;
+    visualstudio-marketplace)
+      gallery_version upyesp.EpherVisualStudio Microsoft.VisualStudio.Ide ;;
+    jetbrains-marketplace)
+      # Newest update first; the listing id is the one site/ide.html links.
+      body="$(curl -fsSL --max-time 30 \
+        'https://plugins.jetbrains.com/api/plugins/34631/updates?channel=&size=1' \
+        2>/dev/null || true)"
+      printf '%s' "$body" | python3 -c '
+import json, sys
+try:
+    updates = json.load(sys.stdin)
+    print(updates[0]["version"] if updates else "")
+except (ValueError, KeyError, IndexError):
+    pass' 2>/dev/null || true ;;
+  esac
+}
+pending="open-vsx vscode-marketplace visualstudio-marketplace jetbrains-marketplace"
+for i in $(seq 1 20); do
+  still=""
+  for name in $pending; do
+    found="$(listing_version "$name")"
+    if [ "$found" = "$VERSION" ]; then
+      echo "$name: $VERSION"
+    else
+      still="$still $name"
+    fi
+  done
+  pending="${still# }"
+  [ -z "$pending" ] && break
+  [ "$i" -lt 20 ] && sleep 30
+done
+for name in $pending; do
+  echo "::error::$name lists $(listing_version "$name" | sed 's/^$/nothing/'), not $VERSION"
+  status=1
+done
+# The Zed extension's registry entry is a manual pull request per
+# train (clients/zed/listing/SUBMISSION.md) and has no listing to read
+# until zed-industries/extensions approves it, so the gauntlet names the
+# step instead of checking it.
+echo "zed registry: manual, move the registry pull request to $VERSION"
+
 echo "== the live eclipse update site =="
 # The p2 site publishes to gh-pages and the pages deploy it triggers
 # takes a few minutes, so poll until both the bundle and the feature
