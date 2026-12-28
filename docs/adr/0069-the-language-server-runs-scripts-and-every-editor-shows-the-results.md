@@ -273,3 +273,9 @@ extension.
   `Cargo.toml` carry strict `x.y.z` semver and agree (the registry
   rule that it never decrease is not a repository CI check). Other
   clients' version locks are unchanged.
+
+**2026-12-28, by the ADR-0073 amendment: the version sentences above
+are superseded.** The Zed extension is a train copy again: its
+manifests carry the epher release version, and
+`scripts/check-version-lock` requires it. Everything else in this
+amendment stands.

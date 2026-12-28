@@ -327,12 +327,19 @@ _Avoid_: translating Display text at render, matching on the English prose
   empty when the step is finished. Runs still in progress stay, the
   release and its assets stay, and a failed train keeps its runs until
   it is re-driven to green.
-- Version bumps are one command: `scripts/train <version>` rewrites
-  VERSION and every copy (nine locations, ADR-0073);
-  `scripts/check-version-lock` is also a required-shaped CI check on
-  PRs, so a missed file fails the PR, not the train. The hand-built
-  bump sweep (the grep list that missed the jetbrains fallback and
-  burned v0.5.73 to v0.5.75) is retired.
+- Every extension and plugin carries the train version (ADR-0073,
+  amended 2026-12-28): whatever the store or channel, the number a
+  user sees names the train. Version bumps are one command:
+  `scripts/train <version>` rewrites VERSION and every copy in the
+  tree, the Zed extension's manifests and the build-time fallbacks
+  included; `scripts/check-version-lock` is also a required-shaped CI
+  check on PRs, so a missed file fails the PR, not the train. The
+  hand-built bump sweep (the grep list that missed the jetbrains
+  fallback and burned v0.5.73 to v0.5.75) is retired. Two allowances
+  stand: the Obsidian plugin lands on the train with every release and
+  may run up to two patch numbers ahead between trains (ADR-0100),
+  and the Zed registry entry is a manual pull request per train
+  (`clients/zed/listing/SUBMISSION.md`).
 - Promotions merge with a merge commit (`gh pr merge --merge`), never
   squash: squashed promotions put the same version-line edits on main
   under a different ancestry and forced a merge conflict every train

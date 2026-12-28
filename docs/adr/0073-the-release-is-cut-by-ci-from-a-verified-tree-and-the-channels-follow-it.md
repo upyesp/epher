@@ -193,3 +193,77 @@ strict `x.y.z` semver and agree with each other. The registry rule
 that the extension version never decrease is enforced by Zed registry
 submission, not by this repository's CI. Every other train-owned copy
 and the release-time guard are unchanged.
+
+## Amendment (2026-12-28): every extension and plugin carries the train version
+
+The version-lock paragraphs above treat the version as a property of
+files this repository builds: `VERSION` is the source, and the copies
+are the ones the manifest lists. They never said what a user should
+see, and the gap showed in two ways. The 2026-12-21 amendment let the
+Zed extension keep its own semver, so the train published 0.9.50 while
+its registry entry said 0.9.43. And three build-time fallbacks sat
+outside the lock, stale since the 0.5.x trains (the JetBrains
+`pluginVersion` default at 0.5.40, the Visual Studio `EpherVersion`
+default at 0.5.65, the VS Code lockfile at 0.5.44), so a local build
+of a 0.9.50 tree produced plugins labelled 0.5.x. The gauntlet read no
+marketplace at all, so a listing that lagged, or never updated, passed
+every check.
+
+**Every extension and plugin epher publishes carries the train
+version**, whatever the store or channel: the VS Code extension on its
+Marketplace and on Open VSX, the Visual Studio and JetBrains plugins on
+their marketplaces, the Eclipse update site, the Neovim rock and
+mirror, the Vim, Sublime and Emacs packages, the Zed extension, and the
+Obsidian plugin. The number a user sees names the train, on every
+surface.
+
+- **The lock covers every copy in the tree**, including the fallbacks
+  CI overrides on every publish. `scripts/train` rewrites the Zed
+  extension's two manifests, its registry entry and its own lockfile,
+  the JetBrains and Visual Studio build defaults, the package.json in
+  the JetBrains bundle, the VSIX manifest placeholder, and both root
+  entries of the VS Code lockfile; `scripts/check-version-lock` fails
+  the PR on any drift. A local build shows the number the store shows.
+- **The Zed extension is a train copy again.** The 2026-12-21 amendment
+  above is superseded in its version half: `extension.toml` and
+  `Cargo.toml` carry the train version, and every train publishes a
+  new extension version, trains that never touch Zed included. The
+  resolution half stands (ADR-0066): the extension still downloads the
+  newest `epher-lsp` release at runtime. The cost is accepted with eyes
+  open. The registry entry is a manual pull request to
+  `zed-industries/extensions` for each train
+  (`clients/zed/listing/SUBMISSION.md`), and while the first
+  submission awaits approval, every train moves it. The registry's rule
+  that a version never decrease holds by construction: trains move
+  forward and tags are never re-pointed.
+- **The Obsidian plugin is covered by its own train.** It lands on the
+  train version with every epher release (an hourly workflow in its
+  repository re-vendors the engine and moves the plugin onto that
+  train) and may run ahead by at most two patch numbers between trains,
+  as ADR-0100 already allows. That allowance is unchanged.
+- **The gauntlet reads the listings.** `scripts/verify-release` asks
+  Open VSX, the VS Code Marketplace, the Visual Studio Marketplace and
+  the JetBrains Marketplace which version they serve, inside one
+  ten-minute window (a listing takes a minute or two to show an
+  update), and fails the train when one is not at the train version.
+  The two Visual Studio marketplaces are queried by name and by
+  target, so one cannot answer for the other. LuaRocks, vim.org and the
+  Zed registry have no listing to read this way (the Zed entry has
+  none until the registry approves it); their publish jobs'
+  conclusions and the tree lock stand for them, and the gauntlet's
+  summary names the manual Zed step. The Obsidian plugin is not read
+  here: its train is hourly and waits on a pull request, so it would
+  fail a verify that finished earlier.
+
+Consequences:
+
+- A support thread can cite one number and it names the train,
+  whatever surface the user is on.
+- `scripts/train` has more to rewrite and the lock fails louder. A
+  missed copy fails the PR, not the train, which is what the lock was
+  for.
+- A train where a marketplace lags for more than ten minutes fails its
+  verify job although everything published. The fix is to re-run the
+  verify job, as for any other late mirror.
+- Zed-only work no longer needs a version decision: the extension takes
+  the next train's number with everything else.

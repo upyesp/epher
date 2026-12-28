@@ -294,3 +294,10 @@ repository's CI, which checks format and agreement. An explicitly
 configured `lsp.epher-lsp.binary.path` bypasses automatic resolution
 (README documents the setting). Automatic resolution still downloads:
 no automatic PATH search is added.
+
+**2026-12-28, by the ADR-0073 amendment: the version half of this
+amendment is superseded.** The Zed extension is a train copy again:
+`extension.toml` and `Cargo.toml` carry the epher release version,
+`scripts/train` rewrites them, and every train publishes a new
+extension version. The resolution half stands unchanged: the extension
+still downloads the newest `epher-lsp` release at runtime.
