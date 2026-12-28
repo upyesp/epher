@@ -60,7 +60,7 @@ dependencies = [
 
 [[package]]
 name = "epher-zed"
-version = "0.5.49"
+version = "0.9.50"
 dependencies = [
  "zed_extension_api",
 ]

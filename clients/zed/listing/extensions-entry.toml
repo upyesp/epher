@@ -3,10 +3,13 @@
 # Zed's registry does not accept uploads or tokens: publication is the
 # PR to zed-industries/extensions described in SUBMISSION.md. The first
 # submission is open as zed-industries/extensions#7812 from
-# upyesp/extensions branch add-epher. It pins the amended extension
-# 0.9.43 commit and extensions.toml version "0.9.43"; the CLA check is
+# upyesp/extensions branch add-epher. It was last updated to the
+# extension commit and extensions.toml version 0.9.43; the CLA check is
 # signed and the registry's package and danger checks pass at the
-# updated head. No registry update workflow is implemented in this
+# updated head. The version below is a train copy (ADR-0073 as amended
+# 2026-12-28): every train moves it, and while the submission is open
+# each train's version is pushed to the pull request (SUBMISSION.md).
+# No registry update workflow is implemented in this
 # repository yet (docs/research/zed-publishing.md has a historical
 # sketch); Zed's own CI packages and publishes on merge to main.
 #
@@ -59,7 +62,7 @@
 [epher]
 submodule = "extensions/epher"
 path = "clients/zed"
-version = "0.9.43"
+version = "0.9.50"
 
 # ============================================================
 # PART 3: the grammar pin (present at the current revision)

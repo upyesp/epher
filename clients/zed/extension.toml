@@ -6,15 +6,15 @@
 # list matches the `name` field in languages/epher/config.toml, not
 # the directory name.
 #
-# The version is the extension's independent strict x.y.z semver for
-# the Zed registry (ADR-0066 as amended 2026-12-21), not tied to the
-# epher release train: at runtime the extension resolves the newest
-# epher-lsp release independently of its own version. Keep this in
-# agreement with Cargo.toml; scripts/check-version-lock checks both are
-# strict x.y.z semver and agree.
+# The version is a copy of the epher release train's version (ADR-0073
+# as amended 2026-12-28): every extension and plugin carries the train
+# version, so scripts/train rewrites this line and Cargo.toml together
+# and scripts/check-version-lock requires the train version in both.
+# At runtime the extension still resolves the newest epher-lsp release
+# independently of its own version (ADR-0066 as amended 2026-12-21).
 id = "epher"
 name = "epher"
-version = "0.9.43"
+version = "0.9.50"
 schema_version = 1
 authors = ["upyesp"]
 description = "epher in Zed: live diagnostics, inline answers, hover signatures, completion, and unit-aware coloring from the shared epher language server."

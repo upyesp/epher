@@ -156,16 +156,21 @@ build compiles against IntelliJ IDEA Ultimate 2024.2.4, because the
 LSP API classes only exist in the commercial distributions, and it
 downloads that IDE on first run, roughly 1.3 GB.
 
-    gradle buildPlugin -PpluginVersion=0.5.40
+    gradle buildPlugin
 
 The plugin zip lands in `build/distributions/`. CI packages it under
 the stable name `epher-jetbrains.zip` for the release and the staging
-draft.
+draft. The plugin version is the epher release train's version
+(ADR-0073): `build.gradle.kts` carries it as the build default,
+`scripts/train` rewrites it, and CI passes `-PpluginVersion=<version>`
+so the packaged version always matches the release it pairs with.
 
 ## Status
 
 Stage five of the ADR-0066 plan, after the VS Code pilot. Versions are
-locked to the epher 0.5.x train: plugin 0.5.40 downloads the server
-from the v0.5.40 release. Marketplace publication is deliberately out
-of scope until the extensions are proven; the website page is the
-distribution until then.
+locked to the epher release train (ADR-0073): the plugin carries the
+train version and downloads the server from the release of that
+version; if that release cannot be resolved, it falls back to the
+train version baked into the build (ADR-0066: an extension update
+re-fetches a matching server). Each release train publishes the plugin
+to JetBrains Marketplace (`jetbrains-publish.yml`).

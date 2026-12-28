@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Move the train to a new version: rewrite VERSION and every train-owned
-file that carries a copy (ADR-0073). The rewrite list and
-scripts/check-version-lock must agree for train-owned copies; the Zed
-extension's version is independent of the train (ADR-0066 as amended
-2026-12-21) and checked separately for strict semver in both manifests.
+file that carries a copy (ADR-0073, amended 2026-12-28). The rewrite list
+and scripts/check-version-lock must agree for train-owned copies.
+
+Every extension and plugin carries the train version, the Zed extension
+and the build-time fallbacks CI overrides on every publish included.
+The Obsidian plugin is moved by its own repository's train (ADR-0100)
+and has no copy here.
 
 Usage: scripts/train 0.5.80   (a leading v is accepted and stripped)
 """
@@ -33,9 +36,8 @@ def main() -> int:
         print(f"already at {new}; nothing to do")
         return 0
 
-    # (path, pattern anchored to the current version, replacement template)
-    # Train-owned copies only: the Zed extension version is independent
-    # (ADR-0066 as amended 2026-12-21).
+    # (path, pattern anchored to the current version, replacement template,
+    # expected number of matches)
     edits = [
         ("clients/vscode/package.json", r'"version": "%s"' % re.escape(old),
          '"version": "%s"', 1),
@@ -62,6 +64,41 @@ def main() -> int:
          r'\g<1>%s\g<2>', 1),
         ("Cargo.lock", r'(name = "epher-hosted"\nversion = ")%s(")' % re.escape(old),
          r'\g<1>%s\g<2>', 1),
+        # The Zed extension is a train copy again (ADR-0073 as amended
+        # 2026-12-28): its two manifests, the registry entry that mirrors
+        # extension.toml, and the extension crate's own lockfile.
+        ("clients/zed/extension.toml", r'^version = "%s"' % re.escape(old),
+         'version = "%s"', 1),
+        ("clients/zed/Cargo.toml", r'^version = "%s"' % re.escape(old),
+         'version = "%s"', 1),
+        ("clients/zed/listing/extensions-entry.toml",
+         r'^version = "%s"' % re.escape(old), 'version = "%s"', 1),
+        ("clients/zed/Cargo.lock",
+         r'(name = "epher-zed"\nversion = ")%s(")' % re.escape(old),
+         r'\g<1>%s\g<2>', 1),
+        # Build-time fallbacks. CI overrides them on every publish, so only
+        # a local build showed the 0.5.x values they used to carry.
+        ("clients/jetbrains/build.gradle.kts", r'getOrElse\("%s"\)' % re.escape(old),
+         'getOrElse("%s")', 1),
+        # The VS Code-shaped manifest that travels inside the JetBrains
+        # plugin as the TextMate bundle's package.json.
+        ("clients/jetbrains/src/main/resources/epher-bundle/package.json",
+         r'"version": "%s"' % re.escape(old), '"version": "%s"', 1),
+        ("clients/visualstudio/Epher.VisualStudio.csproj",
+         r"<EpherVersion Condition=\"'\$\(EpherVersion\)' == ''\">%s</EpherVersion>"
+         % re.escape(old),
+         "<EpherVersion Condition=\"'$(EpherVersion)' == ''\">%s</EpherVersion>", 1),
+        # Stamped from EpherVersion at build time (PatchEpherVsixVersion);
+        # the placeholder keeps the tree honest.
+        ("clients/visualstudio/source.extension.vsixmanifest",
+         r'(Id="Epher\.VisualStudio" Version=")%s(")' % re.escape(old),
+         r'\g<1>%s\g<2>', 1),
+        # npm writes the package's own version twice (the root and
+        # packages[""]); pair each with the name line above it so no
+        # dependency's version is touched.
+        ("clients/vscode/package-lock.json",
+         r'("name": "epher",\n\s*"version": ")%s(")' % re.escape(old),
+         r'\g<1>%s\g<2>', 2),
     ]
 
     failures = 0

@@ -38,8 +38,10 @@
     <!-- The extension's version and, with it, the release the first-use
          download resolves (releases/download/v<version>/..., ADR-0066).
          CI overrides it with /p:EpherVersion=...; the vsix manifest and
-         the assembly's file version are stamped from it at build time. -->
-    <EpherVersion Condition="'$(EpherVersion)' == ''">0.5.65</EpherVersion>
+         the assembly's file version are stamped from it at build time.
+         The default is a train copy (ADR-0073): scripts/train rewrites
+         it and scripts/check-version-lock checks it. -->
+    <EpherVersion Condition="'$(EpherVersion)' == ''">0.9.50</EpherVersion>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <DebugSymbols>true</DebugSymbols>

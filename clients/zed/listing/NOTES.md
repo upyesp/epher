@@ -142,6 +142,12 @@ shot remains a real run.
 - Extension version `0.9.43` in `clients/zed/extension.toml` and
   `clients/zed/Cargo.toml`; `scripts/check-version-lock` checks the two
   agree and are strict `x.y.z` semver.
+- 2026-12-28: the extension version is a train copy again (ADR-0073 as
+  amended 2026-12-28): `0.9.50` in both manifests, the registry entry
+  and `clients/zed/Cargo.lock`; `scripts/check-version-lock` requires
+  the train version. The registry pull request still pins `0.9.43`.
+  With the lockfile entry level with `Cargo.toml`, cargo has no version
+  entry to rewrite, and quirk 6 above no longer applies to it.
 - `clients/zed/extension.toml` declares `[grammars.epher]` against
   `https://github.com/upyesp/tree-sitter-epher` at rev
   `be8433c35d7eab04b99fa55f997f5c1dab1c9adc` (repository `main` HEAD
