@@ -5,6 +5,24 @@ language changes independently; the extension bundles the shared
 grammar, snippets, and the WebAssembly language server of whatever
 epher release built it.
 
+## 0.9.50 - 2026-12-28
+
+A packaging release: the language and every editor behave exactly as in
+0.9.49, and this build differs only in how it is put together. The
+Flatpak bundle is back. 0.9.49 was published without one, because the
+Freedesktop SDK that builds the bundle moved to a newer Rust the same
+night while the bundle's manifest still pinned the standard library of
+the previous one, and the Flatpak download on epher.org, which always
+points at the latest release, led to nothing. The manifest follows the
+SDK now, so this release carries `epher-linux-x86_64.flatpak` again.
+The Eclipse extension builds even when Eclipse's download server is
+partly down: when the directory listing of its dependency is
+unavailable, the build reads the version it needs from the repository's
+own metadata. 0.9.49's Eclipse update site followed later the same
+night, once Eclipse's server had recovered. One pattern in the engine's
+lexer is written as a range instead of three alternatives to satisfy the
+newest clippy; it matches the same three characters.
+
 ## 0.9.49 - 2026-12-28
 
 The user guide now teaches epher where most people write it: in an
