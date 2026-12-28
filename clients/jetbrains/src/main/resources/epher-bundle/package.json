@@ -2,7 +2,7 @@
     "name": "epher",
     "displayName": "epher",
     "description": "The epher calculator language",
-    "version": "0.5.40",
+    "version": "0.9.50",
     "publisher": "upyesp",
     "contributes": {
         "languages": [

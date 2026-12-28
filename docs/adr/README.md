@@ -90,14 +90,14 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0063 | A for loop scopes its variable | 2026-09-09 | accepted |
 | 0064 | Statement bodies, control flow, destructuring, and the string library | 2026-09-17 | accepted |
 | 0065 | The imaginary unit is reserved | 2026-09-17 | accepted |
-| 0066 | IDE extensions speak one LSP server (amended: ADR-0100 hosts the engine in-process for Obsidian; amended 2026-12-21: the Zed extension resolves the newest server release) | 2026-09-17 (amended 2026-12-21) | accepted (amended 2026-12-21) |
+| 0066 | IDE extensions speak one LSP server (amended: ADR-0100 hosts the engine in-process for Obsidian; amended 2026-12-21: the Zed extension resolves the newest server release; amended 2026-12-28: the Zed extension is a train copy again, per ADR-0073) | 2026-09-17 (amended 2026-12-21, 2026-12-28) | accepted (amended 2026-12-21, 2026-12-28) |
 | 0067 | Stage five brings the editors beyond VS Code | 2026-09-17 | accepted |
 | 0068 | Every editor gets a download, and the last two families ship | 2026-09-18 | accepted |
-| 0069 | The language server runs scripts, and every editor shows the results (amended 2026-09-21: every VS Code start is the same start; amended 2026-09-21: milestone two; JetBrains, Visual Studio, and Neovim run scripts, Zed documented to its limits; amended 2026-12-21: Zed's run task template, grammar pin, and independent server release) | 2026-09-19 (amended 2026-09-21, 2026-12-21) | accepted (amended 2026-12-21) |
+| 0069 | The language server runs scripts, and every editor shows the results (amended 2026-09-21: every VS Code start is the same start; amended 2026-09-21: milestone two; JetBrains, Visual Studio, and Neovim run scripts, Zed documented to its limits; amended 2026-12-21: Zed's run task template, grammar pin, and independent server release; amended 2026-12-28: Zed's version is a train copy again, per ADR-0073) | 2026-09-19 (amended 2026-09-21, 2026-12-21, 2026-12-28) | accepted (amended 2026-12-21, 2026-12-28) |
 | 0070 | Double-clicking a `.epher` file opens the desktop app and stages it (renumbered from 0069, which was double-allocated) | 2026-09-17 | accepted |
 | 0071 | The store manifest ships two visible applications | 2026-10-04 | superseded (0089) |
 | 0072 | macOS installs come from Homebrew | 2026-10-10 | accepted |
-| 0073 | The release is cut by CI from a verified tree and the channels follow it (amended 2026-12-21: the Zed extension is not a train copy) | 2026-10-10 (amended 2026-12-21) | accepted (amended by 0082; amended 2026-12-21) |
+| 0073 | The release is cut by CI from a verified tree and the channels follow it (amended 2026-12-21: the Zed extension is not a train copy; amended 2026-12-28: every extension and plugin carries the train version, the Zed extension back on the train) | 2026-10-10 (amended 2026-12-21, 2026-12-28) | accepted (amended by 0082; amended 2026-12-21, 2026-12-28) |
 | 0074 | The Windows CLI explains a bare run until the headless waiver | 2026-10-11 | superseded (0089) |
 | 0075 | The Apple-silicon gate reports without running when a pull request cannot change what it tests | 2026-10-19 | superseded (0082) |
 | 0076 | macOS offers three install paths, and none of them needs an approval | 2026-10-20 | accepted |

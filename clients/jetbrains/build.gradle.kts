@@ -26,11 +26,12 @@ plugins {
     id("org.jetbrains.intellij.platform") version "2.18.1"
 }
 
-// The plugin version rides the epher release train (0.5.x); CI passes
-// -PpluginVersion so the packaged version always matches the CLI it
-// will pair with.
+// The plugin version rides the epher release train (ADR-0073): the
+// default is a train copy that scripts/train rewrites and
+// scripts/check-version-lock checks, and CI passes -PpluginVersion so
+// the packaged version always matches the release it pairs with.
 group = "io.epher"
-version = providers.gradleProperty("pluginVersion").getOrElse("0.5.40")
+version = providers.gradleProperty("pluginVersion").getOrElse("0.9.50")
 
 repositories {
     mavenCentral()

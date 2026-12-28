@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # The train's version lives in VERSION (ADR-0073); these are the places
-# that carry a train copy. The Zed extension has an independent strict
-# semver (ADR-0066 as amended 2026-12-21), checked separately below.
+# that carry a train copy. Every extension and plugin carries the train
+# version (ADR-0073 as amended 2026-12-28): the copies include the Zed
+# extension's manifests and registry entry and the build-time fallbacks
+# CI overrides on every publish, so a local build shows the store's
+# number. The Obsidian plugin is moved by its own repository's train
+# (ADR-0100) and has no copy here.
 # The check fails loudly on mismatches on a PR (version-lock.yml)
 # instead of at release time, which is where the jetbrains fallback's
 # three burned trains (v0.5.73 to v0.5.75) were actually discovered.
@@ -15,6 +19,12 @@ fi
 VERSION="$(tr -d '[:space:]' < VERSION)"
 if [ -z "$VERSION" ]; then
   echo "::error::VERSION file is empty"
+  exit 1
+fi
+# The Zed registry only accepts strict x.y.z, so the train version is
+# strict for every client (scripts/train enforces the same shape).
+if ! printf '%s\n' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+  echo "::error::VERSION is not strict x.y.z: $VERSION (the Zed registry requires it)"
   exit 1
 fi
 
@@ -33,31 +43,16 @@ check() {
   fi
 }
 
-# The Zed extension resolves the newest epher-lsp release at runtime,
-# so its own version is not tied to the train (ADR-0066 as amended
-# 2026-12-21). It still needs a strict x.y.z registry semver, and
-# extension.toml and Cargo.toml must agree with each other.
-read_manifest_version() {
-  local file="$1"
-  grep -m1 '^version = "' "$file" 2>/dev/null | cut -d'"' -f2
-}
-zed_manifest_version="$(read_manifest_version clients/zed/extension.toml || true)"
-zed_crate_version="$(read_manifest_version clients/zed/Cargo.toml || true)"
-for pair in "clients/zed/extension.toml:$zed_manifest_version" "clients/zed/Cargo.toml:$zed_crate_version"; do
-  file="${pair%%:*}"
-  found="${pair#*:}"
-  if [ ! -f "$file" ]; then
-    echo "zed extension version check failed: $file is missing"
-    status=1
-  elif ! printf '%s\n' "$found" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-    echo "zed extension version in $file is not strict x.y.z semver: ${found:-missing}"
-    status=1
-  fi
-done
-if [ -n "$zed_manifest_version" ] && [ -n "$zed_crate_version" ] && [ "$zed_manifest_version" != "$zed_crate_version" ]; then
-  echo "zed extension versions disagree: extension.toml is $zed_manifest_version, Cargo.toml is $zed_crate_version"
-  status=1
-fi
+# The Zed extension resolves the newest epher-lsp release at runtime
+# (ADR-0066 as amended 2026-12-21), but its own version is a train copy
+# (ADR-0073 as amended 2026-12-28): every train publishes a new
+# extension version. The registry's rule that a version never decrease
+# holds because trains move forward and tags are never re-pointed.
+check "zed extension.toml" clients/zed/extension.toml "^version = \"$VERSION\""
+check "zed Cargo.toml"     clients/zed/Cargo.toml "^version = \"$VERSION\""
+# The registry pull request's payload mirrors extension.toml
+# (clients/zed/listing/SUBMISSION.md).
+check "zed registry entry" clients/zed/listing/extensions-entry.toml "^version = \"$VERSION\""
 
 check "vscode package.json"         clients/vscode/package.json "\"version\": \"$VERSION\""
 check "epher-cli Cargo.toml"        crates/cli/Cargo.toml "^version = \"$VERSION\""
@@ -67,22 +62,43 @@ check "epher-hosted Cargo.toml"     crates/hosted/Cargo.toml "^version = \"$VERS
 check "jetbrains fallback"          clients/jetbrains/src/main/kotlin/io/epher/jetbrains/EpherServerDownloader.kt "DEFAULT_VERSION = \"$VERSION\""
 check "sublime placeholder"         clients/sublime/plugin.py "_SERVER_VERSION = \"$VERSION\""
 check "emacs client Version"        clients/emacs/epher.el "^;; Version: $VERSION\$"
-# The workspace lock: one check per crate entry (grep -A1 pairs the
-# name line with the version line beneath it).
+# A lockfile repeats the version one entry per crate: grep -A1 pairs the
+# name line with the version line beneath it.
+# lock_entry <lockfile> <crate>
 lock_entry() {
-  local crate="$1"
-  if ! grep -A1 "^name = \"$crate\"$" Cargo.lock | grep -q "^version = \"$VERSION\"$"; then
-    echo "version lock broken: Cargo.lock $crate does not carry $VERSION"
+  local file="$1" crate="$2"
+  if [ ! -f "$file" ]; then
+    echo "version lock broken: $file is missing"
+    status=1
+  elif ! grep -A1 "^name = \"$crate\"$" "$file" | grep -q "^version = \"$VERSION\"$"; then
+    echo "version lock broken: $file $crate does not carry $VERSION"
     status=1
   fi
 }
-lock_entry epher-cli
-lock_entry epher-lsp
-lock_entry epher-projection
-lock_entry epher-hosted
+lock_entry Cargo.lock epher-cli
+lock_entry Cargo.lock epher-lsp
+lock_entry Cargo.lock epher-projection
+lock_entry Cargo.lock epher-hosted
+# The Zed extension is its own cargo project with its own lockfile.
+lock_entry clients/zed/Cargo.lock epher-zed
+
+# Build-time fallbacks. CI overrides them on every publish
+# (-PpluginVersion=..., /p:EpherVersion=...), so only a local build
+# showed the 0.5.x values they used to carry.
+check "jetbrains pluginVersion default" clients/jetbrains/build.gradle.kts "getOrElse\\(\"$VERSION\"\\)"
+check "jetbrains bundle package.json" clients/jetbrains/src/main/resources/epher-bundle/package.json "\"version\": \"$VERSION\""
+# In double quotes \$ collapses to a bare $ (the end-of-line anchor in a
+# regex), so the msbuild property reference is written \\\$ and \(.
+check "visualstudio EpherVersion default" clients/visualstudio/Epher.VisualStudio.csproj "<EpherVersion Condition=\"'\\\$\(EpherVersion\)' == ''\">$VERSION</EpherVersion>"
+check "visualstudio vsixmanifest placeholder" clients/visualstudio/source.extension.vsixmanifest "Id=\"Epher\.VisualStudio\" Version=\"$VERSION\""
+# npm writes the package's own version twice in the VS Code lockfile
+# (the root and packages[""]), so pair each with the name line above it.
+if [ "$(grep -A1 '"name": "epher",$' clients/vscode/package-lock.json | grep -c "\"version\": \"$VERSION\"" || true)" -ne 2 ]; then
+  echo "version lock broken: clients/vscode/package-lock.json does not carry $VERSION in both root entries"
+  status=1
+fi
 
 if [ "$status" -ne 0 ]; then
   echo "fix train-owned copies with: scripts/train <the version> (ADR-0073)"
-  echo "fix the Zed extension version in clients/zed/extension.toml and Cargo.toml by hand"
 fi
 exit "$status"

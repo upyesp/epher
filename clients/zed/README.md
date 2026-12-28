@@ -218,12 +218,12 @@ cargo build --target wasm32-wasip2 --release
 
 `wasm32-wasip2` is the target Zed compiles dev extensions with, and
 Zed adds the target through rustup when it is missing. The version in
-`extension.toml` and `Cargo.toml` is the extension's independent strict
-`x.y.z` semver for the Zed registry; `scripts/check-version-lock`
-checks that both carry strict semver and agree with each other (the
-registry version must never decrease, which Zed's registry enforces).
-It does not track the server release. At runtime the extension resolves
-the newest released `epher-lsp` from `upyesp/epher` for your platform,
-independent of its own version.
+`extension.toml` and `Cargo.toml` is the epher release train's version
+(ADR-0073 as amended 2026-12-28): every extension and plugin carries
+the train version, `scripts/train` rewrites both with the release, and
+`scripts/check-version-lock` requires it (the registry version must
+never decrease, which trains satisfy by moving forward). At runtime the
+extension still resolves the newest released `epher-lsp` from
+`upyesp/epher` for your platform, independent of its own version.
 
 </details>

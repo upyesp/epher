@@ -20,14 +20,16 @@ Artifacts in this directory:
 - `NOTES.md`: the 2026-09-29 capture record and the current
   verification checklist and results.
 
-## Current extension state (2026-12-21)
+## Current extension state (2026-12-21; version rule 2026-12-28)
 
-- **Version**: `0.9.43` in `clients/zed/extension.toml` and
-  `clients/zed/Cargo.toml`, checked for strict `x.y.z` semver and
-  agreement by `scripts/check-version-lock`. It is the extension's
-  independent semver for the registry (ADR-0066 as amended 2026-12-21),
-  not tied to the epher release train, and the registry requires it to
-  never decrease.
+- **Version**: `0.9.50`, the epher release train's version, in
+  `clients/zed/extension.toml`, `clients/zed/Cargo.toml`, the crate's
+  `Cargo.lock` and this directory's `extensions-entry.toml`. Every
+  extension and plugin carries the train version (ADR-0073 as amended
+  2026-12-28): `scripts/train` rewrites all four on each train and
+  `scripts/check-version-lock` requires the train version in each. The
+  registry requires the version to never decrease, which trains satisfy
+  by moving forward. The open pull request below still pins `0.9.43`.
 - **Server release policy**: at runtime the extension resolves the
   newest non-prerelease `upyesp/epher` release with assets
   (`latest_github_release`, independent of its own version), downloads
@@ -37,8 +39,9 @@ Artifacts in this directory:
   freshness marker controls when it rechecks GitHub: a newer release is
   downloaded and pruned, the same version is reused without a download,
   and a lookup failure or missing platform asset falls back to the
-  cached binary. A server release needs no extension version bump or
-  registry update.
+  cached binary. A server release changes none of this; every train
+  still moves the extension version and the registry entry (ADR-0073
+  as amended 2026-12-28).
 - **Explicit local server**: `lsp.epher-lsp.binary.path` takes
   precedence over download, skips release lookup, network, and status
   calls, and errors when the path is missing or not executable (tilde
@@ -82,12 +85,19 @@ binary override described above. The PR's CLA check is signed, and its
 packaging and danger checks pass at the updated head. Its old head was
 an unreachable commit, which the update removes.
 
-For later updates, the procedure is:
+The extension version is a train copy since 2026-12-28 (ADR-0073), so
+each epher release moves it. At this writing the tree carries `0.9.50`
+and the pull request still pins `0.9.43`.
+
+Every train moves the extension version, so the update below is a
+per-train step, and while #7812 is open each train's update is pushed
+to it:
 
 1. Point the fork's `extensions/epher` submodule at the exact public
    commit (a commit reachable from a branch, not a detached commit).
 2. Bump `[epher] version` in `extensions.toml` to the version in
-   `clients/zed/extension.toml` at that commit.
+   `clients/zed/extension.toml` at that commit (`extensions-entry.toml`
+   in this directory carries the same line).
 3. Run `pnpm sort-extensions`; commit and push to `add-epher`.
 4. Verify the registry's package and danger checks pass.
 5. If `add-epher` can no longer be updated, open a fresh PR from the
@@ -128,13 +138,14 @@ For later updates, the procedure is:
    exact block and status are recorded in `extensions-entry.toml`,
    Part 3.
 
-3. **Extension version**: done. `clients/zed/extension.toml` and
-   `clients/zed/Cargo.toml` both carry `0.9.43`. They must carry the
-   same strict `x.y.z` semver (no `v` prefix), and the registry version
-   must never decrease. The version is independent of the server
-   release train: at runtime the extension resolves the newest released
-   `epher-lsp` for the platform from `upyesp/epher`, so a server
-   release needs no extension version bump or registry update.
+3. **Extension version**: done, and kept by the train.
+   `clients/zed/extension.toml`, `clients/zed/Cargo.toml`, the crate's
+   `Cargo.lock` and `extensions-entry.toml` all carry the epher release
+   train's version (`0.9.50`); `scripts/train` rewrites them and
+   `scripts/check-version-lock` fails without it (ADR-0073 as amended
+   2026-12-28). The registry version must never decrease. At runtime
+   the extension resolves the newest released `epher-lsp` for the
+   platform from `upyesp/epher`, whatever its own version.
 
 4. **Test at the exact commit you submit**: install the extension as a
    dev extension at the pinned submodule commit and verify language
