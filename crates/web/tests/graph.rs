@@ -890,3 +890,78 @@ fn a_solar_time_knob_degrades_to_the_julian_date_before_the_calendar_epoch() {
     let epoch = epher_web::solar_knob_value(0.0);
     assert_eq!(epoch.date_time, "-4712-01-01 12:00");
 }
+
+// ===== the time knob on every solar pane (#458, ADR-0109) =====
+
+#[test]
+fn a_solar_pane_lists_its_constant_knobs_or_one_anonymous_time_knob() {
+    // The rule (#458): a pane with no solar scene lists no time knob; a
+    // solar pane whose time expression references tunable constants
+    // lists exactly those constants and no synthetic knob; a solar pane
+    // whose expression references none - a literal `jd(2020, 7, 1)` or
+    // `now()` - lists one anonymous `t` knob bound to the scene's own
+    // instant.
+    let s = Session::new();
+    assert!(epher_web::solar_pane_knobs(None, false, &s, None).is_empty());
+    assert!(epher_web::solar_pane_knobs(Some("now()"), false, &s, None).is_empty());
+
+    let literal = epher_web::solar_pane_knobs(Some("jd(2020, 7, 1)"), true, &s, None);
+    assert_eq!(
+        literal,
+        vec![epher_web::SolarKnob {
+            name: "t".to_string(),
+            synthetic: true,
+        }],
+        "a literal instant gets the anonymous t knob"
+    );
+    assert_eq!(
+        epher_web::solar_pane_knobs(Some("now()"), true, &s, None),
+        literal,
+        "a literal now() gets the same anonymous t knob"
+    );
+
+    // A constant the user defined: exactly the constant knob, no second
+    // synthetic knob, even when the constant happens to be named `t`.
+    let mut s = Session::new();
+    s.submit_quiet("const t = now()");
+    assert_eq!(
+        epher_web::solar_pane_knobs(Some("t"), true, &s, None),
+        vec![epher_web::SolarKnob {
+            name: "t".to_string(),
+            synthetic: false,
+        }],
+        "the constant knob is not the synthetic one"
+    );
+    s.submit_quiet("const a = 30");
+    assert_eq!(
+        epher_web::solar_pane_knobs(Some("t + a"), true, &s, None),
+        vec![
+            epher_web::SolarKnob {
+                name: "a".to_string(),
+                synthetic: false,
+            },
+            epher_web::SolarKnob {
+                name: "t".to_string(),
+                synthetic: false,
+            },
+        ],
+        "every tunable constant the time expression references gets a knob"
+    );
+
+    // A script-scoped constant evaporates from the session but stays in
+    // the pane's draw-time env: it is still a constant knob, not the
+    // synthetic one.
+    let mut s = Session::new();
+    s.begin_script();
+    s.submit_quiet("const clock = now()");
+    let draw_env = s.env().clone();
+    s.end_script();
+    assert!(s.const_sources().get("clock").is_none());
+    assert_eq!(
+        epher_web::solar_pane_knobs(Some("clock"), true, &s, Some(&draw_env)),
+        vec![epher_web::SolarKnob {
+            name: "clock".to_string(),
+            synthetic: false,
+        }]
+    );
+}

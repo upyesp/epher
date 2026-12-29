@@ -82,6 +82,7 @@ const pane = () =>
     const range = row?.querySelector('input[type=range]') ?? null;
     return {
       row: !!row,
+      rows: pane.querySelectorAll('.sliders .slider').length,
       name: row?.querySelector('.slider-name')?.textContent ?? null,
       value: row?.querySelector('.slider-value')?.textContent ?? null,
       // The value cell's title and the muted Julian Date beside it.
@@ -641,6 +642,247 @@ check(
   'another 3D pane keeps the generic hint',
   others.length > 0 && others.every((p) => /rotation sliders/i.test(p.hint ?? '') && p.hint !== hint),
   `panes ${JSON.stringify(allHints)}`,
+);
+
+
+// ---- the time knob on every solar pane (#458, ADR-0109) ------------------
+// A solar pane whose time expression references no tunable constant — a
+// literal `solar3d jd(2020, 7, 1)` or `solar3d now()` — shows one
+// anonymous time knob named `t`, bound to the scene's own instant. It
+// carries the date value and the accessible name, dragging it rebuilds
+// the scene (the epoch line and the planet dots follow), play animates
+// from there and wraps at the end of the sweep, and the knob is
+// anonymous: it defines no session constant and adds nothing to history,
+// so the submitted expression stays as typed. A pane whose time
+// expression does use a tunable constant keeps exactly its constant
+// knob — never a second synthetic one.
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const submit = async (text) => {
+  await page.evaluate((value) => {
+    const ta = document.querySelector('textarea');
+    ta.focus();
+    ta.value = value;
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  }, text);
+  await page.keyboard.press('Enter');
+  await wait(900);
+};
+const historyState = () =>
+  page.evaluate(() => {
+    const rows = [...document.querySelectorAll('.history-row .history-item')];
+    // The list renders newest first.
+    return { count: rows.length, newest: rows[0]?.textContent ?? '' };
+  });
+const resultText = () =>
+  page.evaluate(() => document.querySelector('#epher-result')?.textContent.trim() ?? '');
+const dragKnob = async (fraction) => {
+  await page.evaluate((f) => {
+    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
+      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
+    );
+    const range = pane?.querySelector('.sliders .slider input[type=range]');
+    if (!range) return;
+    range.focus();
+    range.value = String(Number(range.min) + (Number(range.max) - Number(range.min)) * f);
+    range.dispatchEvent(new Event('input', { bubbles: true }));
+    range.dispatchEvent(new Event('change', { bubbles: true }));
+  }, fraction);
+  await wait(700);
+};
+const clickSolarPlay = async () => {
+  await page.evaluate(() => {
+    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
+      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
+    );
+    pane?.querySelector('.sliders .slider button.play-btn')?.click();
+  });
+};
+
+const dotsChanged = (a, b) => JSON.stringify(a.dots) !== JSON.stringify(b.dots);
+
+// A fresh page: the earlier sections defined `const t = now()` and
+// played with it, and the acceptance that the anonymous knob defines no
+// constant asks what `t` resolves to in a session that never did.
+await page.goto(BASE, { waitUntil: 'networkidle0' });
+await wait(600);
+
+// The literal instant: `solar3d jd(2020, 7, 1)`.
+await submit('solar3d jd(2020, 7, 1)');
+const j0 = await pane();
+check(
+  'a literal solar3d jd(2020, 7, 1) pane shows one anonymous time knob named t',
+  j0?.rows === 1 &&
+    j0.name === 't' &&
+    j0.rangeName === 'Time (Julian Date) t' &&
+    /^animate t$/i.test(j0.label ?? ''),
+  `rows ${j0?.rows}, name ${j0?.name}, aria ${j0?.rangeName}, play "${j0?.label}"`,
+);
+check(
+  'the literal pane\'s knob shows the chosen date and its epoch line',
+  j0?.epoch === '2020-07-01 00:00 UTC · JD 2459031.5' &&
+    j0.value === '2020-07-01 00:00' &&
+    j0.jd === 'JD 2459031.5' &&
+    j0.valueTitle === j0.epoch,
+  `epoch "${j0?.epoch}", value "${j0?.value}", jd "${j0?.jd}", title "${j0?.valueTitle}"`,
+);
+const jx = await sliderNames();
+check(
+  'the literal pane\'s time knob has an accessible name in the accessibility tree',
+  jx.includes('Time (Julian Date) t'),
+  `sliders ${JSON.stringify(jx)}`,
+);
+const jh0 = await historyState();
+check(
+  'the literal pane keeps its expression as typed in history',
+  jh0.count > 0 && jh0.newest.includes('solar3d jd(2020, 7, 1)'),
+  `history ${jh0.count}, newest "${jh0.newest}"`,
+);
+
+await dragKnob(0.75);
+const j1 = await pane();
+check(
+  'dragging the literal pane\'s t knob moves the epoch line and the planets',
+  EPOCH.test(j1?.epoch ?? '') &&
+    j1.epoch !== j0.epoch &&
+    DATE_TIME.test(j1.value ?? '') &&
+    j1.value !== j0.value &&
+    j1.valueTitle === j1.epoch &&
+    dotsChanged(j0, j1),
+  `epoch "${j0.epoch}" -> "${j1?.epoch}", value "${j0.value}" -> "${j1?.value}", dots moved ${dotsChanged(j0, j1)}`,
+);
+const jh1 = await historyState();
+check(
+  'scrubbing the literal pane\'s anonymous knob adds no history entry',
+  jh1.count === jh0.count && jh1.newest === jh0.newest,
+  `history ${jh0.count} -> ${jh1.count}`,
+);
+
+// Play from the literal instant: animates, wraps at the end of the sweep
+// (it starts mid-track, so the wrap lands at the low end of the window),
+// and stops on the second press.
+const jStartJd = jdOf(j1.epoch);
+const jSpan = j1.span;
+await clickSolarPlay();
+await wait(1200);
+const j2 = await pane();
+await wait(1200);
+const j3 = await pane();
+check(
+  'play animates the literal pane and is announced',
+  j2?.pressed === 'true' &&
+    /stop/i.test(j2?.label ?? '') &&
+    j2.value !== j3?.value &&
+    j2.epoch !== j3?.epoch &&
+    dotsChanged(j2, j3),
+  `aria-pressed ${j2?.pressed}, label "${j2?.label}", value "${j2?.value}" -> "${j3?.value}", dots moved ${dotsChanged(j2, j3)}`,
+);
+let jWrapped = false;
+let jWrapDetail = '';
+for (let i = 0; i < 55 && !jWrapped; i++) {
+  await wait(300);
+  const s = await pane();
+  const jd = jdOf(s?.epoch ?? '');
+  jWrapDetail = `start JD ${jStartJd}, now JD ${jd}, span ${jSpan}`;
+  if (Number.isFinite(jd) && jd < jStartJd - jSpan / 4) jWrapped = true;
+}
+check('the literal pane\'s play wraps at the end of the sweep', jWrapped, jWrapDetail);
+await clickSolarPlay();
+await wait(400);
+const j4 = await pane();
+const jh2 = await historyState();
+check(
+  'stopping the literal pane\'s play keeps the anonymous knob and adds no history entry',
+  j4?.rows === 1 && j4.name === 't' && j4.pressed === 'false' && jh2.count === jh0.count && jh2.newest === jh0.newest,
+  `rows ${j4?.rows}, pressed ${j4?.pressed}, history ${jh2.count}`,
+);
+await submit('t');
+const jt = await resultText();
+check(
+  'after scrubbing the literal pane, asking for t is still undefined',
+  /unknown name:\s*t/i.test(jt),
+  `result "${jt}"`,
+);
+
+// `solar3d now()` behaves the same.
+await submit('solar3d now()');
+const n0 = await pane();
+check(
+  'a literal solar3d now() pane shows one anonymous time knob named t with a date value',
+  n0?.rows === 1 &&
+    n0.name === 't' &&
+    DATE_TIME.test(n0.value ?? '') &&
+    EPOCH.test(n0.epoch ?? '') &&
+    n0.rangeName === 'Time (Julian Date) t' &&
+    /^animate t$/i.test(n0.label ?? ''),
+  `rows ${n0?.rows}, name ${n0?.name}, value "${n0?.value}", epoch "${n0?.epoch}"`,
+);
+const nh0 = await historyState();
+await dragKnob(0.3);
+const n1 = await pane();
+check(
+  'dragging the now() pane\'s t knob moves the epoch line and the planets',
+  EPOCH.test(n1?.epoch ?? '') &&
+    n1.epoch !== n0.epoch &&
+    n1.value !== n0.value &&
+    dotsChanged(n0, n1),
+  `epoch "${n0.epoch}" -> "${n1?.epoch}", dots moved ${dotsChanged(n0, n1)}`,
+);
+await clickSolarPlay();
+await wait(1200);
+const n2 = await pane();
+await wait(1200);
+const n3 = await pane();
+check(
+  'play animates the now() pane',
+  n2?.pressed === 'true' &&
+    n2.value !== n3?.value &&
+    n2.epoch !== n3?.epoch &&
+    dotsChanged(n2, n3),
+  `value "${n2?.value}" -> "${n3?.value}", dots moved ${dotsChanged(n2, n3)}`,
+);
+await clickSolarPlay();
+await wait(400);
+const n4 = await pane();
+const nh1 = await historyState();
+check(
+  'the now() pane\'s knob adds no history entry and keeps its expression as typed',
+  n4?.rows === 1 &&
+    n4.pressed === 'false' &&
+    nh1.count === nh0.count &&
+    nh1.newest === nh0.newest &&
+    nh1.newest.includes('solar3d now()'),
+  `history ${nh0.count} -> ${nh1.count}, newest "${nh1.newest}"`,
+);
+await submit('t');
+const nt = await resultText();
+check(
+  'after scrubbing the now() pane, asking for t is still undefined',
+  /unknown name:\s*t/i.test(nt),
+  `result "${nt}"`,
+);
+
+// A constant-knob solar pane still shows exactly one knob — the constant
+// itself, never a second synthetic `t`. The constant is defined
+// interactively so it really is a session constant, not a script-scoped
+// one that evaporates.
+await submit('const t = now()');
+await submit('solar3d t');
+const c0 = await pane();
+check(
+  'a constant-knob solar pane still shows exactly one knob, not a second synthetic one',
+  c0?.rows === 1 &&
+    c0.name === 't' &&
+    DATE_TIME.test(c0.value ?? '') &&
+    EPOCH.test(c0.epoch ?? '') &&
+    c0.rangeName === 'Time (Julian Date) t',
+  `rows ${c0?.rows}, name ${c0?.name}, value "${c0?.value}", epoch "${c0?.epoch}"`,
+);
+await submit('t');
+const ct = await resultText();
+check(
+  'the constant pane\'s knob is the session constant t',
+  !/unknown name/i.test(ct) && /\d/.test(ct),
+  `result "${ct}"`,
 );
 
 await browser.close();

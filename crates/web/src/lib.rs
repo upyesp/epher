@@ -284,6 +284,71 @@ pub fn solar_slider_names(source: &str, session: &Session, draw_env: Option<&Env
     names.into_iter().collect()
 }
 
+/// The visible name of the synthetic anonymous time knob a solar pane
+/// shows when its time expression references no tunable constant
+/// (#458, ADR-0109).
+pub const SOLAR_TIME_KNOB: &str = "t";
+
+/// One time-knob row a solar pane lists: `synthetic` marks the
+/// anonymous `t` knob bound to the scene's own instant (it defines no
+/// session constant and adds nothing to history).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SolarKnob {
+    pub name: String,
+    pub synthetic: bool,
+}
+
+/// Which time knobs a solar pane lists (#458, ADR-0109): none without a
+/// drawn scene; with a scene, the tunable constants its time expression
+/// references when it references any, otherwise the single anonymous
+/// `t` knob bound to the scene's own instant - so a literal
+/// `jd(2020, 7, 1)` or `now()` is scrubbable and playable without
+/// defining a constant, while a constant-knob pane never gets a second
+/// knob.
+pub fn solar_pane_knobs(
+    source: Option<&str>,
+    has_scene: bool,
+    session: &Session,
+    draw_env: Option<&Env>,
+) -> Vec<SolarKnob> {
+    if !has_scene {
+        return Vec::new();
+    }
+    let names = source
+        .map(|src| solar_slider_names(src, session, draw_env))
+        .unwrap_or_default();
+    if names.is_empty() {
+        vec![SolarKnob {
+            name: SOLAR_TIME_KNOB.to_string(),
+            synthetic: true,
+        }]
+    } else {
+        names
+            .into_iter()
+            .map(|name| SolarKnob {
+                name,
+                synthetic: false,
+            })
+            .collect()
+    }
+}
+
+/// Whether a row named `name` is the synthetic anonymous solar time knob
+/// for the pane's current state: [`solar_pane_knobs`] decides, so a drag
+/// or a play tick applies the anonymous knob by the same rule the row
+/// builder renders it with.
+fn is_synthetic_solar_knob(
+    source: Option<&str>,
+    has_scene: bool,
+    name: &str,
+    session: &Session,
+    draw_env: Option<&Env>,
+) -> bool {
+    solar_pane_knobs(source, has_scene, session, draw_env)
+        .iter()
+        .any(|k| k.synthetic && k.name == name)
+}
+
 /// The spec that would reproduce a sampled curve (slider re-sampling).
 fn curve_spec(c: &SampledCurve) -> CurveSpec {
     CurveSpec {
@@ -5962,14 +6027,32 @@ fn epher_app() -> Html {
         let live = live.clone();
         Callback::from(move |(name, value): (String, f64)| {
             let mut s = session_live.borrow().clone();
+            // Sliders re-sample against the pane's draw-time defs too: a
+            // script-scoped function must not vanish on the first drag.
+            let draw_env = (*live).borrow().draw_env.clone();
+            let solar_source_now = (*solar_source_handle).clone();
+            // The anonymous solar time knob (ADR-0109, #458) defines no
+            // constant: it rebuilds the scene at the chosen instant
+            // directly and leaves the session and history untouched.
+            if is_synthetic_solar_knob(
+                solar_source_now.as_deref(),
+                (*solar_handle).is_some(),
+                &name,
+                &s,
+                draw_env.as_ref(),
+            ) {
+                let mut solar = (*solar_handle).clone();
+                if let Ok(fresh) = epher_core::astro::solar_scene(value) {
+                    solar = Some(fresh);
+                }
+                solar_handle.set(solar);
+                return;
+            }
             s.set_constant(
                 name.clone(),
                 Value::float(value),
                 format!("const {name} = {value}"),
             );
-            // Sliders re-sample against the pane's draw-time defs too: a
-            // script-scoped function must not vanish on the first drag.
-            let draw_env = (*live).borrow().draw_env.clone();
             let env = sampling_env(&s, draw_env.as_ref());
             let mut curves = (*graph).clone();
             resample(&mut curves, &env);
@@ -6025,12 +6108,31 @@ fn epher_app() -> Html {
             let n = tick_no.borrow().wrapping_add(1);
             *tick_no.borrow_mut() = n;
             let mut s = session_live.borrow().clone();
+            let draw_env = (*live).borrow().draw_env.clone();
+            let solar_source_now = (*solar_source_handle).clone();
+            // The anonymous solar time knob (ADR-0109, #458) replays
+            // through the same loop and live_apply cell as the constant
+            // knobs, but rebuilds the scene directly instead of
+            // defining a constant: the session and history stay put.
+            if is_synthetic_solar_knob(
+                solar_source_now.as_deref(),
+                (*solar_handle).is_some(),
+                &name,
+                &s,
+                draw_env.as_ref(),
+            ) {
+                let mut solar = (*solar_handle).clone();
+                if let Ok(fresh) = epher_core::astro::solar_scene(value) {
+                    solar = Some(fresh);
+                }
+                solar_handle.set(solar);
+                return;
+            }
             s.set_constant(
                 name.clone(),
                 Value::float(value),
                 format!("const {name} = {value}"),
             );
-            let draw_env = (*live).borrow().draw_env.clone();
             let env = sampling_env(&s, draw_env.as_ref());
             let mut curves = (*graph).clone();
             for c in curves.iter_mut() {
@@ -7328,11 +7430,18 @@ fn epher_app() -> Html {
     // outermost displayed orbit (ADR-0091), every other pane keeps the
     // generic span. One pane kind owns the pane at a time, so the flag
     // is a property of the row list, not of each row.
-    let build_rows = |names: &[String], solar: bool| -> Vec<Html> {
+    let build_rows = |names: &[String], solar: bool, synthetic: bool| -> Vec<Html> {
         names
             .iter()
             .filter_map(|name| {
-                let v = tune_value(&session, tune_draw.as_ref(), name)?;
+                // The synthetic anonymous time knob (#458, ADR-0109)
+                // takes its value from the scene's own instant; a
+                // constant knob takes the constant's value.
+                let v = if synthetic {
+                    solar_scene_state.as_ref()?.jd
+                } else {
+                    tune_value(&session, tune_draw.as_ref(), name)?
+                };
                 // While this constant plays, the slider window is the play
                 // span fixed at press time: the thumb travels the whole
                 // track and wraps cleanly from the right end back to the
@@ -7447,13 +7556,17 @@ fn epher_app() -> Html {
             surface_sliders.push(n);
         }
     }
-    let solar_sliders = match (*solar_source).as_deref() {
-        Some(src) => solar_slider_names(src, &session, tune_draw.as_ref()),
-        None => Vec::new(),
-    };
-    let curve_rows = build_rows(&curve_sliders, false);
-    let surface_rows = build_rows(&surface_sliders, false);
-    let solar_rows = build_rows(&solar_sliders, true);
+    let solar_knobs = solar_pane_knobs(
+        (*solar_source).as_deref(),
+        (*solar).is_some(),
+        &session,
+        tune_draw.as_ref(),
+    );
+    let solar_synthetic = solar_knobs.iter().any(|k| k.synthetic);
+    let solar_sliders: Vec<String> = solar_knobs.into_iter().map(|k| k.name).collect();
+    let curve_rows = build_rows(&curve_sliders, false, false);
+    let surface_rows = build_rows(&surface_sliders, false, false);
+    let solar_rows = build_rows(&solar_sliders, true, solar_synthetic);
 
     // Per-curve visibility toggle (ADR-0015 amendment): the legend's
     // checkbox. Unchecking hides the curve from the plot, its points of
