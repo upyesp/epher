@@ -220,22 +220,30 @@ pub fn graph_html(props: &GraphProps) -> Html {
             {
                 let el_closure = el.clone();
                 let on_zoom = on_zoom.clone();
-                bound.push(gloo_events::EventListener::new(&el, "wheel", move |e| {
-                    let Some(we) = e.dyn_ref::<web_sys::WheelEvent>() else {
-                        return;
-                    };
-                    // The page must not scroll while the plot zooms.
-                    we.prevent_default();
-                    let r = el_closure.get_bounding_client_rect();
-                    let (px, py) = to_viewbox(
-                        &el_closure,
-                        we.client_x() as f64 - r.left(),
-                        we.client_y() as f64 - r.top(),
-                    );
-                    // One notch = 1.15× the window; scrolling up zooms in.
-                    let factor = (we.delta_y() / 300.0).exp().clamp(0.5, 2.0);
-                    on_zoom.emit((px, py, factor));
-                }));
+                // Non-passive (#455): gloo-events defaults every listener to
+                // passive, so preventDefault was ignored and the page
+                // scrolled under the zooming plot.
+                bound.push(gloo_events::EventListener::new_with_options(
+                    &el,
+                    "wheel",
+                    gloo_events::EventListenerOptions::enable_prevent_default(),
+                    move |e| {
+                        let Some(we) = e.dyn_ref::<web_sys::WheelEvent>() else {
+                            return;
+                        };
+                        // The page must not scroll while the plot zooms.
+                        we.prevent_default();
+                        let r = el_closure.get_bounding_client_rect();
+                        let (px, py) = to_viewbox(
+                            &el_closure,
+                            we.client_x() as f64 - r.left(),
+                            we.client_y() as f64 - r.top(),
+                        );
+                        // One notch = 1.15× the window; scrolling up zooms in.
+                        let factor = (we.delta_y() / 300.0).exp().clamp(0.5, 2.0);
+                        on_zoom.emit((px, py, factor));
+                    },
+                ));
             }
             {
                 let el_closure = el.clone();
@@ -897,16 +905,24 @@ pub fn graph3d_html(props: &Graph3DProps) -> Html {
             {
                 let el = el.clone();
                 let on_zoom = on_zoom.clone();
-                bound.push(gloo_events::EventListener::new(&el, "wheel", move |e| {
-                    let Some(we) = e.dyn_ref::<web_sys::WheelEvent>() else {
-                        return;
-                    };
-                    // The page must not scroll while the scene zooms.
-                    we.prevent_default();
-                    // One notch = the camera moves 1.15×; scrolling up
-                    // moves it closer.
-                    on_zoom.emit((we.delta_y() / 300.0).exp().clamp(0.5, 2.0));
-                }));
+                // Non-passive (#455): gloo-events defaults every listener to
+                // passive, so preventDefault was ignored and the page
+                // scrolled under the zooming scene.
+                bound.push(gloo_events::EventListener::new_with_options(
+                    &el,
+                    "wheel",
+                    gloo_events::EventListenerOptions::enable_prevent_default(),
+                    move |e| {
+                        let Some(we) = e.dyn_ref::<web_sys::WheelEvent>() else {
+                            return;
+                        };
+                        // The page must not scroll while the scene zooms.
+                        we.prevent_default();
+                        // One notch = the camera moves 1.15×; scrolling up
+                        // moves it closer.
+                        on_zoom.emit((we.delta_y() / 300.0).exp().clamp(0.5, 2.0));
+                    },
+                ));
             }
             // Touch fallback for the pinch (ADR-0035 amendment): engines
             // that cancel the pointer stream when the second finger lands
@@ -917,58 +933,71 @@ pub fn graph3d_html(props: &Graph3DProps) -> Html {
             {
                 let el = el.clone();
                 let touch_active = touch_active.clone();
-                bound.push(gloo_events::EventListener::new(&el, "touchstart", {
-                    let el = el.clone();
-                    move |e| {
-                        if let Some(te) = e.dyn_ref::<web_sys::TouchEvent>() {
-                            // Only a pinch stands the pointer stream
-                            // down. A single finger must leave it
-                            // alone: its pointer events are the
-                            // swipe-orbit (ADR-0035) - marking every
-                            // touchstart here blinded the orbit on
-                            // real touch hardware while desktop
-                            // mice kept working.
-                            if te.touches().length() >= 2 {
-                                touch_active.set(true);
-                                e.prevent_default();
-                                let t0 = te.touches().get(0).unwrap();
-                                let t1 = te.touches().get(1).unwrap();
-                                let dx = t1.client_x() as f64 - t0.client_x() as f64;
-                                let dy = t1.client_y() as f64 - t0.client_y() as f64;
-                                let dist = (dx * dx + dy * dy).sqrt();
-                                let _ = el.set_attribute("data-touch-dist", &format!("{dist}"));
+                // Non-passive (#455): the pinch's preventDefault must really
+                // cancel the browser's page-zoom/scroll gesture.
+                bound.push(gloo_events::EventListener::new_with_options(
+                    &el,
+                    "touchstart",
+                    gloo_events::EventListenerOptions::enable_prevent_default(),
+                    {
+                        let el = el.clone();
+                        move |e| {
+                            if let Some(te) = e.dyn_ref::<web_sys::TouchEvent>() {
+                                // Only a pinch stands the pointer stream
+                                // down. A single finger must leave it
+                                // alone: its pointer events are the
+                                // swipe-orbit (ADR-0035) - marking every
+                                // touchstart here blinded the orbit on
+                                // real touch hardware while desktop
+                                // mice kept working.
+                                if te.touches().length() >= 2 {
+                                    touch_active.set(true);
+                                    e.prevent_default();
+                                    let t0 = te.touches().get(0).unwrap();
+                                    let t1 = te.touches().get(1).unwrap();
+                                    let dx = t1.client_x() as f64 - t0.client_x() as f64;
+                                    let dy = t1.client_y() as f64 - t0.client_y() as f64;
+                                    let dist = (dx * dx + dy * dy).sqrt();
+                                    let _ = el.set_attribute("data-touch-dist", &format!("{dist}"));
+                                }
                             }
                         }
-                    }
-                }));
+                    },
+                ));
             }
             {
                 let el = el.clone();
                 let on_zoom = on_zoom.clone();
-                bound.push(gloo_events::EventListener::new(&el, "touchmove", {
-                    let el = el.clone();
-                    move |e| {
-                        if let Some(te) = e.dyn_ref::<web_sys::TouchEvent>() {
-                            if te.touches().length() >= 2 {
-                                e.prevent_default();
-                                let t0 = te.touches().get(0).unwrap();
-                                let t1 = te.touches().get(1).unwrap();
-                                let dx = t1.client_x() as f64 - t0.client_x() as f64;
-                                let dy = t1.client_y() as f64 - t0.client_y() as f64;
-                                let dist = (dx * dx + dy * dy).sqrt();
-                                let last = el
-                                    .get_attribute("data-touch-dist")
-                                    .and_then(|v| v.parse::<f64>().ok());
-                                let _ = el.set_attribute("data-touch-dist", &format!("{dist}"));
-                                if let Some(last) = last {
-                                    if last > 1.0 && dist > 1.0 {
-                                        on_zoom.emit(last / dist);
+                // Non-passive (#455): see the touchstart listener above.
+                bound.push(gloo_events::EventListener::new_with_options(
+                    &el,
+                    "touchmove",
+                    gloo_events::EventListenerOptions::enable_prevent_default(),
+                    {
+                        let el = el.clone();
+                        move |e| {
+                            if let Some(te) = e.dyn_ref::<web_sys::TouchEvent>() {
+                                if te.touches().length() >= 2 {
+                                    e.prevent_default();
+                                    let t0 = te.touches().get(0).unwrap();
+                                    let t1 = te.touches().get(1).unwrap();
+                                    let dx = t1.client_x() as f64 - t0.client_x() as f64;
+                                    let dy = t1.client_y() as f64 - t0.client_y() as f64;
+                                    let dist = (dx * dx + dy * dy).sqrt();
+                                    let last = el
+                                        .get_attribute("data-touch-dist")
+                                        .and_then(|v| v.parse::<f64>().ok());
+                                    let _ = el.set_attribute("data-touch-dist", &format!("{dist}"));
+                                    if let Some(last) = last {
+                                        if last > 1.0 && dist > 1.0 {
+                                            on_zoom.emit(last / dist);
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                }));
+                    },
+                ));
             }
             for touch_end in ["touchend", "touchcancel"] {
                 let el = el.clone();
@@ -991,19 +1020,26 @@ pub fn graph3d_html(props: &Graph3DProps) -> Html {
             {
                 let el = el.clone();
                 let on_orbit = on_orbit.clone();
-                bound.push(gloo_events::EventListener::new(&el, "keydown", move |e| {
-                    if let Some(ke) = e.dyn_ref::<web_sys::KeyboardEvent>() {
-                        let (dyaw, dpitch) = match ke.key().as_str() {
-                            "ArrowLeft" => (-0.15, 0.0),
-                            "ArrowRight" => (0.15, 0.0),
-                            "ArrowUp" => (0.0, 0.15),
-                            "ArrowDown" => (0.0, -0.15),
-                            _ => return,
-                        };
-                        ke.prevent_default();
-                        on_orbit.emit((dyaw, dpitch));
-                    }
-                }));
+                // Non-passive (#455): the arrow keys' preventDefault must
+                // really cancel the page's scroll while the scene rotates.
+                bound.push(gloo_events::EventListener::new_with_options(
+                    &el,
+                    "keydown",
+                    gloo_events::EventListenerOptions::enable_prevent_default(),
+                    move |e| {
+                        if let Some(ke) = e.dyn_ref::<web_sys::KeyboardEvent>() {
+                            let (dyaw, dpitch) = match ke.key().as_str() {
+                                "ArrowLeft" => (-0.15, 0.0),
+                                "ArrowRight" => (0.15, 0.0),
+                                "ArrowUp" => (0.0, 0.15),
+                                "ArrowDown" => (0.0, -0.15),
+                                _ => return,
+                            };
+                            ke.prevent_default();
+                            on_orbit.emit((dyaw, dpitch));
+                        }
+                    },
+                ));
             }
             listeners.set(bound);
         });

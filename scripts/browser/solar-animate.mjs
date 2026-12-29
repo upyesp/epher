@@ -27,6 +27,11 @@
 // re-span (of the knob and of a running play) happen once, where a
 // manual toggle makes them happen; and the solar pane carries its own
 // hint while the other 3D panes keep the generic one.
+// The graph gestures are non-passive (#455): a two-notch wheel over the
+// solar pane (and a two-finger pinch, and the arrow keys that rotate the
+// scene) really stop the page's default action, so the page never scrolls
+// (the document is unlocked first — the app is pinned to the viewport,
+// ADR-0016) and the console logs no passive-listener message.
 //
 //   A11Y_DIST=_site/pwa node scripts/browser/solar-animate.mjs
 //
@@ -49,6 +54,35 @@ const check = (name, ok, detail = '') => {
   if (!ok) failures.push({ name, detail });
 };
 
+// The passive-listener intervention message Chrome logs when a passive
+// listener calls preventDefault (#455).
+const PASSIVE_LISTENER = /preventDefault inside passive event listener/i;
+
+// The app pins itself to the viewport (ADR-0016: `body { overflow:
+// hidden; height: 100dvh }`), so a wheel over the pane has nothing to
+// scroll even through a passive listener. Unlock the document and add a
+// page's worth of space below the app, then scroll down a little: a
+// scroll that slipped past the pane's wheel listener shows as a changed
+// `window.scrollY` in either direction (the same probe as graph-zoom.mjs).
+const SCROLL_TO = 200;
+const unlockPage = async (page) => {
+  await page.evaluate((top) => {
+    const style = document.createElement('style');
+    style.textContent =
+      'html, body { height: auto !important; min-height: 0 !important; overflow: visible !important; display: block !important; }';
+    document.head.appendChild(style);
+    const spacer = document.createElement('div');
+    spacer.style.height = '1600px';
+    document.body.appendChild(spacer);
+    window.scrollTo(0, top);
+  }, SCROLL_TO);
+  await new Promise((r) => setTimeout(r, 200));
+  return page.evaluate(() => ({
+    scrollable: document.scrollingElement.scrollHeight > window.innerHeight,
+    scrollY: window.scrollY,
+  }));
+};
+
 const browser = await puppeteer.launch({
   headless: 'new',
   executablePath: findChrome(),
@@ -57,6 +91,8 @@ const browser = await puppeteer.launch({
 const { server, base: BASE } = await startPwaServer({ port: PORT });
 
 const page = await browser.newPage();
+const consoleMessages = [];
+page.on('console', (m) => consoleMessages.push(m.text()));
 await page.setViewport({ width: 1280, height: 900 });
 await page.goto(BASE, { waitUntil: 'networkidle0' });
 await new Promise((r) => setTimeout(r, 600));
@@ -155,6 +191,18 @@ const toggleBody = async (name) => {
   }, name);
   await new Promise((r) => setTimeout(r, 600));
 };
+
+// Where a gesture lands: the centre of the solar pane's plot.
+const plotCentre = () =>
+  page.evaluate(() => {
+    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
+      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
+    );
+    const r = pane.querySelector('.plot-box svg').getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+
+const scrollYNow = () => page.evaluate(() => window.scrollY);
 
 // The names the accessibility tree gives every slider (the audit's
 // screen-reader layer reads the same snapshot): an aria-label on the
@@ -582,6 +630,125 @@ check(
 );
 await page.setViewport({ width: 1280, height: 900 });
 await new Promise((r) => setTimeout(r, 300));
+
+// A wheel over the solar pane (ADR-0038 zoom, #455): two trusted notches
+// (deltaY < 0 = zoom in) on the unlocked page. Trusted events, not
+// dispatchEvent: a synthetic wheel never runs the default action, so it
+// could not show the page scrolling. The zoom shows as the frame: the
+// plot's viewBox narrows while the fixed-px markers keep their size.
+const unlocked = await unlockPage(page);
+check(
+  'the page is taller than the viewport (a scroll would show)',
+  unlocked.scrollable && unlocked.scrollY === SCROLL_TO,
+  `scrollY ${unlocked.scrollY}`,
+);
+const centre = await plotCentre();
+await page.mouse.move(centre.x, centre.y);
+const beforeWheel = await pane();
+for (let i = 0; i < 2; i++) {
+  await page.mouse.wheel({ deltaY: -120 });
+  await new Promise((r) => setTimeout(r, 300));
+}
+const afterWheel = await pane();
+check(
+  'wheel over the solar pane zooms the system in',
+  beforeWheel.viewW > 0 && afterWheel.viewW < beforeWheel.viewW * 0.8,
+  `frame width ${beforeWheel.viewW} -> ${afterWheel.viewW}`,
+);
+const scrollYAfterWheel = await scrollYNow();
+check(
+  'zooming does not scroll the page',
+  scrollYAfterWheel === SCROLL_TO,
+  `scrollY ${SCROLL_TO} -> ${scrollYAfterWheel}`,
+);
+const passive = consoleMessages.filter((m) => PASSIVE_LISTENER.test(m));
+check(
+  'the console carries no passive-listener message',
+  passive.length === 0,
+  passive.join(' | '),
+);
+
+// A two-finger pinch over the solar pane (ADR-0035 amendment, #455): the
+// touch fallback's touchstart and touchmove listeners are registered
+// non-passively too, so their preventDefault() really cancels the gesture
+// (the event's defaultPrevented flag) while the distance ratio still
+// zooms the scene.
+const pinchCentre = await plotCentre();
+const pinch = await page.evaluate(({ x, y }) => {
+  const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
+    /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
+  );
+  const svg = pane.querySelector('.plot-box svg');
+  const touch = (id, dx) => new Touch({ identifier: id, target: svg, clientX: x + dx, clientY: y });
+  const fire = (type, touches) => {
+    const ev = new TouchEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      touches,
+      targetTouches: touches,
+      changedTouches: touches,
+    });
+    svg.dispatchEvent(ev);
+    return ev.defaultPrevented;
+  };
+  const startPrevented = fire('touchstart', [touch(1, -40), touch(2, 40)]);
+  const movePrevented = fire('touchmove', [touch(1, -80), touch(2, 80)]);
+  return { startPrevented, movePrevented };
+}, pinchCentre);
+await new Promise((r) => setTimeout(r, 300));
+const afterPinch = await pane();
+check(
+  'a pinch prevents the default touch actions',
+  pinch.startPrevented && pinch.movePrevented,
+  `prevented touchstart=${pinch.startPrevented} touchmove=${pinch.movePrevented}`,
+);
+check(
+  'a pinch zooms the system',
+  afterWheel.viewW > 0 && afterPinch.viewW < afterWheel.viewW * 0.8,
+  `frame width ${afterWheel.viewW} -> ${afterPinch.viewW}`,
+);
+const pinchPassive = consoleMessages.filter((m) => PASSIVE_LISTENER.test(m));
+check(
+  'the console carries no passive-listener message after a pinch',
+  pinchPassive.length === 0,
+  pinchPassive.join(' | '),
+);
+
+// Arrow keys on the focused plot (#455): the keydown listener that rotates
+// the scene is registered non-passively too, so the arrow that rotates no
+// longer scrolls the page (the default action of an arrow key on a focused
+// element) and logs no passive-listener message.
+const focused = await page.evaluate(() => {
+  const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
+    /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
+  );
+  const svg = pane.querySelector('.plot-box svg');
+  svg.focus();
+  return document.activeElement === svg;
+});
+check('the plot takes focus for the arrow keys', focused);
+const beforeArrow = await pane();
+const scrollBeforeArrow = await scrollYNow();
+await page.keyboard.press('ArrowDown');
+await new Promise((r) => setTimeout(r, 400));
+const afterArrow = await pane();
+const scrollAfterArrow = await scrollYNow();
+check(
+  'arrow keys rotate the scene',
+  JSON.stringify(afterArrow.dots) !== JSON.stringify(beforeArrow.dots),
+  `${beforeArrow.dots.length} dots`,
+);
+check(
+  'arrow keys do not scroll the page',
+  scrollAfterArrow === scrollBeforeArrow,
+  `scrollY ${scrollBeforeArrow} -> ${scrollAfterArrow}`,
+);
+const arrowPassive = consoleMessages.filter((m) => PASSIVE_LISTENER.test(m));
+check(
+  'the console carries no passive-listener message after an arrow key',
+  arrowPassive.length === 0,
+  arrowPassive.join(' | '),
+);
 
 // Other panes' slider rows are unchanged: a curve knob keeps its bare
 // 3-decimal value, no title, no Julian Date, and an unnamed range; no
