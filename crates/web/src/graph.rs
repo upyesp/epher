@@ -933,58 +933,71 @@ pub fn graph3d_html(props: &Graph3DProps) -> Html {
             {
                 let el = el.clone();
                 let touch_active = touch_active.clone();
-                bound.push(gloo_events::EventListener::new(&el, "touchstart", {
-                    let el = el.clone();
-                    move |e| {
-                        if let Some(te) = e.dyn_ref::<web_sys::TouchEvent>() {
-                            // Only a pinch stands the pointer stream
-                            // down. A single finger must leave it
-                            // alone: its pointer events are the
-                            // swipe-orbit (ADR-0035) - marking every
-                            // touchstart here blinded the orbit on
-                            // real touch hardware while desktop
-                            // mice kept working.
-                            if te.touches().length() >= 2 {
-                                touch_active.set(true);
-                                e.prevent_default();
-                                let t0 = te.touches().get(0).unwrap();
-                                let t1 = te.touches().get(1).unwrap();
-                                let dx = t1.client_x() as f64 - t0.client_x() as f64;
-                                let dy = t1.client_y() as f64 - t0.client_y() as f64;
-                                let dist = (dx * dx + dy * dy).sqrt();
-                                let _ = el.set_attribute("data-touch-dist", &format!("{dist}"));
+                // Non-passive (#455): the pinch's preventDefault must really
+                // cancel the browser's page-zoom/scroll gesture.
+                bound.push(gloo_events::EventListener::new_with_options(
+                    &el,
+                    "touchstart",
+                    gloo_events::EventListenerOptions::enable_prevent_default(),
+                    {
+                        let el = el.clone();
+                        move |e| {
+                            if let Some(te) = e.dyn_ref::<web_sys::TouchEvent>() {
+                                // Only a pinch stands the pointer stream
+                                // down. A single finger must leave it
+                                // alone: its pointer events are the
+                                // swipe-orbit (ADR-0035) - marking every
+                                // touchstart here blinded the orbit on
+                                // real touch hardware while desktop
+                                // mice kept working.
+                                if te.touches().length() >= 2 {
+                                    touch_active.set(true);
+                                    e.prevent_default();
+                                    let t0 = te.touches().get(0).unwrap();
+                                    let t1 = te.touches().get(1).unwrap();
+                                    let dx = t1.client_x() as f64 - t0.client_x() as f64;
+                                    let dy = t1.client_y() as f64 - t0.client_y() as f64;
+                                    let dist = (dx * dx + dy * dy).sqrt();
+                                    let _ = el.set_attribute("data-touch-dist", &format!("{dist}"));
+                                }
                             }
                         }
-                    }
-                }));
+                    },
+                ));
             }
             {
                 let el = el.clone();
                 let on_zoom = on_zoom.clone();
-                bound.push(gloo_events::EventListener::new(&el, "touchmove", {
-                    let el = el.clone();
-                    move |e| {
-                        if let Some(te) = e.dyn_ref::<web_sys::TouchEvent>() {
-                            if te.touches().length() >= 2 {
-                                e.prevent_default();
-                                let t0 = te.touches().get(0).unwrap();
-                                let t1 = te.touches().get(1).unwrap();
-                                let dx = t1.client_x() as f64 - t0.client_x() as f64;
-                                let dy = t1.client_y() as f64 - t0.client_y() as f64;
-                                let dist = (dx * dx + dy * dy).sqrt();
-                                let last = el
-                                    .get_attribute("data-touch-dist")
-                                    .and_then(|v| v.parse::<f64>().ok());
-                                let _ = el.set_attribute("data-touch-dist", &format!("{dist}"));
-                                if let Some(last) = last {
-                                    if last > 1.0 && dist > 1.0 {
-                                        on_zoom.emit(last / dist);
+                // Non-passive (#455): see the touchstart listener above.
+                bound.push(gloo_events::EventListener::new_with_options(
+                    &el,
+                    "touchmove",
+                    gloo_events::EventListenerOptions::enable_prevent_default(),
+                    {
+                        let el = el.clone();
+                        move |e| {
+                            if let Some(te) = e.dyn_ref::<web_sys::TouchEvent>() {
+                                if te.touches().length() >= 2 {
+                                    e.prevent_default();
+                                    let t0 = te.touches().get(0).unwrap();
+                                    let t1 = te.touches().get(1).unwrap();
+                                    let dx = t1.client_x() as f64 - t0.client_x() as f64;
+                                    let dy = t1.client_y() as f64 - t0.client_y() as f64;
+                                    let dist = (dx * dx + dy * dy).sqrt();
+                                    let last = el
+                                        .get_attribute("data-touch-dist")
+                                        .and_then(|v| v.parse::<f64>().ok());
+                                    let _ = el.set_attribute("data-touch-dist", &format!("{dist}"));
+                                    if let Some(last) = last {
+                                        if last > 1.0 && dist > 1.0 {
+                                            on_zoom.emit(last / dist);
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                }));
+                    },
+                ));
             }
             for touch_end in ["touchend", "touchcancel"] {
                 let el = el.clone();

@@ -328,6 +328,52 @@ check(
   passive.join(' | '),
 );
 
+// A two-finger pinch over the solar pane (ADR-0035 amendment, #455): the
+// touch fallback's touchstart and touchmove listeners are registered
+// non-passively too, so their preventDefault() really cancels the gesture
+// (the event's defaultPrevented flag) while the distance ratio still
+// zooms the scene.
+const pinchCentre = await plotCentre();
+const pinch = await page.evaluate(({ x, y }) => {
+  const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
+    /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
+  );
+  const svg = pane.querySelector('.plot-box svg');
+  const touch = (id, dx) => new Touch({ identifier: id, target: svg, clientX: x + dx, clientY: y });
+  const fire = (type, touches) => {
+    const ev = new TouchEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      touches,
+      targetTouches: touches,
+      changedTouches: touches,
+    });
+    svg.dispatchEvent(ev);
+    return ev.defaultPrevented;
+  };
+  const startPrevented = fire('touchstart', [touch(1, -40), touch(2, 40)]);
+  const movePrevented = fire('touchmove', [touch(1, -80), touch(2, 80)]);
+  return { startPrevented, movePrevented };
+}, pinchCentre);
+await new Promise((r) => setTimeout(r, 300));
+const afterPinch = await pane();
+check(
+  'a pinch prevents the default touch actions',
+  pinch.startPrevented && pinch.movePrevented,
+  `prevented touchstart=${pinch.startPrevented} touchmove=${pinch.movePrevented}`,
+);
+check(
+  'a pinch zooms the system',
+  afterWheel.viewW > 0 && afterPinch.viewW < afterWheel.viewW * 0.8,
+  `frame width ${afterWheel.viewW} -> ${afterPinch.viewW}`,
+);
+const pinchPassive = consoleMessages.filter((m) => PASSIVE_LISTENER.test(m));
+check(
+  'the console carries no passive-listener message after a pinch',
+  pinchPassive.length === 0,
+  pinchPassive.join(' | '),
+);
+
 await browser.close();
 server.close();
 
