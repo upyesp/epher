@@ -2003,17 +2003,51 @@ iso(december_solstice(2000))
 ```
 
 **O sistema solar em 3D.** O comando `solar3d` desenha todo o sistema:
-cada órbita como uma curva, cada corpo como um ponto etiquetado, com um
-rasto a mostrar onde ele estava:
+o Sol e os nove planetas (Mercúrio a Neptuno, e Plutão), cada órbita como
+uma curva, cada planeta como um ponto, com um rasto esbatido que mostra
+onde esteve e em que direção se move. A Lua não é desenhada: a esta escala
+fica sobre a Terra a um pixel de distância. A linha por baixo do título
+nomeia o instante que está a ver, como data e hora UTC com o dia juliano
+ao lado (`2020-07-01 00:00 UTC · JD 2459031.5`), e acompanha o controlo
+deslizante de tempo enquanto se move:
 
 ```epher
 solar3d jd(2020, 7, 1)
 ```
 
-Dê o tempo como uma constante e prima o botão de reprodução para ver os
-planetas mover-se: `const t = now(); solar3d t`. Arraste ou use as
-setas para rodar, `clear` para esvaziar e `solar3d save file.svg` para
-exportar.
+Cada painel solar tem um controlo deslizante de tempo. Se o tempo for
+uma constante que pode ajustar, o controlo é essa constante: dê o tempo
+como `const t = now(); solar3d t` e prima o botão de reprodução para ver
+os planetas mover-se. Um tempo literal como `solar3d jd(2020, 7, 1)` ou
+`solar3d now()` recebe um controlo próprio, rotulado `t`, ligado ao
+instante desenhado: arraste-o ou reproduza-o e a cena move-se, enquanto a
+sua expressão permanece no histórico exatamente como a escreveu. O valor
+do controlo lê-se como a mesma data e dia juliano, e a sua pista fica
+parada enquanto arrasta (um arrasto move a data em proporção ao ponteiro;
+a pista só se recentra quando o painel muda: uma nova expressão, uma
+alteração na legenda, uma predefinição, uma mudança de varredura ou o
+início da reprodução). O controlo **Sweep** por baixo do controlo de tempo
+escolhe o que um ciclo de reprodução cobre: **Inner** é uma órbita de
+Marte, **Giants** uma de Júpiter, **All** a órbita mais exterior no ecrã,
+para poder ver os planetas interiores a viajar com o sistema inteiro à
+vista. Começa em **All** e mostra qual a banda em vigor; uma nova
+expressão solar ou **Clear graph** repõe-no em **All**.
+
+O Sol é sempre mostrado e não tem caixa de verificação; é desenhado em
+último, para que os planetas nunca o tapem. Desmarque um planeta na
+legenda para esconder a sua órbita, rasto e ponto (a moldura reajusta-se
+ao que resta, e uma varredura **All** acompanha), ou use os botões **Show**
+ao lado da legenda: **Inner** mostra de Mercúrio a Marte, **Giants** de
+Júpiter a Neptuno, **All** todos os planetas incluindo Plutão. Os pontos
+mantêm o tamanho em todos os zooms (os planetas 4 pixels, o Sol 6), por
+isso ampliar abre as órbitas em vez de aumentar os planetas. Arraste ou
+use as setas para rodar, `clear` para esvaziar e `solar3d save file.svg`
+para exportar o que o painel mostra, sem os planetas ocultos, na TUI como
+nas aplicações. A linha por baixo do gráfico diz o mesmo em resumo:
+arraste para rodar, roda ou pinça para ampliar, setas para rodar, desmarque
+um planeta para o ocultar, a varredura escolhe o que um ciclo de
+reprodução cobre, e o botão de reprodução põe o controlo do tempo a
+correr.
 
 A efeméride é calculada pelo crate solar-ephemeris
 (github.com/Protonmatter/sol), validado contra o JPL Horizons; obrigado ao
@@ -2751,8 +2785,9 @@ em todos os gráficos e, nas vistas 3D e solar, a velocidade de rotação
 horizontal e vertical. Premir o ícone de um controle repõe esse controle
 no seu valor por omissão. Cada entrada da legenda tem uma caixa de
 verificação, marcada por omissão: desmarcá-la esconde uma curva, uma
-superfície 3D, uma curva espacial ou um corpo solar do gráfico, dos seus
-pontos de interesse e da exportação SVG.
+superfície 3D, uma curva espacial ou um planeta do gráfico, dos seus
+pontos de interesse e da exportação SVG (o Sol é a única entrada sem caixa
+de verificação: é sempre mostrado).
 
 ```epher
 graph x ^ 2
