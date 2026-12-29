@@ -408,29 +408,35 @@ fn solar_zoom_scales_the_viewbox_without_moving_anything() {
 }
 
 /// The markers have a FIXED ON-SCREEN size (ADR-0105): a planet's dot
-/// is 4 canvas px across and the Sun's 6 at every zoom, so the radius
-/// in view-box units scales with the box (the ADR-0015 orthographic
-/// amendment's projected-unit radius is what this reverses - at the
-/// inner-system frame those dots covered the pane).
+/// renders 4 canvas px across and the Sun's 6 at every zoom. The radius
+/// is in view-box units and the renderer scales the view box into the
+/// 640×400 export canvas, so the rendered diameter is `2r × draw scale`
+/// with the letterbox draw scale `min(WIDTH / w, HEIGHT / h)` (not the
+/// old square-canvas `WIDTH / w`, which rendered the dots at 2.5 px and
+/// 3.75 px).
 #[test]
 fn solar_dots_keep_a_fixed_on_screen_size_at_every_zoom() {
-    use epher_core::graph_svg::{SOLAR_PLANET_DOT_PX, SOLAR_SUN_DOT_PX, WIDTH};
+    use epher_core::graph_svg::{HEIGHT, SOLAR_PLANET_DOT_PX, SOLAR_SUN_DOT_PX, WIDTH};
     let jd = 2459032.5;
     let scene = epher_core::astro::solar_scene(jd).unwrap();
     let default = scene.default_view();
     let zoomed_in = default.with_camera(15.0); // 2x in
     let zoomed_out = default.with_camera(60.0); // 2x out
-                                                // (on-screen diameter in canvas px, is the Sun) per dot
+                                                // Each entry is (rendered diameter in canvas px, is the Sun).
     let measure = |view: epher_core::graph::View3D| -> Vec<(f64, bool)> {
         let (view_box, parts) = epher_core::graph_svg::solar_parts(&scene, &view, 1.0).unwrap();
-        let vb_w: f64 = view_box.split_whitespace().nth(2).unwrap().parse().unwrap();
+        let nums: Vec<f64> = view_box
+            .split_whitespace()
+            .map(|n| n.parse().unwrap())
+            .collect();
+        let draw_scale = (WIDTH / nums[2]).min(HEIGHT / nums[3]);
         parts
             .split("<circle")
             .skip(1)
             .map(|c| {
                 let at = c.find(" r=\"").unwrap() + 4;
                 let r: f64 = c[at..c[at..].find('"').unwrap() + at].parse().unwrap();
-                (2.0 * r * WIDTH / vb_w, c.contains("<title>Sun</title>"))
+                (2.0 * r * draw_scale, c.contains("<title>Sun</title>"))
             })
             .collect()
     };
@@ -465,6 +471,89 @@ fn solar_dots_keep_a_fixed_on_screen_size_at_every_zoom() {
             );
         }
     }
+}
+
+/// The scale-aware renderer (ADR-0105): given the screen pixels per
+/// view-box unit, every marker's radius is `px × 0.5 / scale`, so the
+/// rendered diameter `2r × scale` stays 4 px (planets) and 6 px (Sun) at
+/// any scale a pane or canvas draws the view box at.
+#[test]
+fn solar_parts_in_scaled_renders_markers_at_the_requested_scale() {
+    use epher_core::graph_svg::{solar_parts_in_scaled, SOLAR_PLANET_DOT_PX, SOLAR_SUN_DOT_PX};
+    let scene = epher_core::astro::solar_scene(2459032.5).unwrap();
+    let view = scene.default_view();
+    let (view_box, _) = epher_core::graph_svg::solar_parts(&scene, &view, 1.0).unwrap();
+    for scale in [0.25_f64, 0.5, 1.0, 2.0, 3.25] {
+        let (_, parts) = solar_parts_in_scaled(&scene, &view, 1.0, &view_box, scale).unwrap();
+        let mut planets = 0;
+        let mut suns = 0;
+        for c in parts.split("<circle").skip(1) {
+            let at = c.find(" r=\"").unwrap() + 4;
+            let r: f64 = c[at..c[at..].find('"').unwrap() + at].parse().unwrap();
+            let diameter = 2.0 * r * scale;
+            if c.contains("<title>Sun</title>") {
+                assert!(
+                    (diameter - SOLAR_SUN_DOT_PX).abs() < 1e-9,
+                    "Sun {diameter} px at scale {scale}"
+                );
+                suns += 1;
+            } else {
+                assert!(
+                    (diameter - SOLAR_PLANET_DOT_PX).abs() < 1e-9,
+                    "planet {diameter} px at scale {scale}"
+                );
+                planets += 1;
+            }
+        }
+        assert_eq!((planets, suns), (9, 1), "markers at scale {scale}");
+    }
+}
+
+/// The exported 640×400 document bakes its letterbox scale into the
+/// circles' radii (ADR-0105): the scene group's transform scales them
+/// back, so the rendered diameter `2r × group scale` is exactly 4 px for
+/// planets and 6 px for the Sun.
+#[test]
+fn exported_solar_markers_render_at_four_and_six_px() {
+    use epher_core::graph_svg::{SOLAR_PLANET_DOT_PX, SOLAR_SUN_DOT_PX};
+    let scene = epher_core::astro::solar_scene(2459032.5).unwrap();
+    let view = scene.default_view();
+    let doc = epher_core::graph_svg::solar3d_svg(&scene, &view, 1.0).unwrap();
+    assert!(doc.contains("viewBox=\"0 0 640 400\""), "{doc}");
+    let scale = frame_scale(solar_export_frame(&doc));
+    let circles: Vec<&str> = doc.split("<circle").skip(1).collect();
+    assert_eq!(circles.len(), 10, "one marker per body");
+    for c in circles {
+        let at = c.find(" r=\"").unwrap() + 4;
+        let r: f64 = c[at..c[at..].find('"').unwrap() + at].parse().unwrap();
+        let diameter = 2.0 * r * scale;
+        let want = if c.contains("<title>Sun</title>") {
+            SOLAR_SUN_DOT_PX
+        } else {
+            SOLAR_PLANET_DOT_PX
+        };
+        assert!(
+            (diameter - want).abs() < 0.02,
+            "{c}: {diameter} px vs {want}"
+        );
+    }
+}
+
+/// The live pane's parts (ADR-0105) tag every marker with its target
+/// on-screen diameter in CSS px (`data-dot-px`), so the component can
+/// re-apply the radius from the SVG's measured draw scale; the export
+/// helper keeps the clean document without the marker attribute.
+#[test]
+fn live_solar_parts_tag_each_marker_with_its_target_px() {
+    use epher_core::graph_svg::{solar_parts_in_live, solar_parts_in_scaled};
+    let scene = epher_core::astro::solar_scene(2459032.5).unwrap();
+    let view = scene.default_view();
+    let (view_box, _) = epher_core::graph_svg::solar_parts(&scene, &view, 1.0).unwrap();
+    let (_, live) = solar_parts_in_live(&scene, &view, 1.0, &view_box).unwrap();
+    assert_eq!(live.matches("data-dot-px=\"4\"").count(), 9, "{live}");
+    assert_eq!(live.matches("data-dot-px=\"6\"").count(), 1, "{live}");
+    let (_, export) = solar_parts_in_scaled(&scene, &view, 1.0, &view_box, 1.0).unwrap();
+    assert!(!export.contains("data-dot-px"), "{export}");
 }
 
 /// The trail behind each planet fades and is wider than the orbit

@@ -76,6 +76,35 @@ impl PlaySpec {
     }
 }
 
+/// Re-span a running solar play for a new sweep band or hidden set
+/// (#459, ADR-0107, ADR-0109): playback keeps running at the watched
+/// value, the window re-centres on it at the band's width, the 200-tick
+/// step follows the new span (~24 s per cycle), and `new_freeze`
+/// refreshes the frozen frame when the hidden set changed the fit.
+fn respan_solar_play(
+    play: &UseStateHandle<Option<PlaySpec>>,
+    play_cell: &UseStateHandle<Rc<RefCell<Option<PlaySpec>>>>,
+    band: epher_core::astro::SolarBand,
+    scene: &epher_core::astro::SolarScene,
+    hidden: &[i64],
+    new_freeze: Option<Option<String>>,
+) {
+    let Some(spec) = (*play_cell).borrow().clone() else {
+        return;
+    };
+    let (lo, hi) = solar_band_span(spec.value, band, scene, hidden);
+    let step = play_step(lo, hi);
+    let updated = PlaySpec {
+        lo,
+        hi,
+        step,
+        freeze: new_freeze.unwrap_or(spec.freeze.clone()),
+        ..spec
+    };
+    play.set(Some(updated.clone()));
+    *play_cell.borrow_mut() = Some(updated);
+}
+
 /// The names of session constants any plotted expression references; each
 /// becomes a live slider (ADR-0014). Surfaces count too (ADR-0015): their
 /// constants animate the mesh the same way.
@@ -142,6 +171,17 @@ pub fn solar_band_span(
     hidden: &[i64],
 ) -> (f64, f64) {
     epher_core::astro::solar_time_span_for_band(centre, band, scene, hidden)
+}
+
+/// The Fluent key naming a sweep band's button (ADR-0107): the frame
+/// presets and the sweep selector share the same three labels.
+fn solar_band_key(band: epher_core::astro::SolarBand) -> &'static str {
+    use epher_core::astro::SolarBand;
+    match band {
+        SolarBand::Inner => "solar3d-band-inner",
+        SolarBand::Giants => "solar3d-band-giants",
+        SolarBand::All => "solar3d-band-all",
+    }
 }
 
 /// The anchored-window rule for a solar time knob (#459, ADR-0109,
@@ -382,6 +422,35 @@ fn is_synthetic_solar_knob(
     solar_pane_knobs(source, has_scene, session, draw_env)
         .iter()
         .any(|k| k.synthetic && k.name == name)
+}
+
+/// Apply a step of the anonymous solar time knob (ADR-0109, #458): it
+/// defines no session constant and writes no history, rebuilding the
+/// scene at the chosen instant instead. Returns true when `name` is that
+/// knob and the step was applied; false for an ordinary constant knob.
+fn apply_synthetic_solar_knob(
+    name: &str,
+    value: f64,
+    session: &Session,
+    draw_env: Option<&Env>,
+    solar_source: Option<&str>,
+    solar_handle: &UseStateHandle<Option<epher_core::astro::SolarScene>>,
+) -> bool {
+    if !is_synthetic_solar_knob(
+        solar_source,
+        (**solar_handle).is_some(),
+        name,
+        session,
+        draw_env,
+    ) {
+        return false;
+    }
+    let mut solar = (**solar_handle).clone();
+    if let Ok(fresh) = epher_core::astro::solar_scene(value) {
+        solar = Some(fresh);
+    }
+    solar_handle.set(solar);
+    true
 }
 
 /// The spec that would reproduce a sampled curve (slider re-sampling).
@@ -6098,18 +6167,14 @@ fn epher_app() -> Html {
             // The anonymous solar time knob (ADR-0109, #458) defines no
             // constant: it rebuilds the scene at the chosen instant
             // directly and leaves the session and history untouched.
-            if is_synthetic_solar_knob(
-                solar_source_now.as_deref(),
-                (*solar_handle).is_some(),
+            if apply_synthetic_solar_knob(
                 &name,
+                value,
                 &s,
                 draw_env.as_ref(),
+                solar_source_now.as_deref(),
+                &solar_handle,
             ) {
-                let mut solar = (*solar_handle).clone();
-                if let Ok(fresh) = epher_core::astro::solar_scene(value) {
-                    solar = Some(fresh);
-                }
-                solar_handle.set(solar);
                 return;
             }
             s.set_constant(
@@ -6178,18 +6243,14 @@ fn epher_app() -> Html {
             // through the same loop and live_apply cell as the constant
             // knobs, but rebuilds the scene directly instead of
             // defining a constant: the session and history stay put.
-            if is_synthetic_solar_knob(
-                solar_source_now.as_deref(),
-                (*solar_handle).is_some(),
+            if apply_synthetic_solar_knob(
                 &name,
+                value,
                 &s,
                 draw_env.as_ref(),
+                solar_source_now.as_deref(),
+                &solar_handle,
             ) {
-                let mut solar = (*solar_handle).clone();
-                if let Ok(fresh) = epher_core::astro::solar_scene(value) {
-                    solar = Some(fresh);
-                }
-                solar_handle.set(solar);
                 return;
             }
             s.set_constant(
@@ -7097,25 +7158,17 @@ fn epher_app() -> Html {
             // the watched instant (the span re-centers on the current
             // knob value) and refreshes the frozen frame so the layout
             // follows the fit instead of clipping it.
-            let playing = (*play_cell).borrow().clone();
-            if let (Some(mut spec), Some(scene)) = (playing, solar.as_ref()) {
-                let (lo, hi) = solar_band_span(spec.value, *solar_band, scene, &hidden);
-                let step = play_step(lo, hi);
-                let effective = effective_view(&view, *view_h, *view_v, 0.0, *spin_phase);
-                let shown = filter_solar_scene(scene, &hidden);
-                spec.freeze = if shown.orbits.is_empty() {
-                    graph::solar_view_box(scene, &effective)
-                } else {
-                    graph::solar_view_box(&shown, &effective)
-                };
-                let updated = PlaySpec {
-                    lo,
-                    hi,
-                    step,
-                    ..spec.clone()
-                };
-                play.set(Some(updated.clone()));
-                *play_cell.borrow_mut() = Some(updated);
+            if let Some(scene) = solar.as_ref() {
+                if (*play_cell).borrow().is_some() {
+                    let effective = effective_view(&view, *view_h, *view_v, 0.0, *spin_phase);
+                    let shown = filter_solar_scene(scene, &hidden);
+                    let freeze = if shown.orbits.is_empty() {
+                        graph::solar_view_box(scene, &effective)
+                    } else {
+                        graph::solar_view_box(&shown, &effective)
+                    };
+                    respan_solar_play(&play, &play_cell, *solar_band, scene, &hidden, Some(freeze));
+                }
             }
         })
     };
@@ -7173,19 +7226,7 @@ fn epher_app() -> Html {
             (*solar_anchors).borrow_mut().clear();
             solar_band.set(band);
             if let Some(scene) = solar.as_ref() {
-                let playing = (*play_cell).borrow().clone();
-                if let Some(spec) = playing {
-                    let (lo, hi) = solar_band_span(spec.value, band, scene, &solar_hidden);
-                    let step = play_step(lo, hi);
-                    let updated = PlaySpec {
-                        lo,
-                        hi,
-                        step,
-                        ..spec
-                    };
-                    play.set(Some(updated.clone()));
-                    *play_cell.borrow_mut() = Some(updated);
-                }
+                respan_solar_play(&play, &play_cell, band, scene, &solar_hidden, None);
             }
         })
     };
@@ -9527,7 +9568,7 @@ fn epher_app() -> Html {
                             let fit_scene = graph::solar_fit_scene(&shown, scene);
                             let rendered = graph::solar_view_box(fit_scene, &effective).map(
                                 |view_box| {
-                                    let content = graph::solar_parts_in(
+                                    let content = graph::solar_parts_in_live(
                                         &shown,
                                         &effective,
                                         *width_3d,
@@ -9619,14 +9660,7 @@ fn epher_app() -> Html {
                                 .iter()
                                 .map(|band| {
                                     let band = *band;
-                                    let key = match band {
-                                        epher_core::astro::SolarBand::Inner => "solar3d-band-inner",
-                                        epher_core::astro::SolarBand::Giants => {
-                                            "solar3d-band-giants"
-                                        }
-                                        epher_core::astro::SolarBand::All => "solar3d-band-all",
-                                    };
-                                    let label = localizer.lookup(key);
+                                    let label = localizer.lookup(solar_band_key(band));
                                     let on_apply_solar_preset = on_apply_solar_preset.clone();
                                     html! {
                                         <button
@@ -9649,14 +9683,7 @@ fn epher_app() -> Html {
                                 .iter()
                                 .map(|band| {
                                     let band = *band;
-                                    let key = match band {
-                                        epher_core::astro::SolarBand::Inner => "solar3d-band-inner",
-                                        epher_core::astro::SolarBand::Giants => {
-                                            "solar3d-band-giants"
-                                        }
-                                        epher_core::astro::SolarBand::All => "solar3d-band-all",
-                                    };
-                                    let label = localizer.lookup(key);
+                                    let label = localizer.lookup(solar_band_key(band));
                                     let pressed = (*solar_band == band).to_string();
                                     let on_change_sweep = on_change_sweep.clone();
                                     html! {

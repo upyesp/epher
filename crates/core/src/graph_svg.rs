@@ -1375,6 +1375,39 @@ pub const SOLAR_TRAIL_MIN_FADE: f64 = 0.12;
 /// The trail's stroke width as a multiple of the orbit's.
 pub const SOLAR_TRAIL_WIDTH: f64 = 1.6;
 
+/// The four numbers of a `"x y w h"` view box: a malformed string falls
+/// back to the 640×400 canvas so callers always get a usable frame.
+fn parse_view_box(view_box: &str) -> (f64, f64, f64, f64) {
+    let mut it = view_box.split_whitespace();
+    if let (Some(a), Some(b), Some(c), Some(d)) = (it.next(), it.next(), it.next(), it.next()) {
+        if let (Ok(a), Ok(b), Ok(c), Ok(d)) = (
+            a.parse::<f64>(),
+            b.parse::<f64>(),
+            c.parse::<f64>(),
+            d.parse::<f64>(),
+        ) {
+            if a.is_finite()
+                && b.is_finite()
+                && c.is_finite()
+                && d.is_finite()
+                && c > 0.0
+                && d > 0.0
+            {
+                return (a, b, c, d);
+            }
+        }
+    }
+    (0.0, 0.0, WIDTH, HEIGHT)
+}
+
+/// The scale a 640×400 export draws a solar scene's view box at
+/// (`preserveAspectRatio="xMidYMid meet"`): the smaller of the width and
+/// height ratios, in canvas pixels per view-box unit.
+pub fn solar_export_scale(view_box: &str) -> f64 {
+    let (_, _, w, h) = parse_view_box(view_box);
+    (WIDTH / w).min(HEIGHT / h)
+}
+
 /// The scene as SVG parts: every orbit as a depth-sorted polyline
 /// (painter's order, far-to-near), each planet's fading trail behind it,
 /// then the positioned dots on top at a fixed on-screen size with
@@ -1447,12 +1480,14 @@ pub fn solar_view_box(scene: &crate::astro::SolarScene, view: &View3D) -> Option
 /// the orbit set: with every planet unchecked the Sun still sits at the
 /// centre of the frame (ADR-0104 - the pane is never empty).
 ///
-/// The dots have a FIXED ON-SCREEN SIZE (ADR-0105): their radius is
-/// the marker's size in the 640-unit canvas ([`SOLAR_PLANET_DOT_PX`],
-/// [`SOLAR_SUN_DOT_PX`]) times the view box's units-per-canvas-px, so
-/// a dot covers the same screen pixels at every zoom - a planet is a
-/// marker, not geometry, and at the inner-system frame the old
-/// projected-unit radius (the ADR-0015 orthographic amendment) grew
+/// The dots have a FIXED ON-SCREEN SIZE (ADR-0105): a marker `px`
+/// across ([`SOLAR_PLANET_DOT_PX`], [`SOLAR_SUN_DOT_PX`]) gets radius
+/// `px * 0.5 / scale` in view-box units, where `scale` is the drawn
+/// scale in screen pixels per view-box unit. This four-argument entry
+/// point is the 640×400 export canvas ([`solar_export_scale`]); pass
+/// the measured live scale to [`solar_parts_in_scaled`] instead. A
+/// planet is a marker, not geometry, and at the inner-system frame the
+/// old projected-unit radius (the ADR-0015 orthographic amendment) grew
 /// until the dots covered the pane. The trail behind each planet is a
 /// fading, thicker stroke (ADR-0108): the arc splits into chunks whose
 /// opacity ramps from faint at the tail to the orbit's own at the dot.
@@ -1461,6 +1496,50 @@ pub fn solar_parts_in(
     view: &View3D,
     stroke_width: f64,
     view_box: &str,
+) -> Option<(String, String)> {
+    let scale = solar_export_scale(view_box);
+    solar_parts_drawn(scene, view, stroke_width, view_box, scale, false)
+}
+
+/// [`solar_parts_in`] for a caller that knows the drawn scale: `px_per_unit`
+/// is how many screen pixels one view-box unit is drawn at (`min(canvas
+/// width / view-box width, canvas height / view-box height)` with
+/// `preserveAspectRatio="xMidYMid meet"`). Every marker's radius is
+/// `px * 0.5 / px_per_unit` view-box units, so it renders `px` screen
+/// pixels across at any zoom or frame (ADR-0105).
+pub fn solar_parts_in_scaled(
+    scene: &crate::astro::SolarScene,
+    view: &View3D,
+    stroke_width: f64,
+    view_box: &str,
+    px_per_unit: f64,
+) -> Option<(String, String)> {
+    solar_parts_drawn(scene, view, stroke_width, view_box, px_per_unit, false)
+}
+
+/// [`solar_parts_in`] for the live web pane: each solar marker carries
+/// `data-dot-px` with its target on-screen diameter so the component can
+/// re-apply the radius from the SVG's measured draw scale after mount and
+/// on resize (ADR-0105). The baked radius uses the export scale as a
+/// fallback until that pass runs; the exported documents use
+/// [`solar_parts_in_scaled`] and need no marker attribute.
+pub fn solar_parts_in_live(
+    scene: &crate::astro::SolarScene,
+    view: &View3D,
+    stroke_width: f64,
+    view_box: &str,
+) -> Option<(String, String)> {
+    let scale = solar_export_scale(view_box);
+    solar_parts_drawn(scene, view, stroke_width, view_box, scale, true)
+}
+
+fn solar_parts_drawn(
+    scene: &crate::astro::SolarScene,
+    view: &View3D,
+    stroke_width: f64,
+    view_box: &str,
+    px_per_unit: f64,
+    live_markers: bool,
 ) -> Option<(String, String)> {
     use crate::graph::{project_space_curve, project_world_dot};
     struct Line {
@@ -1553,15 +1632,15 @@ pub fn solar_parts_in(
             THREE_D_PX_PER_WIDTH * stroke_width * width
         ));
     }
-    // Units per canvas pixel: the view box's width spread over the
-    // canvas, so a radius in these units is one fixed screen size.
-    let vb_width = view_box
-        .split_whitespace()
-        .nth(2)
-        .and_then(|w| w.parse::<f64>().ok())
-        .filter(|w| w.is_finite() && *w > 0.0)
-        .unwrap_or(WIDTH);
-    let unit_per_px = vb_width / WIDTH;
+    // Screen pixels per view-box unit: the scale the caller draws the
+    // view box at. A marker's radius in view-box units divided by this
+    // scale is its rendered radius; a non-finite or zero scale falls back
+    // to the 640×400 export canvas.
+    let px_per_unit = if px_per_unit.is_finite() && px_per_unit > 0.0 {
+        px_per_unit
+    } else {
+        solar_export_scale(view_box)
+    };
     // Positioned dots on top, each with an accessible name. The radius
     // is fixed ON SCREEN (ADR-0105): planets 4 px across, the Sun 6, at
     // every zoom, printed in full because at a deep zoom the radius is
@@ -1583,12 +1662,20 @@ pub fn solar_parts_in(
             } else {
                 SOLAR_PLANET_DOT_PX
             };
-            let radius = px * 0.5 * unit_per_px;
-            dots_out.push_str(&format!(
-                "<circle cx=\"{x:.3}\" cy=\"{y:.3}\" r=\"{radius}\" fill=\"{}\"><title>{}</title></circle>",
-                solar_color(dot.body),
-                crate::astro::body_name(dot.body),
-            ));
+            let radius = px * 0.5 / px_per_unit;
+            if live_markers {
+                dots_out.push_str(&format!(
+                    "<circle cx=\"{x:.3}\" cy=\"{y:.3}\" r=\"{radius}\" data-dot-px=\"{px}\" fill=\"{}\"><title>{}</title></circle>",
+                    solar_color(dot.body),
+                    crate::astro::body_name(dot.body),
+                ));
+            } else {
+                dots_out.push_str(&format!(
+                    "<circle cx=\"{x:.3}\" cy=\"{y:.3}\" r=\"{radius}\" fill=\"{}\"><title>{}</title></circle>",
+                    solar_color(dot.body),
+                    crate::astro::body_name(dot.body),
+                ));
+            }
         }
     }
     parts.push_str(&dots_out);
@@ -1667,15 +1754,9 @@ pub fn solar3d_styled_in(
     legend: &[LegendEntry],
 ) -> Option<String> {
     let view_box = solar_view_box(solar_fit_scene(shown, full), view)?;
-    let (_, parts) = solar_parts_in(shown, view, stroke_width, &view_box)?;
-    let mut it = view_box.split_whitespace();
-    let (mut x, mut y, mut w, mut h) = (0.0f64, 0.0f64, 1.0f64, 1.0f64);
-    if let (Some(a), Some(b), Some(c), Some(d)) = (it.next(), it.next(), it.next(), it.next()) {
-        if let (Ok(a), Ok(b), Ok(c), Ok(d)) = (a.parse(), b.parse(), c.parse(), d.parse()) {
-            (x, y, w, h) = (a, b, c, d);
-        }
-    }
-    let scale = (WIDTH / w).min(HEIGHT / h);
+    let (x, y, w, h) = parse_view_box(&view_box);
+    let scale = solar_export_scale(&view_box);
+    let (_, parts) = solar_parts_in_scaled(shown, view, stroke_width, &view_box, scale)?;
     let tx = (WIDTH - w * scale) / 2.0 - x * scale;
     let ty = (HEIGHT - h * scale) / 2.0 - y * scale;
     let names: Vec<&str> = shown

@@ -103,6 +103,14 @@ const { server, base: BASE } = await startPwaServer({ port: PORT });
 const page = await browser.newPage();
 const consoleMessages = [];
 page.on('console', (m) => consoleMessages.push(m.text()));
+// The solar pane is the 3D section whose title names the solar system.
+// Installed on every document so the page reloads below keep it.
+await page.evaluateOnNewDocument(() => {
+  window.findSolarPane = () =>
+    [...document.querySelectorAll('section.graph3d')].find((s) =>
+      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
+    );
+});
 await page.setViewport({ width: 1280, height: 900 });
 await page.goto(BASE, { waitUntil: 'networkidle0' });
 await new Promise((r) => setTimeout(r, 600));
@@ -120,9 +128,7 @@ await new Promise((r) => setTimeout(r, 900));
 
 const pane = () =>
   page.evaluate(() => {
-    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
-      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
-    );
+    const pane = window.findSolarPane();
     if (!pane) return null;
     const row = pane.querySelector('.sliders .slider');
     const range = row?.querySelector('input[type=range]') ?? null;
@@ -191,9 +197,7 @@ const pane = () =>
 
 const toggleBody = async (name) => {
   await page.evaluate((body) => {
-    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
-      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
-    );
+    const pane = window.findSolarPane();
     const box = [...pane.querySelectorAll('.legend-solar input[type=checkbox]')].find(
       (c) => c.getAttribute('aria-label') === body,
     );
@@ -202,12 +206,36 @@ const toggleBody = async (name) => {
   await new Promise((r) => setTimeout(r, 600));
 };
 
+// The solar markers' rendered diameters in CSS px (ADR-0105): each
+// circle's bounding box (which includes the SVG's viewBox scale) and
+// the getScreenCTM() radius product as a cross-check. A planet renders
+// 4 px across, the Sun 6, whatever the pane's box size or zoom.
+const markerSizes = () =>
+  page.evaluate(() => {
+    const pane = window.findSolarPane();
+    if (!pane) return null;
+    return [...pane.querySelectorAll('.plot-box circle')].map((c) => {
+      const name = c.querySelector('title')?.textContent ?? '';
+      const r = Number(c.getAttribute('r'));
+      const ctm = c.getScreenCTM();
+      const scale = ctm ? Math.hypot(ctm.a, ctm.b) : 0;
+      return { name, box: c.getBoundingClientRect().width, ctm: 2 * r * scale };
+    });
+  });
+const markersExact = (sizes) => {
+  if (!sizes || sizes.length !== 10) return false;
+  return sizes.every((m) => {
+    const want = m.name === 'Sun' ? 6 : 4;
+    return Math.abs(m.box - want) < 0.15 && Math.abs(m.ctm - want) < 0.15;
+  });
+};
+const markerDetail = (sizes) =>
+  (sizes ?? []).map((m) => `${m.name} ${m.box.toFixed(2)}/${m.ctm.toFixed(2)}`).join(', ');
+
 // Where a gesture lands: the centre of the solar pane's plot.
 const plotCentre = () =>
   page.evaluate(() => {
-    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
-      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
-    );
+    const pane = window.findSolarPane();
     const r = pane.querySelector('.plot-box svg').getBoundingClientRect();
     return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
   });
@@ -302,9 +330,7 @@ check(
 
 // Drag commits per input event and must move the planets.
 await page.evaluate(() => {
-  const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
-    /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
-  );
+  const pane = window.findSolarPane();
   const range = pane?.querySelector('.sliders .slider input[type=range]');
   if (!range) return;
   range.focus();
@@ -337,9 +363,7 @@ check(
 
 // Play animates the scene and is announced.
 await page.evaluate(() => {
-  const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
-    /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
-  );
+  const pane = window.findSolarPane();
   pane?.querySelector('.sliders .slider button.play-btn')?.click();
 });
 await new Promise((r) => setTimeout(r, 1500));
@@ -386,9 +410,7 @@ check('the re-spanned animation still moves', JSON.stringify(p5.dots) !== JSON.s
 
 // Stop keeps the pane.
 await page.evaluate(() => {
-  const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
-    /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
-  );
+  const pane = window.findSolarPane();
   pane?.querySelector('.sliders .slider button.play-btn')?.click();
 });
 await new Promise((r) => setTimeout(r, 400));
@@ -456,9 +478,7 @@ const near = (a, b, tol = 0.01) => Math.abs(a - b) <= b * tol;
 
 const clickPreset = async (name) => {
   await page.evaluate((want) => {
-    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
-      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
-    );
+    const pane = window.findSolarPane();
     [...pane.querySelectorAll('.solar-presets button')].find(
       (b) => b.textContent.trim() === want,
     )?.click();
@@ -469,9 +489,7 @@ const clickPreset = async (name) => {
 // One wheel notch up over the plot: the camera moves half as far back.
 const zoomIn = async () => {
   const spot = await page.evaluate(() => {
-    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
-      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
-    );
+    const pane = window.findSolarPane();
     const r = pane.querySelector('.plot-box svg').getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   });
@@ -482,9 +500,7 @@ const zoomIn = async () => {
 
 const setPlay = async () => {
   await page.evaluate(() => {
-    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
-      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
-    );
+    const pane = window.findSolarPane();
     pane?.querySelector('.sliders .slider button.play-btn')?.click();
   });
   await new Promise((r) => setTimeout(r, 600));
@@ -610,9 +626,7 @@ check(
 await page.setViewport({ width: 390, height: 800 });
 await new Promise((r) => setTimeout(r, 500));
 const narrow = await page.evaluate(() => {
-  const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
-    /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
-  );
+  const pane = window.findSolarPane();
   if (!pane) return null;
   const row = pane.querySelector('.sliders .slider');
   const range = row.querySelector('input[type=range]');
@@ -638,6 +652,12 @@ check(
     ? `epoch "${narrow.epoch}", value "${narrow.value}", track ${narrow.rangeWidth.toFixed(0)} px, jd shown ${narrow.jdShown}, overflows ${narrow.overflows}`
     : 'no solar pane',
 );
+const narrowMarkers = await markerSizes();
+check(
+  'the markers stay 4 px (planets) and 6 px (Sun) in the narrow 390 px pane',
+  markersExact(narrowMarkers),
+  markerDetail(narrowMarkers),
+);
 await page.setViewport({ width: 1280, height: 900 });
 await new Promise((r) => setTimeout(r, 300));
 
@@ -655,15 +675,27 @@ check(
 const centre = await plotCentre();
 await page.mouse.move(centre.x, centre.y);
 const beforeWheel = await pane();
+const markersBeforeWheel = await markerSizes();
 for (let i = 0; i < 2; i++) {
   await page.mouse.wheel({ deltaY: -120 });
   await new Promise((r) => setTimeout(r, 300));
 }
 const afterWheel = await pane();
+const markersAfterWheel = await markerSizes();
 check(
   'wheel over the solar pane zooms the system in',
   beforeWheel.viewW > 0 && afterWheel.viewW < beforeWheel.viewW * 0.8,
   `frame width ${beforeWheel.viewW} -> ${afterWheel.viewW}`,
+);
+check(
+  'the solar markers render at 4 px (planets) and 6 px (Sun) in CSS px',
+  markersExact(markersBeforeWheel),
+  markerDetail(markersBeforeWheel),
+);
+check(
+  'the markers keep their 4 px / 6 px size after the wheel zooms the system in',
+  markersExact(markersAfterWheel),
+  markerDetail(markersAfterWheel),
 );
 const scrollYAfterWheel = await scrollYNow();
 check(
@@ -685,9 +717,7 @@ check(
 // zooms the scene.
 const pinchCentre = await plotCentre();
 const pinch = await page.evaluate(({ x, y }) => {
-  const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
-    /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
-  );
+  const pane = window.findSolarPane();
   const svg = pane.querySelector('.plot-box svg');
   const touch = (id, dx) => new Touch({ identifier: id, target: svg, clientX: x + dx, clientY: y });
   const fire = (type, touches) => {
@@ -729,9 +759,7 @@ check(
 // longer scrolls the page (the default action of an arrow key on a focused
 // element) and logs no passive-listener message.
 const focused = await page.evaluate(() => {
-  const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
-    /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
-  );
+  const pane = window.findSolarPane();
   const svg = pane.querySelector('.plot-box svg');
   svg.focus();
   return document.activeElement === svg;
@@ -854,9 +882,7 @@ const resultText = () =>
   page.evaluate(() => document.querySelector('#epher-result')?.textContent.trim() ?? '');
 const dragKnob = async (fraction) => {
   await page.evaluate((f) => {
-    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
-      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
-    );
+    const pane = window.findSolarPane();
     const range = pane?.querySelector('.sliders .slider input[type=range]');
     if (!range) return;
     range.focus();
@@ -868,9 +894,7 @@ const dragKnob = async (fraction) => {
 };
 const clickSolarPlay = async () => {
   await page.evaluate(() => {
-    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
-      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
-    );
+    const pane = window.findSolarPane();
     pane?.querySelector('.sliders .slider button.play-btn')?.click();
   });
 };
@@ -1091,9 +1115,7 @@ await wait(600);
 
 const sweepInfo = () =>
   page.evaluate(() => {
-    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
-      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
-    );
+    const pane = window.findSolarPane();
     if (!pane) return null;
     const group = pane.querySelector('.solar-sweep');
     const range = pane.querySelector('.sliders .slider input[type=range]');
@@ -1146,9 +1168,7 @@ const pressedSweep = (s) => s?.buttons.find((b) => b.pressed === 'true')?.name ?
 
 const clickSweep = async (name) => {
   await page.evaluate((want) => {
-    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
-      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
-    );
+    const pane = window.findSolarPane();
     [...(pane?.querySelectorAll('.solar-sweep button') ?? [])].find(
       (b) => b.textContent.trim() === want,
     )?.click();
@@ -1257,18 +1277,14 @@ check(
 
 const ensureKnobVisible = async () => {
   await page.evaluate(() => {
-    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
-      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
-    );
+    const pane = window.findSolarPane();
     pane
       ?.querySelector('.sliders .slider input[type=range]')
       ?.scrollIntoView({ block: 'center', inline: 'nearest' });
   });
   await wait(200);
   return page.evaluate(() => {
-    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
-      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
-    );
+    const pane = window.findSolarPane();
     const r = pane.querySelector('.sliders .slider input[type=range]').getBoundingClientRect();
     return { left: r.left, top: r.top, width: r.width, height: r.height };
   });
@@ -1312,9 +1328,7 @@ check(
 
 // A keyboard step keeps the anchored track too.
 await page.evaluate(() => {
-  const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
-    /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
-  );
+  const pane = window.findSolarPane();
   pane?.querySelector('.sliders .slider input[type=range]')?.focus();
 });
 await page.keyboard.press('ArrowRight');

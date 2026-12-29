@@ -32,16 +32,26 @@ ADR-0104 recorded the problem as the follow-up it left open.
 
 ## Decision
 
-- **A solar marker is a fixed number of canvas pixels across, at every
-  zoom.** The SVG renderer's solar parts
-  (`epher_core::graph_svg::solar_parts_in`) take the view box, and each
-  marker's radius in view-box units is `px × 0.5 × (view box width /
-  canvas width)`, the canvas being the export's 640 units
-  (`graph_svg::WIDTH`). A planet is `SOLAR_PLANET_DOT_PX` (4.0) px
-  across and the Sun `SOLAR_SUN_DOT_PX` (6.0) px, whatever the frame
-  or the zoom: the size of a star-chart marker, the Sun a little larger
-  because it is the centre every orbit is drawn around. The dot's
-  *position* still scales with the frame; only its size is fixed.
+- **A solar marker is a fixed number of screen pixels across, at every
+  zoom and in every pane size.** A marker's radius in view-box units
+  is `px × 0.5 / scale`, where `scale` is the drawn scale of the view
+  box in screen pixels per view-box unit: the letterbox scale
+  `min(640 / w, 400 / h)` of the 640×400 export canvas
+  (`graph_svg::solar_export_scale`), and for the live pane the scale
+  measured from its SVG element (`min(css width / view-box width, css
+  height / view-box height)` under `preserveAspectRatio="xMidYMid
+  meet"`). The scale-aware renderer `solar_parts_in_scaled` takes that
+  scale directly. The export (`solar3d_styled_in`) bakes it into the
+  circles' `r` so the document stays self-contained and deterministic;
+  the live pane renders through `solar_parts_in_live`, which tags each
+  circle with `data-dot-px`, and re-applies `r = px × 0.5 / measured
+  scale` after mount and on every resize. The four-argument
+  `solar_parts_in` keeps its contract as the parts for the 640×400
+  export canvas. A planet is `SOLAR_PLANET_DOT_PX` (4.0) px across and
+  the Sun `SOLAR_SUN_DOT_PX` (6.0) px, whatever the frame or the zoom:
+  the size of a star-chart marker, the Sun a little larger because it
+  is the centre every orbit is drawn around. The dot's *position*
+  still scales with the frame; only its size is fixed.
 - **This reverses ADR-0015's projected-unit dot radius for the solar
   markers only.** The 2D points of interest and the 3D positioned
   points outside the solar scene keep the ADR-0015 rule untouched. The
@@ -64,9 +74,14 @@ ADR-0104 recorded the problem as the follow-up it left open.
   `solar3d save` all render through the same solar parts, so the marker
   sizes are the same wherever the scene is drawn.
 - Core test `solar_dots_keep_a_fixed_on_screen_size_at_every_zoom`
-  (`crates/core/tests/graph_svg.rs`) measures every circle's on-screen
-  diameter at the default view, 2× in, and 2× out, and holds each to a
-  fiftieth of a pixel.
+  (`crates/core/tests/graph_svg.rs`) measures every circle's rendered
+  on-screen diameter (`2r × draw scale`) at the default view, 2× in,
+  and 2× out, and holds each to a fiftieth of a pixel; the export test
+  reads the 640×400 document's own group scale, and the scale-aware
+  entry point is tested across several draw scales. The browser
+  regression `scripts/browser/solar-animate.mjs` measures a planet
+  circle and the Sun circle in CSS pixels at two zooms (about 4 px
+  and 6 px).
 - The sizes are constants in core, not a user setting: one marker size
   serves every frame, and the legend already carries nine checkboxes,
   so the pane gains no second marker-size control.

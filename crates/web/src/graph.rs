@@ -29,10 +29,10 @@ pub use epher_core::graph_svg::{
     graph3d_curve_svg_indexed, graph3d_curve_svg_styled, graph3d_svg, graph3d_svg_indexed,
     graph3d_svg_styled, graph_svg, graph_svg_indexed, graph_svg_styled, label, layers_svg,
     palette_curve, polyline_points, scene_parts_indexed, segments, solar3d_styled,
-    solar3d_styled_in, solar_fit_scene, solar_parts_in, solar_view_box, three_d_default_width,
-    three_d_width_range, ticks, trace_nearest, Geometry, LegendEntry, Poi, SvgPalette, TracePoint,
-    BOTTOM, DEFAULT_STROKE_WIDTH, HEIGHT, LEFT, RIGHT, THREE_D_DEFAULT_WIDTH,
-    THREE_D_DEFAULT_WIDTH_MOBILE, THREE_D_PX_PER_WIDTH, TOP, WIDTH,
+    solar3d_styled_in, solar_fit_scene, solar_parts_in, solar_parts_in_live, solar_parts_in_scaled,
+    solar_view_box, three_d_default_width, three_d_width_range, ticks, trace_nearest, Geometry,
+    LegendEntry, Poi, SvgPalette, TracePoint, BOTTOM, DEFAULT_STROKE_WIDTH, HEIGHT, LEFT, RIGHT,
+    THREE_D_DEFAULT_WIDTH, THREE_D_DEFAULT_WIDTH_MOBILE, THREE_D_PX_PER_WIDTH, TOP, WIDTH,
 };
 /// The live 3D renderer's content for a space-curve set (ADR-0054):
 /// the same (view box, markup) contract as [`surface_svg`].
@@ -647,6 +647,56 @@ fn patch_mesh(el: &web_sys::Element, content: &str) -> bool {
     true
 }
 
+/// The CSS pixels one view-box unit draws at in `svg`, its box laid out
+/// by `preserveAspectRatio="xMidYMid meet"`: the smaller of the width and
+/// height ratios between the SVG's CSS box and its viewBox. `None` when
+/// the viewBox is malformed or the element has no laid-out size.
+fn svg_draw_scale(svg: &web_sys::Element) -> Option<f64> {
+    let view_box = svg.get_attribute("viewBox")?;
+    let nums: Vec<f64> = view_box
+        .split_whitespace()
+        .filter_map(|n| n.parse::<f64>().ok())
+        .collect();
+    if nums.len() != 4 || !nums.iter().all(|n| n.is_finite()) || nums[2] <= 0.0 || nums[3] <= 0.0 {
+        return None;
+    }
+    let rect = svg.get_bounding_client_rect();
+    let (w, h) = (rect.width(), rect.height());
+    if !(w.is_finite() && h.is_finite()) || w <= 0.0 || h <= 0.0 {
+        return None;
+    }
+    let scale = (w / nums[2]).min(h / nums[3]);
+    (scale.is_finite() && scale > 0.0).then_some(scale)
+}
+
+/// Re-apply the solar markers' fixed on-screen size (ADR-0105): the live
+/// SVG letterboxes its viewBox into a flexible CSS box, so a circle's
+/// radius in view-box units must be `px * 0.5 / draw scale` for its
+/// diameter to render at `px` CSS pixels. Core's live solar parts tag
+/// each marker with `data-dot-px`; the 640×400 exports bake the same
+/// ratio in through `solar3d_styled_in`.
+fn normalize_solar_dots(svg: &web_sys::Element, g: &web_sys::Element) {
+    let Some(scale) = svg_draw_scale(svg) else {
+        return;
+    };
+    let kids = g.children();
+    for i in 0..kids.length() {
+        let Some(kid) = kids.item(i) else { continue };
+        if kid.tag_name() != "circle" {
+            continue;
+        }
+        let Some(px) = kid
+            .get_attribute("data-dot-px")
+            .and_then(|v| v.parse::<f64>().ok())
+        else {
+            continue;
+        };
+        if px.is_finite() && px > 0.0 {
+            let _ = kid.set_attribute("r", &format!("{}", px * 0.5 / scale));
+        }
+    }
+}
+
 /// Render the plotted surfaces as SVG content: mesh lines per grid row and
 /// column with per-line depth shading (nearer lines more opaque), the
 /// ground square and axes of the first surface on top, all painter-sorted
@@ -701,6 +751,7 @@ pub fn graph3d_html(props: &Graph3DProps) -> Html {
     let last_markup = use_state(|| std::rc::Rc::new(std::cell::RefCell::new(None::<String>)));
     {
         let g_ref = g_ref.clone();
+        let svg_ref = svg_ref.clone();
         let last_markup = last_markup.clone();
         let content = props.content.clone();
         use_effect_with(content, move |content| {
@@ -717,7 +768,47 @@ pub fn graph3d_html(props: &Graph3DProps) -> Html {
             } else {
                 el.set_inner_html(content);
             }
+            // The solar markers are sized from the SVG's actual drawn
+            // scale (ADR-0105), once the new circles exist in the DOM.
+            if let Some(svg) = svg_ref.cast::<web_sys::Element>() {
+                normalize_solar_dots(&svg, &el);
+            }
             *last_markup.borrow_mut() = Some(content.clone());
+        });
+    }
+
+    // The pane's CSS box can change without new content (window resize,
+    // keypad drawer, pane switch): re-apply the solar markers' fixed
+    // on-screen size whenever the live SVG's box resizes (ADR-0105).
+    {
+        let svg_ref = svg_ref.clone();
+        let g_ref = g_ref.clone();
+        use_effect_with((), move |_| {
+            let Some(svg) = svg_ref.cast::<web_sys::Element>() else {
+                return Box::new(|| {}) as Box<dyn FnOnce()>;
+            };
+            if let Some(g) = g_ref.cast::<web_sys::Element>() {
+                normalize_solar_dots(&svg, &g);
+            }
+            let svg_cb = svg.clone();
+            let g_cb = g_ref.clone();
+            let callback = wasm_bindgen::closure::Closure::<
+                dyn FnMut(js_sys::Array, web_sys::ResizeObserver),
+            >::new(move |_entries, _observer| {
+                if let Some(g) = g_cb.cast::<web_sys::Element>() {
+                    normalize_solar_dots(&svg_cb, &g);
+                }
+            });
+            let observer = web_sys::ResizeObserver::new(callback.as_ref().unchecked_ref()).ok();
+            if let Some(observer) = &observer {
+                observer.observe(&svg);
+            }
+            Box::new(move || {
+                if let Some(observer) = &observer {
+                    observer.disconnect();
+                }
+                drop(callback);
+            })
         });
     }
 
