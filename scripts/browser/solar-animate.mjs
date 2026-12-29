@@ -994,6 +994,8 @@ check(
     dotsChanged(n0, n1),
   `epoch "${n0.epoch}" -> "${n1?.epoch}", dots moved ${dotsChanged(n0, n1)}`,
 );
+const nStartJd = jdOf(n1.epoch);
+const nSpan = n1.span;
 await clickSolarPlay();
 await wait(1200);
 const n2 = await pane();
@@ -1007,6 +1009,16 @@ check(
     dotsChanged(n2, n3),
   `value "${n2?.value}" -> "${n3?.value}", dots moved ${dotsChanged(n2, n3)}`,
 );
+let nWrapped = false;
+let nWrapDetail = '';
+for (let i = 0; i < 55 && !nWrapped; i++) {
+  await wait(300);
+  const s = await pane();
+  const jd = jdOf(s?.epoch ?? '');
+  nWrapDetail = `start JD ${nStartJd}, now JD ${jd}, span ${nSpan}`;
+  if (Number.isFinite(jd) && jd < nStartJd - nSpan / 4) nWrapped = true;
+}
+check('the now() pane\'s play wraps at the end of the sweep', nWrapped, nWrapDetail);
 await clickSolarPlay();
 await wait(400);
 const n4 = await pane();
