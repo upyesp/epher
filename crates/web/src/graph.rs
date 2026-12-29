@@ -1020,19 +1020,26 @@ pub fn graph3d_html(props: &Graph3DProps) -> Html {
             {
                 let el = el.clone();
                 let on_orbit = on_orbit.clone();
-                bound.push(gloo_events::EventListener::new(&el, "keydown", move |e| {
-                    if let Some(ke) = e.dyn_ref::<web_sys::KeyboardEvent>() {
-                        let (dyaw, dpitch) = match ke.key().as_str() {
-                            "ArrowLeft" => (-0.15, 0.0),
-                            "ArrowRight" => (0.15, 0.0),
-                            "ArrowUp" => (0.0, 0.15),
-                            "ArrowDown" => (0.0, -0.15),
-                            _ => return,
-                        };
-                        ke.prevent_default();
-                        on_orbit.emit((dyaw, dpitch));
-                    }
-                }));
+                // Non-passive (#455): the arrow keys' preventDefault must
+                // really cancel the page's scroll while the scene rotates.
+                bound.push(gloo_events::EventListener::new_with_options(
+                    &el,
+                    "keydown",
+                    gloo_events::EventListenerOptions::enable_prevent_default(),
+                    move |e| {
+                        if let Some(ke) = e.dyn_ref::<web_sys::KeyboardEvent>() {
+                            let (dyaw, dpitch) = match ke.key().as_str() {
+                                "ArrowLeft" => (-0.15, 0.0),
+                                "ArrowRight" => (0.15, 0.0),
+                                "ArrowUp" => (0.0, 0.15),
+                                "ArrowDown" => (0.0, -0.15),
+                                _ => return,
+                            };
+                            ke.prevent_default();
+                            on_orbit.emit((dyaw, dpitch));
+                        }
+                    },
+                ));
             }
             listeners.set(bound);
         });

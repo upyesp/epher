@@ -374,6 +374,42 @@ check(
   pinchPassive.join(' | '),
 );
 
+// Arrow keys on the focused plot (#455): the keydown listener that rotates
+// the scene is registered non-passively too, so the arrow that rotates no
+// longer scrolls the page (the default action of an arrow key on a focused
+// element) and logs no passive-listener message.
+const focused = await page.evaluate(() => {
+  const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
+    /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
+  );
+  const svg = pane.querySelector('.plot-box svg');
+  svg.focus();
+  return document.activeElement === svg;
+});
+check('the plot takes focus for the arrow keys', focused);
+const beforeArrow = await pane();
+const scrollBeforeArrow = await scrollYNow();
+await page.keyboard.press('ArrowDown');
+await new Promise((r) => setTimeout(r, 400));
+const afterArrow = await pane();
+const scrollAfterArrow = await scrollYNow();
+check(
+  'arrow keys rotate the scene',
+  JSON.stringify(afterArrow.dots) !== JSON.stringify(beforeArrow.dots),
+  `${beforeArrow.dots.length} dots`,
+);
+check(
+  'arrow keys do not scroll the page',
+  scrollAfterArrow === scrollBeforeArrow,
+  `scrollY ${scrollBeforeArrow} -> ${scrollAfterArrow}`,
+);
+const arrowPassive = consoleMessages.filter((m) => PASSIVE_LISTENER.test(m));
+check(
+  'the console carries no passive-listener message after an arrow key',
+  arrowPassive.length === 0,
+  arrowPassive.join(' | '),
+);
+
 await browser.close();
 server.close();
 
