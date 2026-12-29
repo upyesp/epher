@@ -265,6 +265,34 @@ fn solar3d_svg_in_exports_only_the_shown_bodies_in_their_own_frame() {
     assert!(doc.contains("viewBox=\"0 0 640 400\""), "{doc}");
 }
 
+/// With every planet unchecked the plain export still writes the file
+/// (issue #456, ADR-0104): the pinned Sun alone, in the full frame -
+/// the same frame as an all-shown export - where the plain renderer of
+/// the bare scene has nothing to fit.
+#[test]
+fn solar3d_svg_in_keeps_the_full_frame_for_the_sun_alone() {
+    use epher_core::astro::{solar_scene, SUN_BODY};
+    let scene = solar_scene(2459031.5).expect("scene");
+    let view = scene.default_view();
+    let full = epher_core::graph_svg::solar3d_svg(&scene, &view, 1.0).expect("the full scene");
+    let sun_only = scene.shown(&[1, 2, 3, 4, 5, 6, 7, 8, 9, SUN_BODY]);
+    assert!(sun_only.orbits.is_empty(), "the premise: no orbit shown");
+    let doc = epher_core::graph_svg::solar3d_svg_in(&sun_only, &scene, &view, 1.0)
+        .expect("the Sun alone exports");
+    assert_eq!(doc.matches("<circle").count(), 1, "{doc}");
+    assert!(doc.contains("<title>Sun</title>"), "{doc}");
+    assert!(!doc.contains("<polyline"), "no orbit lines: {doc}");
+    assert!(
+        doc.contains("aria-label=\"Solar system: Sun\""),
+        "the accessible name: {doc}"
+    );
+    assert_eq!(
+        solar_export_frame(&doc),
+        solar_export_frame(&full),
+        "the Sun sits in the all-shown frame"
+    );
+}
+
 /// The pinned Sun paints after every planet (ADR-0104): at the
 /// whole-system frame the terrestrial dots sit on the origin, and a Sun
 /// drawn first was covered by Mars's dot.
