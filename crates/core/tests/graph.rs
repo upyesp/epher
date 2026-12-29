@@ -509,10 +509,18 @@ fn scene() -> SolarScene {
 fn the_scene_carries_ten_dots_and_nine_orbits() {
     let s = scene();
     // Sun, Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus,
-    // Neptune, Pluto, Moon, eleven dots total
-    assert_eq!(s.dots.len(), 11, "dots: {:?}", s.dots);
-    // orbits for Mercury..Neptune plus Pluto (the Moon's orbit is a
-    // point at solar-system scale and is not drawn)
+    // Neptune, Pluto - ten dots. The Moon is not in the scene
+    // (ADR-0104): at heliocentric scale it sits on Earth to sub-pixel
+    // distance, so it only overpainted Earth and the Sun, and it was
+    // left behind as an orphan dot when Earth was unchecked.
+    assert_eq!(s.dots.len(), 10, "dots: {:?}", s.dots);
+    assert!(
+        !s.dots.iter().any(|d| d.body == 11),
+        "the Moon has no dot: {:?}",
+        s.dots
+    );
+    // orbits for Mercury..Neptune plus Pluto (the Sun is the focus and
+    // has no orbit)
     assert_eq!(s.orbits.len(), 9, "orbits: {}", s.orbits.len());
     assert_eq!(s.trails.len(), 9);
     // the Sun sits at the origin
@@ -548,14 +556,46 @@ fn planet_dots_sit_at_their_almanac_distances() {
         "neptune r = {}",
         norm(neptune)
     );
-    // the Moon is 0.0026ish from Earth
+    // Earth is an ordinary planet about 1 AU out, with no Moon dot
+    // riding on it
     let earth = s.dots.iter().find(|d| d.body == 3).expect("Earth");
-    let moon = s.dots.iter().find(|d| d.body == 11).expect("Moon");
-    let sep = ((moon.xyz[0] - earth.xyz[0]).powi(2)
-        + (moon.xyz[1] - earth.xyz[1]).powi(2)
-        + (moon.xyz[2] - earth.xyz[2]).powi(2))
-    .sqrt();
-    assert!((0.0024..0.00275).contains(&sep), "earth-moon = {sep} AU");
+    assert!(
+        (0.98..1.02).contains(&norm(earth)),
+        "earth r = {}",
+        norm(earth)
+    );
+}
+
+// ===== The pinned Sun and the one visibility filter (ADR-0104) =====
+
+#[test]
+fn the_sun_is_pinned_and_earth_is_an_ordinary_planet() {
+    use epher_core::astro::{solar_is_pinned, SUN_BODY};
+    let s = scene();
+    assert_eq!(SUN_BODY, 10);
+    assert!(solar_is_pinned(SUN_BODY), "only the Sun is pinned");
+    for body in [1, 2, 3, 4, 5, 6, 7, 8, 9] {
+        assert!(!solar_is_pinned(body), "planet {body} can hide");
+    }
+    // Hiding Earth drops its orbit, trail, and dot like any planet's -
+    // nothing else moves, and no orphan stays behind at its place.
+    let shown = s.shown(&[3]);
+    assert_eq!(shown.dots.len(), 9);
+    assert!(shown.dots.iter().all(|d| d.body != 3), "Earth gone");
+    assert!(shown.orbits.iter().all(|p| p.body != 3));
+    assert!(shown.trails.iter().all(|p| p.body != 3));
+    assert!(shown.dots.iter().any(|d| d.body == 10), "the Sun stays");
+    // A list naming the Sun cannot hide it: every planet off leaves the
+    // Sun alone at the origin, the one dot the pane always draws.
+    let every = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    let sun_only = s.shown(&every);
+    assert_eq!(sun_only.dots.len(), 1);
+    assert_eq!(sun_only.dots[0].body, 10);
+    assert!(sun_only.dots[0].xyz.iter().all(|c| c.abs() < 1e-9));
+    assert!(sun_only.orbits.is_empty());
+    assert!(sun_only.trails.is_empty());
+    // And the empty list is the whole scene.
+    assert_eq!(s.shown(&[]), s);
 }
 
 #[test]

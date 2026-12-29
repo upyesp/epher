@@ -2015,17 +2015,55 @@ iso(december_solstice(2000))
 ```
 
 **Das Sonnensystem in 3D.** Der Befehl `solar3d` zeichnet das ganze
-System: jede Bahn als Kurve, jeder Körper als beschrifteter Punkt, mit
-einer Spur, die zeigt, wo er gerade war:
+System: die Sonne und die neun Planeten (Merkur bis Neptun und Pluto),
+jede Bahn als Kurve, jeden Planeten als Punkt, mit einer verblassenden
+Spur, die zeigt, wo er gerade war und in welche Richtung er sich bewegt.
+Der Mond wird nicht gezeichnet: In diesem Maßstab liegt er innerhalb eines
+Pixels auf der Erde. Die Zeile unter dem Titel nennt den Zeitpunkt, den
+Sie gerade sehen, als UTC-Datum und Uhrzeit mit dem julianischen Datum
+daneben (`2020-07-01 00:00 UTC · JD 2459031.5`), und folgt dem Zeitregler,
+während er sich bewegt:
 
 ```epher
 solar3d jd(2020, 7, 1)
 ```
 
-Geben Sie die Zeit als Konstante an und drücken Sie die Wiedergabetaste,
-um den Planeten zuzusehen: `const t = now(); solar3d t`. Ziehen Sie
-mit der Maus oder nutzen Sie die Pfeiltasten zum Drehen, `clear` zum
-Leeren und `solar3d save file.svg` zum Exportieren.
+Jede Solarfläche hat einen Zeitregler. Ist die Zeit eine Konstante, die
+Sie einstellen können, ist der Regler diese Konstante: Geben Sie die Zeit
+als `const t = now(); solar3d t` an und drücken Sie die Wiedergabetaste,
+um die Planeten zuzusehen. Ein fester Zeitpunkt wie
+`solar3d jd(2020, 7, 1)` oder `solar3d now()` erhält einen eigenen Regler
+mit der Beschriftung `t`, der an den gezeichneten Zeitpunkt gebunden ist:
+Ziehen oder spielen Sie ihn, und die Szene bewegt sich, während Ihr
+Ausdruck genau wie getippt im Verlauf bleibt. Der Wert des Reglers zeigt
+dasselbe Datum und julianische Datum, und seine Spur bleibt beim Ziehen
+stehen (ein Zug verschiebt das Datum proportional zum Zeiger; die Spur
+zentriert sich nur neu, wenn sich die Fläche ändert: ein neuer Ausdruck,
+ein Umschalten in der Legende, eine Voreinstellung, ein Wechsel des
+Durchlaufs oder der Start der Wiedergabe). Die **Sweep**-Steuerung unter dem Zeitregler wählt,
+was ein Wiedergabezyklus abdeckt: **Inner** ist ein Umlauf des Mars,
+**Giants** einer des Jupiter, **All** die äußerste sichtbare Bahn, sodass
+Sie die inneren Planeten beobachten können, während das ganze System
+sichtbar bleibt. Sie startet bei **All** und zeigt an, welcher Bereich
+gilt; ein neuer Solarausdruck oder **Clear graph** setzt sie auf **All**
+zurück.
+
+Die Sonne wird immer angezeigt und hat kein Kästchen; sie wird zuletzt
+gezeichnet, sodass die Planeten sie nie verdecken. Haken Sie einen
+Planeten in der Legende ab, um seine Bahn, Spur und seinen Punkt
+auszublenden (der Rahmen passt sich dem Rest an, und ein **All**-Durchlauf
+folgt), oder nutzen Sie die **Show**-Schaltflächen neben der Legende:
+**Inner** zeigt Merkur bis Mars, **Giants** Jupiter bis Neptun, **All**
+alle Planeten einschließlich Pluto. Die Punkte behalten ihre Größe bei
+jedem Zoom (Planeten 4 Pixel breit, die Sonne 6), sodass hineinzoomen die
+Bahnen öffnet, statt die Planeten zu vergrößern. Ziehen Sie oder nutzen
+Sie die Pfeiltasten zum Drehen, `clear` zum Leeren und
+`solar3d save file.svg`, um das zu exportieren, was die Fläche zeigt, ausgeblendete
+Planeten weggelassen, in der TUI wie in den Apps. Die Zeile unter dem Plot
+sagt dasselbe in Kurzform: ziehen zum Drehen, scrollen oder pinchen zum
+Zoomen, Pfeiltasten zum Drehen, einen Planeten abwählen, um ihn
+auszublenden, der Durchlauf legt fest, was ein Wiedergabezyklus abdeckt,
+und die Wiedergabetaste lässt den Zeitregler laufen.
 
 Die Ephemeride rechnet das Crate solar-ephemeris
 (github.com/Protonmatter/sol), geprüft gegen JPL Horizons; Dank an seinen
@@ -2770,8 +2808,9 @@ bei 3D und dem Sonnensystem die horizontale und vertikale
 Drehgeschwindigkeit. Ein Druck auf das Symbol eines Reglers setzt diesen
 Regler auf seinen Vorgabewert zurück. Jeder Eintrag in der Legende hat
 ein Kästchen, standardmäßig aktiviert: Abhaken blendet eine Kurve, eine
-3D-Fläche, eine Raumkurve oder einen Himmelskörper aus dem Plot, seinen
-besonderen Punkten und dem SVG-Export aus.
+3D-Fläche, eine Raumkurve oder einen Planeten aus dem Plot, seinen
+besonderen Punkten und dem SVG-Export aus (die Sonne ist der einzige
+Eintrag ohne Kästchen: sie wird immer angezeigt).
 
 ```epher
 graph x ^ 2

@@ -32,6 +32,14 @@ animate = تحريك
 animate-stop = إيقاف التحريك
 graph3d-hint = اسحب للتدوير · عجلة الفأرة أو القرص للتقريب · مفاتيح الأسهم للتدوير · منزلق دوران غير صفري يُدير
 solar3d-title = المجموعة الشمسية
+solar3d-sun-pinned = يُعرض دائمًا
+solar3d-knob-label = الوقت (التاريخ اليولياني)
+solar3d-presets-label = إظهار
+solar3d-band-inner = الداخلية
+solar3d-band-giants = العمالقة
+solar3d-band-all = الكل
+solar3d-hint = اسحب للدوران · عجلة الفأرة أو القرص للتقريب · مفاتيح الأسهم للدوران · ألغِ تحديد كوكب لإخفائه · المسح يحدد ما يغطيه دورة تشغيل واحدة · زر التشغيل يشغّل مقبض الوقت
+solar3d-sweep-label = المسح
 answer = الإجابة
 answer-copy = نسخ الإجابة
 answer-copied = تم نسخ الإجابة إلى الحافظة
@@ -843,4 +851,4 @@ web-history-restored = تمت استعادة السجل
 
 # The solar body chooser (issue #315). Machine-translated drafts; a native pass is owed.
 tui-hint-solar =  · v N إخفاء أو إظهار جرم
-tui-solar-guard = الرقم 1-9 أو 0 أو - يخفي أو يظهر جرماً · أي مفتاح آخر يلغي
+tui-solar-guard = الرقم 1-9 يخفي أو يظهر كوكباً · أي مفتاح آخر يلغي

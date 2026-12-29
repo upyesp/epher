@@ -32,6 +32,14 @@ animate = Animar
 animate-stop = Detener animación
 graph3d-hint = Arrastra para girar · rueda o pellizco para hacer zoom · flechas para girar · los deslizadores de rotación no nulos giran
 solar3d-title = Sistema solar
+solar3d-sun-pinned = Siempre visible
+solar3d-knob-label = Hora (fecha juliana)
+solar3d-presets-label = Mostrar
+solar3d-band-inner = Interiores
+solar3d-band-giants = Gigantes
+solar3d-band-all = Todos
+solar3d-hint = Arrastra para orbitar · rueda o pellizco para hacer zoom · flechas para orbitar · desmarca un planeta para ocultarlo · el barrido elige qué cubre un ciclo de reproducción · el botón de reproducción hace avanzar el deslizador de tiempo
+solar3d-sweep-label = Barrido
 answer = Respuesta
 answer-copy = Copiar respuesta
 answer-copied = Respuesta copiada al portapapeles
@@ -844,4 +852,4 @@ web-history-restored = historial restaurado
 
 # The solar body chooser (issue #315). Machine-translated drafts; a native pass is owed.
 tui-hint-solar =  · v N ocultar o mostrar cuerpo
-tui-solar-guard = Tecla 1-9, 0 o - oculta o muestra un cuerpo · cualquier otra tecla cancela
+tui-solar-guard = Tecla 1-9 oculta o muestra un planeta · cualquier otra tecla cancela

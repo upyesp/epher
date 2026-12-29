@@ -89,3 +89,13 @@ the web pane's draw-environment rule.
   script and asserts the knob spans a month, a drag moves the planets,
   and play animates and is announced; TUI regressions pin the
   script-shaped, interactive, and historical-span behaviors.
+
+> *Amended by ADR-0109 (2026-12-29):* the time knob is no longer the
+> privilege of a pane whose expression names a constant. Every solar
+> pane has one: the constant rows when the expression refers to tunable
+> constants, otherwise a synthetic anonymous `t` knob bound to the
+> scene's instant (`solar3d jd(2020, 7, 1)` and `solar3d now()` scrub
+> and play too), and its track stays anchored while it is scrubbed
+> instead of re-centring on every input. The window is the sweep
+> band's (ADR-0107). This ADR's proportionate step, the ~24 s cycle
+> and the reduced-motion press stand unchanged.

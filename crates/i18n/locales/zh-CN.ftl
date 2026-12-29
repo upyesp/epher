@@ -32,6 +32,14 @@ animate = 动画
 animate-stop = 停止动画
 graph3d-hint = 拖动旋转 · 滚轮或双指缩放 · 方向键旋转 · 非零旋转滑块持续旋转
 solar3d-title = 太阳系
+solar3d-sun-pinned = 始终显示
+solar3d-knob-label = 时间（儒略日）
+solar3d-presets-label = 显示
+solar3d-band-inner = 内行星
+solar3d-band-giants = 巨行星
+solar3d-band-all = 全部
+solar3d-hint = 拖动环绕 · 滚轮或双指缩放 · 方向键环绕 · 取消勾选某颗行星即可隐藏它 · 扫掠决定一个播放周期覆盖的范围 · 播放键驱动时间滑块
+solar3d-sweep-label = 扫掠
 answer = 答案
 answer-copy = 复制答案
 answer-copied = 答案已复制到剪贴板
@@ -842,4 +850,4 @@ web-history-restored = 历史已恢复
 
 # The solar body chooser (issue #315). Machine-translated drafts; a native pass is owed.
 tui-hint-solar =  · v N 隐藏或显示天体
-tui-solar-guard = 按 1-9、0 或 - 隐藏或显示对应天体 · 其他任意键取消
+tui-solar-guard = 按 1-9 隐藏或显示对应行星 · 其他任意键取消

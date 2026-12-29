@@ -33,6 +33,14 @@ animate = Animieren
 animate-stop = Animation stoppen
 graph3d-hint = Ziehen zum Drehen · Scrollen oder Pinchen zum Zoomen · Pfeiltasten drehen · Rotationsregler ungleich null drehen
 solar3d-title = Sonnensystem
+solar3d-sun-pinned = Immer sichtbar
+solar3d-knob-label = Zeit (Julianisches Datum)
+solar3d-presets-label = Anzeigen
+solar3d-band-inner = Innere
+solar3d-band-giants = Riesen
+solar3d-band-all = Alle
+solar3d-hint = Ziehen zum Drehen · Scrollen oder Pinchen zum Zoomen · Pfeiltasten drehen · einen Planeten abwählen, um ihn auszublenden · die Bereichswahl legt fest, was ein Abspielzyklus abdeckt · die Wiedergabetaste lässt den Zeitregler laufen
+solar3d-sweep-label = Durchlauf
 answer = Antwort
 answer-copy = Antwort kopieren
 answer-copied = Antwort in die Zwischenablage kopiert
@@ -844,4 +852,4 @@ web-history-restored = Verlauf wiederhergestellt
 
 # The solar body chooser (issue #315). Machine-translated drafts; a native pass is owed.
 tui-hint-solar =  · v N Körper ein- oder ausblenden
-tui-solar-guard = Taste 1-9, 0 oder - blendet einen Körper ein oder aus · jede andere Taste bricht ab
+tui-solar-guard = Taste 1-9 blendet einen Planeten ein oder aus · jede andere Taste bricht ab

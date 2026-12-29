@@ -189,6 +189,36 @@ A computed position of a Solar System body (Sun, Moon, planet) at a given
 time, in a stated coordinate frame.
 _Avoid_: almanac, star chart, planetarium
 
+**Time knob**:
+The solar pane's control of the instant it draws: a slider with a play
+button, present on every solar pane whether or not its expression names
+a **Constant**, whose value reads as a calendar date (ADR-0090, ADR-0109).
+_Avoid_: time slider, scrubber, timeline, animation slider
+
+**Epoch line**:
+The line under a solar pane's title naming the instant it draws, as a
+UTC calendar date and time with the Julian Date beside it (ADR-0106).
+_Avoid_: date label, timestamp, caption
+
+**Sweep band**:
+The stretch of time one play cycle of a solar pane's **Time knob** covers,
+named for the planets it is sized to: Inner is one orbit of Mars,
+Giants one orbit of Jupiter, All the outermost orbit shown (ADR-0091,
+ADR-0107).
+_Avoid_: sweep range, time window, playback speed, period
+
+**Frame preset**:
+A named choice (Inner, Giants, All) beside the solar pane's legend that
+ticks the legend's checkboxes to show exactly that group of planets, so
+the frame fits them (ADR-0107).
+_Avoid_: view preset, filter, zoom level, quick view
+
+**Trail**:
+The arc of a planet's own orbit behind its marker, drawn as a wider
+line that fades toward its tail, showing where the planet just was and
+which way it moves (ADR-0015, ADR-0108).
+_Avoid_: path, history, orbit segment, comet tail
+
 **Implicit relation**:
 A graph-family command whose source is an equation in two unknowns
 (`graph x^2 + y^2 == 1`; ADR-0048): the core samples the difference

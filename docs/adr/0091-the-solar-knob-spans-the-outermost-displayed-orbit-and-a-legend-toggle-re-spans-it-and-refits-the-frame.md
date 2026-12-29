@@ -105,3 +105,20 @@ rebuilds the scene in place while the hidden set holds body ids, not
 dot copies. The stored scene stays complete; the display derives from
 a filtered view, so showing a body again restores exactly what was
 hidden.
+
+> *Amended by ADR-0104 (2026-12-29):* the scene has no Moon dot, the
+> Sun is pinned (no checkbox, no key, always drawn - the "hide every
+> body" pane now shows the Sun alone), and the TUI digits are the
+> planets' body numbers `1`..`9` (Mercury..Pluto); `0` and `-` are
+> retired. The span and frame rules of this ADR stand unchanged.
+
+> *Amended by ADR-0107 and ADR-0109 (2026-12-29):* the outermost-shown
+> rule is now the `All` case of a sweep selector: `Inner` pins the
+> cycle to Mars's orbit and `Giants` to Jupiter's, read from the full
+> scene so unchecking the reference body does not change a fixed band
+> (`solar_time_span_for_band`). And the knob's window no longer follows
+> the live value: it is centred on the drawn instant at the last
+> structural change (a fresh submission, a legend toggle, a preset, a
+> band change, the start of play) and stays anchored while scrubbed.
+> The re-span and refit on a legend toggle, the mid-play re-span, and
+> the month fallback stand unchanged.
