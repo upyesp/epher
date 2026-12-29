@@ -130,8 +130,8 @@ pub fn solar_slider_span_shown(
 
 /// The sweep-band window for a solar pane's time knob (#459,
 /// ADR-0107): `Inner` pins one cycle to Mars's orbit and `Giants` to
-/// Jupiter's — reference bodies read from the FULL scene, whatever the
-/// legend hides — while `All` keeps ADR-0091's outermost shown orbit
+/// Jupiter's (reference bodies read from the FULL scene, whatever the
+/// legend hides), while `All` keeps ADR-0091's outermost shown orbit
 /// rule (and the month fallback when nothing is shown). Wraps core's
 /// [`epher_core::astro::solar_time_span_for_band`] so the pane and its
 /// pure tests share one rule.
@@ -146,7 +146,7 @@ pub fn solar_band_span(
 
 /// The anchored-window rule for a solar time knob (#459, ADR-0109,
 /// superseding ADR-0090/0091's value-centred span for the solar knob
-/// only): once a window is drawn it stays put while the user scrubs —
+/// only): once a window is drawn it stays put while the user scrubs;
 /// the live value travels INSIDE the fixed min and max instead of
 /// dragging the track along with it. `anchor` is that frozen `(lo, hi)`;
 /// `None` means the pane has just appeared or a structural change landed

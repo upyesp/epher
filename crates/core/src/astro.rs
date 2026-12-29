@@ -1718,7 +1718,7 @@ pub fn jd_date_time(jd: f64) -> Result<String, EpherError> {
     })
 }
 
-/// A Julian Date as the pane spells it: `JD 2459038.5` - three decimals
+/// A Julian Date as the pane spells it: `JD 2459031.5` - three decimals
 /// at most (about a minute and a half of time), trailing zeros dropped.
 /// One spelling for the epoch line and the knob's value (ADR-0106), so
 /// the two never disagree in precision.
@@ -1737,7 +1737,7 @@ pub fn jd_label(jd: f64) -> String {
 
 /// The solar pane's epoch line (ADR-0106): the calendar date and UTC
 /// clock time beside the Julian Date itself, `2020-07-01 00:00 UTC · JD
-/// 2459038.5` - the date for the astronomer, the JD for the script
+/// 2459031.5` - the date for the astronomer, the JD for the script
 /// that asked for it. A date the conversion refuses degrades to the
 /// Julian Date alone rather than an error on the pane.
 pub fn solar_epoch_label(jd: f64) -> String {

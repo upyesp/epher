@@ -30,7 +30,7 @@
 // The graph gestures are non-passive (#455): a two-notch wheel over the
 // solar pane (and a two-finger pinch, and the arrow keys that rotate the
 // scene) really stop the page's default action, so the page never scrolls
-// (the document is unlocked first — the app is pinned to the viewport,
+// (the document is unlocked first: the app is pinned to the viewport,
 // ADR-0016) and the console logs no passive-listener message.
 // The sweep selector (#459, ADR-0107) beside the knob picks what one
 // knob window / play cycle covers (Inner = Mars's orbit, Giants =
@@ -823,8 +823,8 @@ check(
 
 
 // ---- the time knob on every solar pane (#458, ADR-0109) ------------------
-// A solar pane whose time expression references no tunable constant — a
-// literal `solar3d jd(2020, 7, 1)` or `solar3d now()` — shows one
+// A solar pane whose time expression references no tunable constant (a
+// literal `solar3d jd(2020, 7, 1)` or `solar3d now()`) shows one
 // anonymous time knob named `t`, bound to the scene's own instant. It
 // carries the date value and the accessible name, dragging it rebuilds
 // the scene (the epoch line and the planet dots follow), play animates
@@ -832,7 +832,7 @@ check(
 // anonymous: it defines no session constant and adds nothing to history,
 // so the submitted expression stays as typed. A pane whose time
 // expression does use a tunable constant keeps exactly its constant
-// knob — never a second synthetic one.
+// knob, never a second synthetic one.
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const submit = async (text) => {
   await page.evaluate((value) => {
@@ -1050,7 +1050,7 @@ check(
   `result "${nt}"`,
 );
 
-// A constant-knob solar pane still shows exactly one knob — the constant
+// A constant-knob solar pane still shows exactly one knob: the constant
 // itself, never a second synthetic `t`. The constant is defined
 // interactively so it really is a session constant, not a script-scoped
 // one that evaporates.
