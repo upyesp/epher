@@ -1660,17 +1660,6 @@ impl SolarBand {
             SolarBand::All => Vec::new(),
         }
     }
-
-    /// The band's name as the selector prints it (untranslated, like the
-    /// planets' names; the frontends may localize it through their own
-    /// catalogs).
-    pub fn name(self) -> &'static str {
-        match self {
-            SolarBand::Inner => "Inner",
-            SolarBand::Giants => "Giants",
-            SolarBand::All => "All",
-        }
-    }
 }
 
 /// The slider/play window for a solar pane's time knob under a sweep

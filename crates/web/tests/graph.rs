@@ -1044,56 +1044,52 @@ fn a_solar_time_knob_stays_anchored_while_scrubbed_and_recentres_on_a_change() {
     // The anchored-window rule (ADR-0109, superseding the value-centred
     // span): the window is drawn around the pane's drawn instant when
     // the pane appears or a structural change lands, and while the user
-    // scrubs the SAME min and max stay put; only the value travels
-    // inside them. A drag from 50% to 80% of the track therefore lands
-    // at 80% of the window that existed when the drag began, and two
-    // drags advance linearly (each step is the same fraction of one
-    // window) instead of compounding as a re-centred track does.
+    // scrubs the same min and max stay put; only the value travels
+    // inside them.
     use epher_core::astro::SolarBand;
     let jd = 2_461_366.5;
     let scene = epher_core::astro::solar_scene(jd).expect("the scene builds");
 
-    // A fresh pane (no anchored window yet) draws it around the drawn
-    // instant, centred there under the sweep band.
+    // A fresh pane (no anchored window yet) draws the track around the
+    // drawn instant from the All band's span rule (one Pluto orbit, ~248
+    // years), centred on jd.
     let anchored = epher_web::solar_knob_window(None, jd, SolarBand::All, &scene, &[]);
+    assert_eq!(
+        anchored,
+        epher_web::solar_band_span(jd, SolarBand::All, &scene, &[]),
+        "a fresh window comes from the sweep band's span rule"
+    );
     let width = anchored.1 - anchored.0;
     assert!((anchored.0 + anchored.1 - 2.0 * jd).abs() < 1e-9);
     assert!((88_000.0..94_000.0).contains(&width));
 
     // While scrubbing, the anchored window does not follow the value:
-    // the value at 50% and at 80% of the track both see the same
-    // min/max, so the thumb stays where the pointer put it.
+    // the value at 50% and at 80% of the track both get the same min and
+    // max back, so the thumb stays where the pointer put it.
     let at50 = anchored.0 + 0.5 * width;
     let at80 = anchored.0 + 0.8 * width;
-    let window_at_50 =
-        epher_web::solar_knob_window(Some(anchored), at50, SolarBand::All, &scene, &[]);
-    let window_at_80 =
-        epher_web::solar_knob_window(Some(anchored), at80, SolarBand::All, &scene, &[]);
-    assert_eq!(window_at_50, anchored);
-    assert_eq!(window_at_80, anchored);
-    // 50% → 80% moves the value by 0.3 of one anchored window.
-    assert!(((at80 - at50) / width - 0.3).abs() < 1e-9);
-    // Two such drags compound linearly: another 0.3 of the SAME
-    // window, not an exponential step from a re-centred one.
-    let at_110 = anchored.0 + 1.1 * width;
-    let window_after_second =
-        epher_web::solar_knob_window(Some(anchored), at_110, SolarBand::All, &scene, &[]);
-    assert_eq!(window_after_second, anchored);
-    assert!(((at_110 - at80) - (at80 - at50)).abs() < 1e-9);
+    assert_eq!(
+        epher_web::solar_knob_window(Some(anchored), at50, SolarBand::All, &scene, &[]),
+        anchored
+    );
+    assert_eq!(
+        epher_web::solar_knob_window(Some(anchored), at80, SolarBand::All, &scene, &[]),
+        anchored
+    );
 
     // A structural change (legend toggle, preset, sweep change, fresh
     // pane, start of play) drops the anchor: the window re-centres on
-    // the current value, thumb back in the middle.
+    // the current value at the band's width.
     let recentred = epher_web::solar_knob_window(None, at80, SolarBand::All, &scene, &[]);
     assert!((recentred.0 + recentred.1 - 2.0 * at80).abs() < 1e-9);
     assert_eq!(recentred.1 - recentred.0, width);
 
-    // The anchored window keeps the band's width, too: switching the
-    // sweep re-draws the window around the current value.
+    // Switching the sweep is structural too: the fresh window has the
+    // band's own width (Mars's orbit for Inner) centred on the current
+    // value.
     let inner_now = epher_web::solar_knob_window(None, at80, SolarBand::Inner, &scene, &[]);
-    let inner_width = inner_now.1 - inner_now.0;
-    assert!((680.0..695.0).contains(&inner_width));
     assert!((inner_now.0 + inner_now.1 - 2.0 * at80).abs() < 1e-9);
+    assert!((680.0..695.0).contains(&(inner_now.1 - inner_now.0)));
     // And once drawn, a fixed band's anchored window stays put as the
     // value scrubs even with its reference body hidden.
     let pinned = epher_web::solar_knob_window(

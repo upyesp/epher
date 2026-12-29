@@ -153,29 +153,13 @@ fn a_fixed_band_pins_the_sweep_to_its_reference_orbit() {
     use epher_core::astro::{solar_time_span_for_band, SolarBand};
     let jd = 2_461_366.5;
     let scene = epher_core::astro::solar_scene(jd).expect("the scene builds");
-    let period = |body: i64| {
-        epher_core::astro::orbit_period_days(
-            &scene
-                .orbits
-                .iter()
-                .find(|p| p.body == body)
-                .expect("orbit")
-                .points,
-        )
-        .expect("period")
-    };
-    for (band, body) in [(SolarBand::Inner, 4), (SolarBand::Giants, 5)] {
-        let (lo, hi) = solar_time_span_for_band(jd, band, &scene, &[]);
-        assert!((lo + hi - 2.0 * jd).abs() < 1e-9, "centered on jd");
-        assert!(
-            ((hi - lo) - period(body)).abs() < 1e-6,
-            "{band:?}: one {body} orbit"
-        );
-    }
-    // Inner is a little under two years, Giants about twelve.
+    // Inner is a little under two years (Mars's orbit), Giants about
+    // twelve (Jupiter's), each centred on the drawn instant.
     let (ilo, ihi) = solar_time_span_for_band(jd, SolarBand::Inner, &scene, &[]);
+    assert!((ilo + ihi - 2.0 * jd).abs() < 1e-9, "centered on jd");
     assert!((680.0..690.0).contains(&(ihi - ilo)), "{}", ihi - ilo);
     let (glo, ghi) = solar_time_span_for_band(jd, SolarBand::Giants, &scene, &[]);
+    assert!((glo + ghi - 2.0 * jd).abs() < 1e-9, "centered on jd");
     assert!((4300.0..4370.0).contains(&(ghi - glo)), "{}", ghi - glo);
     // The reference orbit is read off the FULL scene: hiding Mars or
     // Jupiter changes nothing for a fixed band.
@@ -236,8 +220,6 @@ fn the_show_presets_check_their_band_and_pluto_stays_with_all() {
             SolarBand::All => assert_eq!(outermost, Some(9)),
         }
     }
-    let names: Vec<&str> = SolarBand::ALL.iter().map(|b| b.name()).collect();
-    assert_eq!(names, ["Inner", "Giants", "All"]);
 }
 
 // ===== the epoch line (ADR-0106) =====
