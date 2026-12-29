@@ -2758,3 +2758,32 @@ fn solar3d_save_writes_only_the_planets_the_pane_shows() {
     assert!(doc.contains("viewBox=\"0 0 640 400\""), "{doc}");
     assert!(doc.contains("<style>"), "{doc}");
 }
+
+/// Story #456/2: with every planet unchecked the file holds the pinned
+/// Sun alone in the full frame - the frame of an all-shown export, as
+/// the pane and the web export draw it.
+#[test]
+fn solar3d_save_keeps_the_full_frame_for_the_sun_alone() {
+    let (mut app, keep) = a_solar_app();
+    let (store, _keep2) = scratch_store();
+    let all_shown = save_solar(&mut app, &store, keep.path(), "all.svg");
+    assert_eq!(all_shown.matches("<circle").count(), 10, "{all_shown}");
+    // every planet unchecked: the pane shows the Sun alone
+    for ordinal in 1..=9 {
+        assert!(app.solar_toggle(ordinal), "planet {ordinal} toggles");
+    }
+    assert_eq!(app.solar_visible().expect("scene").dots.len(), 1);
+    let doc = save_solar(&mut app, &store, keep.path(), "sun.svg");
+    assert_eq!(doc.matches("<circle").count(), 1, "{doc}");
+    assert!(doc.contains("<title>Sun</title>"), "{doc}");
+    assert!(
+        doc.contains("aria-label=\"Solar system: Sun\""),
+        "the accessible name: {doc}"
+    );
+    assert!(!doc.contains("<polyline"), "no orbit lines: {doc}");
+    assert_eq!(
+        solar_frame(&doc),
+        solar_frame(&all_shown),
+        "the Sun sits in the all-shown frame"
+    );
+}
