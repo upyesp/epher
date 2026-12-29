@@ -1606,6 +1606,22 @@ pub fn solar3d_svg(
     solar3d_styled(scene, view, stroke_width, SvgPalette::Dark, &[])
 }
 
+/// [`solar3d_svg`] for a legend-filtered scene: `shown` is what the
+/// pane displays (the unchecked bodies already removed) and `full` the
+/// stored scene the frame falls back to when no orbit is shown
+/// ([`solar_fit_scene`]). The plain, unthemed document the TUI's
+/// `solar3d save` writes (issue #456): hidden planets are omitted and
+/// the Sun-only pane exports in the pane's full frame, like the web
+/// export does through [`solar3d_styled_in`].
+pub fn solar3d_svg_in(
+    shown: &crate::astro::SolarScene,
+    full: &crate::astro::SolarScene,
+    view: &View3D,
+    stroke_width: f64,
+) -> Option<String> {
+    solar3d_styled_in(shown, full, view, stroke_width, SvgPalette::Dark, &[])
+}
+
 /// The scene a solar frame is fitted to (ADR-0091, ADR-0104): the
 /// DISPLAYED orbits when the pane shows any - the frame is just big
 /// enough for the outermost orbit still on screen - and otherwise the
