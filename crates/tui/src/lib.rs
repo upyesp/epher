@@ -2638,13 +2638,22 @@ impl App {
         out.message
     }
 
-    /// Write the current solar system scene as a self-contained SVG
-    /// (ADR-0020), from the current orbit pose.
+    /// Write the solar system the pane shows as a self-contained SVG
+    /// (ADR-0020), from the current orbit pose: the planets the legend
+    /// has unchecked stay out of the file, and the frame is the pane's -
+    /// the shown orbits', or the full scene's around the pinned Sun when
+    /// every planet is hidden (issue #456, ADR-0091, ADR-0104). The
+    /// document stays the plain, unthemed one.
     pub fn save_solar_svg(&self, path: &str, localizer: &Localizer) -> String {
         match self.solar.as_ref() {
             Some(scene) => {
                 let plots = epher_shell::plots::Plots::from_scene(scene.clone());
-                let out = plots.save_solar_svg(path, &self.effective_view(), localizer);
+                let out = plots.save_solar_svg_shown(
+                    path,
+                    &self.effective_view(),
+                    &self.solar_hidden,
+                    localizer,
+                );
                 out.message
             }
             None => localizer.lookup("graph-empty"),
