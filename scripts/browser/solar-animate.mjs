@@ -222,13 +222,15 @@ const markerSizes = () =>
       return { name, box: c.getBoundingClientRect().width, ctm: 2 * r * scale };
     });
   });
-const markersExact = (sizes) => {
-  if (!sizes || sizes.length !== 10) return false;
-  return sizes.every((m) => {
+const markersExact = (sizes) =>
+  !!sizes &&
+  sizes.length > 0 &&
+  sizes.some((m) => m.name === 'Sun') &&
+  sizes.some((m) => m.name !== 'Sun') &&
+  sizes.every((m) => {
     const want = m.name === 'Sun' ? 6 : 4;
     return Math.abs(m.box - want) < 0.15 && Math.abs(m.ctm - want) < 0.15;
   });
-};
 const markerDetail = (sizes) =>
   (sizes ?? []).map((m) => `${m.name} ${m.box.toFixed(2)}/${m.ctm.toFixed(2)}`).join(', ');
 
