@@ -220,22 +220,30 @@ pub fn graph_html(props: &GraphProps) -> Html {
             {
                 let el_closure = el.clone();
                 let on_zoom = on_zoom.clone();
-                bound.push(gloo_events::EventListener::new(&el, "wheel", move |e| {
-                    let Some(we) = e.dyn_ref::<web_sys::WheelEvent>() else {
-                        return;
-                    };
-                    // The page must not scroll while the plot zooms.
-                    we.prevent_default();
-                    let r = el_closure.get_bounding_client_rect();
-                    let (px, py) = to_viewbox(
-                        &el_closure,
-                        we.client_x() as f64 - r.left(),
-                        we.client_y() as f64 - r.top(),
-                    );
-                    // One notch = 1.15× the window; scrolling up zooms in.
-                    let factor = (we.delta_y() / 300.0).exp().clamp(0.5, 2.0);
-                    on_zoom.emit((px, py, factor));
-                }));
+                // Non-passive (#455): gloo-events defaults every listener to
+                // passive, so preventDefault was ignored and the page
+                // scrolled under the zooming plot.
+                bound.push(gloo_events::EventListener::new_with_options(
+                    &el,
+                    "wheel",
+                    gloo_events::EventListenerOptions::enable_prevent_default(),
+                    move |e| {
+                        let Some(we) = e.dyn_ref::<web_sys::WheelEvent>() else {
+                            return;
+                        };
+                        // The page must not scroll while the plot zooms.
+                        we.prevent_default();
+                        let r = el_closure.get_bounding_client_rect();
+                        let (px, py) = to_viewbox(
+                            &el_closure,
+                            we.client_x() as f64 - r.left(),
+                            we.client_y() as f64 - r.top(),
+                        );
+                        // One notch = 1.15× the window; scrolling up zooms in.
+                        let factor = (we.delta_y() / 300.0).exp().clamp(0.5, 2.0);
+                        on_zoom.emit((px, py, factor));
+                    },
+                ));
             }
             {
                 let el_closure = el.clone();
