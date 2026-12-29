@@ -1297,6 +1297,56 @@
       margin-inline-end: 0.2em;
       border-top-width: 2px;
     }
+    /* The solar legend row (ADR-0107): the legend takes the left and the
+       frame presets (Inner, Giants, All) sit beside it, on one line with
+       the legend's first row. Narrow panes wrap the presets under the
+       legend rather than squeezing the checkboxes. */
+    .solar-legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 0.25rem 0.9rem;
+    }
+    .solar-legend-row .legend-solar {
+      flex: 1 1 18rem;
+      min-width: 0;
+    }
+    .solar-presets {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.3rem;
+      margin-block: 0.2rem 0.35rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .solar-presets-label {
+      margin-inline-end: 0.1rem;
+    }
+    /* The preset buttons are text controls (the legend checkboxes stay
+       the single source of truth): --text on --panel (>= 4.5:1) with the
+       --border outline (>= 3:1), 32px tall so the target clears WCAG
+       2.5.8, and the shared accent focus ring. */
+    .solar-presets button {
+      min-height: 32px;
+      padding: 0.15rem 0.6rem;
+      font: inherit;
+      color: var(--text);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .solar-presets button:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .solar-presets button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      box-shadow: none;
+    }
     @media (max-width: 700px) {
       .legend-solar {
         grid-template-columns: repeat(2, minmax(0, 1fr));
