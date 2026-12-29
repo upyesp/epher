@@ -34,6 +34,7 @@ animate-stop = Parar animação
 graph3d-hint = Arraste para rodar · roda ou pinça para ampliar · setas para rodar · cursores de rotação não nulos rodam
 solar3d-title = Sistema solar
 solar3d-sun-pinned = Sempre visível
+solar3d-knob-label = Hora (data juliana)
 answer = Resposta
 answer-copy = Copiar resposta
 answer-copied = Resposta copiada para a área de transferência

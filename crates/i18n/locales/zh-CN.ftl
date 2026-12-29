@@ -33,6 +33,7 @@ animate-stop = 停止动画
 graph3d-hint = 拖动旋转 · 滚轮或双指缩放 · 方向键旋转 · 非零旋转滑块持续旋转
 solar3d-title = 太阳系
 solar3d-sun-pinned = 始终显示
+solar3d-knob-label = 时间（儒略日）
 answer = 答案
 answer-copy = 复制答案
 answer-copied = 答案已复制到剪贴板

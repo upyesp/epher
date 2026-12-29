@@ -34,6 +34,7 @@ animate-stop = Animation stoppen
 graph3d-hint = Ziehen zum Drehen · Scrollen oder Pinchen zum Zoomen · Pfeiltasten drehen · Rotationsregler ungleich null drehen
 solar3d-title = Sonnensystem
 solar3d-sun-pinned = Immer sichtbar
+solar3d-knob-label = Zeit (Julianisches Datum)
 answer = Antwort
 answer-copy = Antwort kopieren
 answer-copied = Antwort in die Zwischenablage kopiert

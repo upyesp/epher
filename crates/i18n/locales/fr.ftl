@@ -34,6 +34,7 @@ animate-stop = Arrêter l'animation
 graph3d-hint = Glisser pour pivoter · molette ou pincement pour zoomer · flèches pour pivoter · curseur de rotation non nul fait tourner
 solar3d-title = Système solaire
 solar3d-sun-pinned = Toujours affiché
+solar3d-knob-label = Heure (date julienne)
 answer = Réponse
 answer-copy = Copier la réponse
 answer-copied = Réponse copiée dans le presse-papiers

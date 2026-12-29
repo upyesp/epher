@@ -33,6 +33,7 @@ animate-stop = Detener animación
 graph3d-hint = Arrastra para girar · rueda o pellizco para hacer zoom · flechas para girar · los deslizadores de rotación no nulos giran
 solar3d-title = Sistema solar
 solar3d-sun-pinned = Siempre visible
+solar3d-knob-label = Hora (fecha juliana)
 answer = Respuesta
 answer-copy = Copiar respuesta
 answer-copied = Respuesta copiada al portapapeles

@@ -458,3 +458,58 @@ fn every_supported_locale_loads() {
         assert_eq!(l.lookup("app-name"), l.lookup("app-name")); // loads without panic
     }
 }
+
+/// Every `solar3d-*` message the English catalog defines must exist in
+/// every locale, as a set equal to en's (the `err-*` rule): the solar
+/// pane's knob accessible name, hint and band labels are accessibility
+/// and UI surfaces, so a missing translation must fail a test, not fall
+/// back to English silently (ADR-0106).
+#[test]
+fn solar3d_messages_exist_in_every_locale() {
+    let en_keys = solar3d_keys(include_str!("../locales/en.ftl"));
+    assert!(
+        en_keys.contains(&"solar3d-knob-label"),
+        "the time knob's accessible name is a catalog key"
+    );
+    let en = Localizer::resolve(Some("en"), &[]);
+    let en_knob = strip_isolates(&en.lookup("solar3d-knob-label"));
+    assert_eq!(en_knob, "Time (Julian Date)", "the English accessible name");
+    for locale in epher_i18n::SUPPORTED_LOCALES {
+        let source = match *locale {
+            "en" => include_str!("../locales/en.ftl"),
+            "zh-CN" => include_str!("../locales/zh-CN.ftl"),
+            "hi" => include_str!("../locales/hi.ftl"),
+            "es" => include_str!("../locales/es.ftl"),
+            "fr" => include_str!("../locales/fr.ftl"),
+            "ar" => include_str!("../locales/ar.ftl"),
+            "de" => include_str!("../locales/de.ftl"),
+            "pt" => include_str!("../locales/pt.ftl"),
+            other => unreachable!("unsupported locale {other}"),
+        };
+        let keys = solar3d_keys(source);
+        let missing: Vec<&str> = en_keys.difference(&keys).copied().collect();
+        let extra: Vec<&str> = keys.difference(&en_keys).copied().collect();
+        assert!(
+            missing.is_empty() && extra.is_empty(),
+            "{locale}'s solar3d-* key set diverges from en: missing {missing:?}, extra {extra:?}"
+        );
+        let l = Localizer::resolve(Some(locale), &[]);
+        let knob = strip_isolates(&l.lookup("solar3d-knob-label"));
+        assert!(!knob.is_empty() && knob != "solar3d-knob-label", "{locale} is missing the knob name");
+        // A real translation, not the English line copied over.
+        assert!(
+            *locale == "en" || knob != en_knob,
+            "{locale} carries the English knob name untranslated: {knob:?}"
+        );
+    }
+}
+
+/// The `solar3d-*` keys one catalog file defines: the first token of
+/// every top-level line, read the way `err_keys` reads the errors.
+fn solar3d_keys(source: &str) -> std::collections::BTreeSet<&str> {
+    source
+        .lines()
+        .filter_map(|l| l.split(' ').next())
+        .filter(|k| k.starts_with("solar3d-"))
+        .collect()
+}

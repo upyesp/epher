@@ -33,6 +33,7 @@ animate-stop = Stop animating
 graph3d-hint = Drag to rotate · scroll or pinch to zoom · arrow keys rotate · non-zero rotation sliders spin
 solar3d-title = Solar system
 solar3d-sun-pinned = Always shown
+solar3d-knob-label = Time (Julian Date)
 answer = Answer
 answer-copy = Copy answer
 answer-copied = Answer copied to the clipboard
