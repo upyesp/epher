@@ -965,3 +965,138 @@ fn a_solar_pane_lists_its_constant_knobs_or_one_anonymous_time_knob() {
         }]
     );
 }
+
+// ===== anchored knob + sweep bands (#459, ADR-0107 / ADR-0109) =====
+
+#[test]
+fn the_sweep_band_pins_the_knob_span_to_its_reference_orbit() {
+    // The sweep selector's pure rule: Inner pins one cycle to Mars's
+    // orbit (~687 days) and Giants to Jupiter's (~4333 days), read from
+    // the FULL scene whatever the legend hides; All keeps ADR-0091's
+    // outermost shown orbit rule and the month fallback when nothing is
+    // shown.
+    use epher_core::astro::SolarBand;
+    let jd = 2_461_366.5;
+    let scene = epher_core::astro::solar_scene(jd).expect("the scene builds");
+
+    let (ilo, ihi) = epher_web::solar_band_span(jd, SolarBand::Inner, &scene, &[]);
+    let inner = ihi - ilo;
+    assert!(
+        (680.0..695.0).contains(&inner),
+        "Inner is Mars's orbit (~687 days): {inner}"
+    );
+    assert!(
+        (ilo + ihi - 2.0 * jd).abs() < 1e-9,
+        "centred on the drawn instant"
+    );
+
+    let (glo, ghi) = epher_web::solar_band_span(jd, SolarBand::Giants, &scene, &[]);
+    let giants = ghi - glo;
+    assert!(
+        (4300.0..4370.0).contains(&giants),
+        "Giants is Jupiter's orbit (~4333 days): {giants}"
+    );
+    assert!(
+        (glo + ghi - 2.0 * jd).abs() < 1e-9,
+        "centred on the drawn instant"
+    );
+
+    // A fixed band ignores the legend: unchecking Mars, Jupiter, or
+    // every planet leaves its reference orbit's span untouched.
+    let none_shown = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    assert_eq!(
+        epher_web::solar_band_span(jd, SolarBand::Inner, &scene, &none_shown),
+        (ilo, ihi)
+    );
+    assert_eq!(
+        epher_web::solar_band_span(jd, SolarBand::Giants, &scene, &none_shown),
+        (glo, ghi)
+    );
+    assert_eq!(
+        epher_web::solar_band_span(jd, SolarBand::Inner, &scene, &[4]),
+        (ilo, ihi)
+    );
+    assert_eq!(
+        epher_web::solar_band_span(jd, SolarBand::Giants, &scene, &[5]),
+        (glo, ghi)
+    );
+
+    // All follows the outermost SHOWN orbit: Pluto with everything
+    // shown, Neptune with Pluto hidden, the month fallback with none.
+    let (alo, ahi) = epher_web::solar_band_span(jd, SolarBand::All, &scene, &[]);
+    assert!(
+        (88_000.0..94_000.0).contains(&(ahi - alo)),
+        "All = Pluto: {}",
+        ahi - alo
+    );
+    let (nlo, nhi) = epher_web::solar_band_span(jd, SolarBand::All, &scene, &[9]);
+    assert!(
+        (58_000.0..62_000.0).contains(&(nhi - nlo)),
+        "All = Neptune: {}",
+        nhi - nlo
+    );
+    let (flo, fhi) = epher_web::solar_band_span(jd, SolarBand::All, &scene, &none_shown);
+    assert_eq!((flo, fhi), solar_slider_span(jd), "the month fallback");
+}
+
+#[test]
+fn a_solar_time_knob_stays_anchored_while_scrubbed_and_recentres_on_a_change() {
+    // The anchored-window rule (ADR-0109, superseding the value-centred
+    // span): the window is drawn around the pane's drawn instant when
+    // the pane appears or a structural change lands, and while the user
+    // scrubs the SAME min and max stay put; only the value travels
+    // inside them. A drag from 50% to 80% of the track therefore lands
+    // at 80% of the window that existed when the drag began, and two
+    // drags advance linearly (each step is the same fraction of one
+    // window) instead of compounding as a re-centred track does.
+    use epher_core::astro::SolarBand;
+    let jd = 2_461_366.5;
+    let scene = epher_core::astro::solar_scene(jd).expect("the scene builds");
+
+    // A fresh pane (no anchored window yet) draws it around the drawn
+    // instant, centred there under the sweep band.
+    let anchored = epher_web::solar_knob_window(None, jd, SolarBand::All, &scene, &[]);
+    let width = anchored.1 - anchored.0;
+    assert!((anchored.0 + anchored.1 - 2.0 * jd).abs() < 1e-9);
+    assert!((88_000.0..94_000.0).contains(&width));
+
+    // While scrubbing, the anchored window does not follow the value:
+    // the value at 50% and at 80% of the track both see the same
+    // min/max, so the thumb stays where the pointer put it.
+    let at50 = anchored.0 + 0.5 * width;
+    let at80 = anchored.0 + 0.8 * width;
+    let window_at_50 =
+        epher_web::solar_knob_window(Some(anchored), at50, SolarBand::All, &scene, &[]);
+    let window_at_80 =
+        epher_web::solar_knob_window(Some(anchored), at80, SolarBand::All, &scene, &[]);
+    assert_eq!(window_at_50, anchored);
+    assert_eq!(window_at_80, anchored);
+    // 50% → 80% moves the value by 0.3 of one anchored window.
+    assert!(((at80 - at50) / width - 0.3).abs() < 1e-9);
+    // Two such drags compound linearly: another 0.3 of the SAME
+    // window, not an exponential step from a re-centred one.
+    let at_110 = anchored.0 + 1.1 * width;
+    let window_after_second =
+        epher_web::solar_knob_window(Some(anchored), at_110, SolarBand::All, &scene, &[]);
+    assert_eq!(window_after_second, anchored);
+    assert!(((at_110 - at80) - (at80 - at50)).abs() < 1e-9);
+
+    // A structural change (legend toggle, preset, sweep change, fresh
+    // pane, start of play) drops the anchor: the window re-centres on
+    // the current value, thumb back in the middle.
+    let recentred = epher_web::solar_knob_window(None, at80, SolarBand::All, &scene, &[]);
+    assert!((recentred.0 + recentred.1 - 2.0 * at80).abs() < 1e-9);
+    assert_eq!(recentred.1 - recentred.0, width);
+
+    // The anchored window keeps the band's width, too: switching the
+    // sweep re-draws the window around the current value.
+    let inner_now = epher_web::solar_knob_window(None, at80, SolarBand::Inner, &scene, &[]);
+    let inner_width = inner_now.1 - inner_now.0;
+    assert!((680.0..695.0).contains(&inner_width));
+    assert!((inner_now.0 + inner_now.1 - 2.0 * at80).abs() < 1e-9);
+    // And once drawn, a fixed band's anchored window stays put as the
+    // value scrubs even with its reference body hidden.
+    let pinned =
+        epher_web::solar_knob_window(Some(inner_now), at80 + 300.0, SolarBand::Inner, &scene, &[4]);
+    assert_eq!(pinned, inner_now);
+}

@@ -128,6 +128,41 @@ pub fn solar_slider_span_shown(
     epher_core::astro::solar_time_span_for(v, &shown)
 }
 
+/// The sweep-band window for a solar pane's time knob (#459,
+/// ADR-0107): `Inner` pins one cycle to Mars's orbit and `Giants` to
+/// Jupiter's — reference bodies read from the FULL scene, whatever the
+/// legend hides — while `All` keeps ADR-0091's outermost shown orbit
+/// rule (and the month fallback when nothing is shown). Wraps core's
+/// [`epher_core::astro::solar_time_span_for_band`] so the pane and its
+/// pure tests share one rule.
+pub fn solar_band_span(
+    centre: f64,
+    band: epher_core::astro::SolarBand,
+    scene: &epher_core::astro::SolarScene,
+    hidden: &[i64],
+) -> (f64, f64) {
+    epher_core::astro::solar_time_span_for_band(centre, band, scene, hidden)
+}
+
+/// The anchored-window rule for a solar time knob (#459, ADR-0109,
+/// superseding ADR-0090/0091's value-centred span for the solar knob
+/// only): once a window is drawn it stays put while the user scrubs —
+/// the live value travels INSIDE the fixed min and max instead of
+/// dragging the track along with it. `anchor` is that frozen `(lo, hi)`;
+/// `None` means the pane has just appeared or a structural change landed
+/// (fresh pane, legend toggle, preset, sweep change, start of play), so
+/// the window is drawn around `value` (the pane's drawn instant) under
+/// the sweep band. Curve knobs never use this rule.
+pub fn solar_knob_window(
+    anchor: Option<(f64, f64)>,
+    value: f64,
+    band: epher_core::astro::SolarBand,
+    scene: &epher_core::astro::SolarScene,
+    hidden: &[i64],
+) -> (f64, f64) {
+    anchor.unwrap_or_else(|| solar_band_span(value, band, scene, hidden))
+}
+
 /// What a solar time knob's value cell says for the Julian Date it
 /// holds (ADR-0106): the calendar date and clock time as the cell's
 /// text, the Julian Date beside it in a muted span, and the pane's
