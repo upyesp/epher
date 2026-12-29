@@ -856,3 +856,248 @@ fn the_solar_knob_resolves_through_the_draw_env_like_the_curve_knobs() {
     let (lo, hi) = epher_web::solar_slider_span(v);
     assert!(hi - lo > 50.0, "a month-wide window, not ±2: {lo}..{hi}");
 }
+
+// ===== the solar pane says when it is: the time knob's value (ADR-0106, #453) =====
+
+#[test]
+fn a_solar_time_knob_shows_the_date_and_time_with_the_julian_date_beside_it() {
+    // The knob's value cell stops printing a bare Julian Date: it names
+    // the calendar date and clock time, the Julian Date sits beside it,
+    // and the cell's title is the pane's epoch label - every piece a
+    // core helper's own spelling, so the knob, the epoch line and the
+    // `date`/`time` builtins can never disagree. JD 2459031.5 is
+    // 2020-07-01 00:00 UTC.
+    let v = epher_web::solar_knob_value(2_459_031.5);
+    assert_eq!(v.date_time, "2020-07-01 00:00");
+    assert_eq!(v.jd.as_deref(), Some("JD 2459031.5"));
+    assert_eq!(v.title, "2020-07-01 00:00 UTC · JD 2459031.5");
+    // One JD spelling: three decimals at most, trailing zeros dropped.
+    let later = epher_web::solar_knob_value(2_461_404.057);
+    assert_eq!(later.date_time, "2026-12-29 13:22");
+    assert_eq!(later.jd.as_deref(), Some("JD 2461404.057"));
+}
+
+#[test]
+fn a_solar_time_knob_degrades_to_the_julian_date_before_the_calendar_epoch() {
+    // A Julian Date the calendar conversion refuses never breaks the
+    // knob: the cell says the Julian Date alone, as the epoch line does.
+    let v = epher_web::solar_knob_value(-1.0);
+    assert_eq!(v.date_time, "JD -1");
+    assert_eq!(v.jd, None, "nothing to put beside the Julian Date");
+    assert_eq!(v.title, "JD -1");
+    // The calendar's own epoch, JD 0, still converts (astronomical
+    // numbering): 1 January -4712 at noon.
+    let epoch = epher_web::solar_knob_value(0.0);
+    assert_eq!(epoch.date_time, "-4712-01-01 12:00");
+}
+
+// ===== the time knob on every solar pane (#458, ADR-0109) =====
+
+#[test]
+fn a_solar_pane_lists_its_constant_knobs_or_one_anonymous_time_knob() {
+    // The rule (#458): a pane with no solar scene lists no time knob; a
+    // solar pane whose time expression references tunable constants
+    // lists exactly those constants and no synthetic knob; a solar pane
+    // whose expression references none - a literal `jd(2020, 7, 1)` or
+    // `now()` - lists one anonymous `t` knob bound to the scene's own
+    // instant.
+    let s = Session::new();
+    assert!(epher_web::solar_pane_knobs(None, false, &s, None).is_empty());
+    assert!(epher_web::solar_pane_knobs(Some("now()"), false, &s, None).is_empty());
+
+    let literal = epher_web::solar_pane_knobs(Some("jd(2020, 7, 1)"), true, &s, None);
+    assert_eq!(
+        literal,
+        vec![epher_web::SolarKnob {
+            name: "t".to_string(),
+            synthetic: true,
+        }],
+        "a literal instant gets the anonymous t knob"
+    );
+    assert_eq!(
+        epher_web::solar_pane_knobs(Some("now()"), true, &s, None),
+        literal,
+        "a literal now() gets the same anonymous t knob"
+    );
+
+    // A constant the user defined: exactly the constant knob, no second
+    // synthetic knob, even when the constant happens to be named `t`.
+    let mut s = Session::new();
+    s.submit_quiet("const t = now()");
+    assert_eq!(
+        epher_web::solar_pane_knobs(Some("t"), true, &s, None),
+        vec![epher_web::SolarKnob {
+            name: "t".to_string(),
+            synthetic: false,
+        }],
+        "the constant knob is not the synthetic one"
+    );
+    s.submit_quiet("const a = 30");
+    assert_eq!(
+        epher_web::solar_pane_knobs(Some("t + a"), true, &s, None),
+        vec![
+            epher_web::SolarKnob {
+                name: "a".to_string(),
+                synthetic: false,
+            },
+            epher_web::SolarKnob {
+                name: "t".to_string(),
+                synthetic: false,
+            },
+        ],
+        "every tunable constant the time expression references gets a knob"
+    );
+
+    // A script-scoped constant evaporates from the session but stays in
+    // the pane's draw-time env: it is still a constant knob, not the
+    // synthetic one.
+    let mut s = Session::new();
+    s.begin_script();
+    s.submit_quiet("const clock = now()");
+    let draw_env = s.env().clone();
+    s.end_script();
+    assert!(s.const_sources().get("clock").is_none());
+    assert_eq!(
+        epher_web::solar_pane_knobs(Some("clock"), true, &s, Some(&draw_env)),
+        vec![epher_web::SolarKnob {
+            name: "clock".to_string(),
+            synthetic: false,
+        }]
+    );
+}
+
+// ===== anchored knob + sweep bands (#459, ADR-0107 / ADR-0109) =====
+
+#[test]
+fn the_sweep_band_pins_the_knob_span_to_its_reference_orbit() {
+    // The sweep selector's pure rule: Inner pins one cycle to Mars's
+    // orbit (~687 days) and Giants to Jupiter's (~4333 days), read from
+    // the FULL scene whatever the legend hides; All keeps ADR-0091's
+    // outermost shown orbit rule and the month fallback when nothing is
+    // shown.
+    use epher_core::astro::SolarBand;
+    let jd = 2_461_366.5;
+    let scene = epher_core::astro::solar_scene(jd).expect("the scene builds");
+
+    let (ilo, ihi) = epher_web::solar_band_span(jd, SolarBand::Inner, &scene, &[]);
+    let inner = ihi - ilo;
+    assert!(
+        (680.0..695.0).contains(&inner),
+        "Inner is Mars's orbit (~687 days): {inner}"
+    );
+    assert!(
+        (ilo + ihi - 2.0 * jd).abs() < 1e-9,
+        "centred on the drawn instant"
+    );
+
+    let (glo, ghi) = epher_web::solar_band_span(jd, SolarBand::Giants, &scene, &[]);
+    let giants = ghi - glo;
+    assert!(
+        (4300.0..4370.0).contains(&giants),
+        "Giants is Jupiter's orbit (~4333 days): {giants}"
+    );
+    assert!(
+        (glo + ghi - 2.0 * jd).abs() < 1e-9,
+        "centred on the drawn instant"
+    );
+
+    // A fixed band ignores the legend: unchecking Mars, Jupiter, or
+    // every planet leaves its reference orbit's span untouched.
+    let none_shown = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    assert_eq!(
+        epher_web::solar_band_span(jd, SolarBand::Inner, &scene, &none_shown),
+        (ilo, ihi)
+    );
+    assert_eq!(
+        epher_web::solar_band_span(jd, SolarBand::Giants, &scene, &none_shown),
+        (glo, ghi)
+    );
+    assert_eq!(
+        epher_web::solar_band_span(jd, SolarBand::Inner, &scene, &[4]),
+        (ilo, ihi)
+    );
+    assert_eq!(
+        epher_web::solar_band_span(jd, SolarBand::Giants, &scene, &[5]),
+        (glo, ghi)
+    );
+
+    // All follows the outermost SHOWN orbit: Pluto with everything
+    // shown, Neptune with Pluto hidden, the month fallback with none.
+    let (alo, ahi) = epher_web::solar_band_span(jd, SolarBand::All, &scene, &[]);
+    assert!(
+        (88_000.0..94_000.0).contains(&(ahi - alo)),
+        "All = Pluto: {}",
+        ahi - alo
+    );
+    let (nlo, nhi) = epher_web::solar_band_span(jd, SolarBand::All, &scene, &[9]);
+    assert!(
+        (58_000.0..62_000.0).contains(&(nhi - nlo)),
+        "All = Neptune: {}",
+        nhi - nlo
+    );
+    let (flo, fhi) = epher_web::solar_band_span(jd, SolarBand::All, &scene, &none_shown);
+    assert_eq!((flo, fhi), solar_slider_span(jd), "the month fallback");
+}
+
+#[test]
+fn a_solar_time_knob_stays_anchored_while_scrubbed_and_recentres_on_a_change() {
+    // The anchored-window rule (ADR-0109, superseding the value-centred
+    // span): the window is drawn around the pane's drawn instant when
+    // the pane appears or a structural change lands, and while the user
+    // scrubs the same min and max stay put; only the value travels
+    // inside them.
+    use epher_core::astro::SolarBand;
+    let jd = 2_461_366.5;
+    let scene = epher_core::astro::solar_scene(jd).expect("the scene builds");
+
+    // A fresh pane (no anchored window yet) draws the track around the
+    // drawn instant from the All band's span rule (one Pluto orbit, ~248
+    // years), centred on jd.
+    let anchored = epher_web::solar_knob_window(None, jd, SolarBand::All, &scene, &[]);
+    assert_eq!(
+        anchored,
+        epher_web::solar_band_span(jd, SolarBand::All, &scene, &[]),
+        "a fresh window comes from the sweep band's span rule"
+    );
+    let width = anchored.1 - anchored.0;
+    assert!((anchored.0 + anchored.1 - 2.0 * jd).abs() < 1e-9);
+    assert!((88_000.0..94_000.0).contains(&width));
+
+    // While scrubbing, the anchored window does not follow the value:
+    // the value at 50% and at 80% of the track both get the same min and
+    // max back, so the thumb stays where the pointer put it.
+    let at50 = anchored.0 + 0.5 * width;
+    let at80 = anchored.0 + 0.8 * width;
+    assert_eq!(
+        epher_web::solar_knob_window(Some(anchored), at50, SolarBand::All, &scene, &[]),
+        anchored
+    );
+    assert_eq!(
+        epher_web::solar_knob_window(Some(anchored), at80, SolarBand::All, &scene, &[]),
+        anchored
+    );
+
+    // A structural change (legend toggle, preset, sweep change, fresh
+    // pane, start of play) drops the anchor: the window re-centres on
+    // the current value at the band's width.
+    let recentred = epher_web::solar_knob_window(None, at80, SolarBand::All, &scene, &[]);
+    assert!((recentred.0 + recentred.1 - 2.0 * at80).abs() < 1e-9);
+    assert_eq!(recentred.1 - recentred.0, width);
+
+    // Switching the sweep is structural too: the fresh window has the
+    // band's own width (Mars's orbit for Inner) centred on the current
+    // value.
+    let inner_now = epher_web::solar_knob_window(None, at80, SolarBand::Inner, &scene, &[]);
+    assert!((inner_now.0 + inner_now.1 - 2.0 * at80).abs() < 1e-9);
+    assert!((680.0..695.0).contains(&(inner_now.1 - inner_now.0)));
+    // And once drawn, a fixed band's anchored window stays put as the
+    // value scrubs even with its reference body hidden.
+    let pinned = epher_web::solar_knob_window(
+        Some(inner_now),
+        at80 + 300.0,
+        SolarBand::Inner,
+        &scene,
+        &[4],
+    );
+    assert_eq!(pinned, inner_now);
+}

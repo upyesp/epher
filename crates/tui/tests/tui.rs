@@ -2502,7 +2502,8 @@ fn the_status_tier_clears_with_the_next_submission() {
     assert!(!app.result_failed());
 }
 
-// ===== per-body visibility toggles (issue #315, the ADR-0091 amendment) =====
+// ===== per-body visibility toggles (issue #315, the ADR-0091 amendment,
+// the pinned Sun and the numbered planets of ADR-0104) =====
 
 fn a_solar_app() -> (App, tempfile::TempDir) {
     let (store, keep) = scratch_store();
@@ -2512,81 +2513,139 @@ fn a_solar_app() -> (App, tempfile::TempDir) {
     let line = app.input().to_string();
     app.submit_line(&line, &store, &localizer);
     assert!(app.solar().is_some(), "the solar pane is up");
-    // The scene's dot order, which the legend numbers and the toggle
-    // ordinals both follow: Sun at the origin, Mercury..Neptune, then
-    // Pluto, then the Moon (eleven dots, no orbits for the Sun or Moon).
-    assert_eq!(app.solar().expect("scene").dots.len(), 11);
-    (app, keep)
-}
-
-#[test]
-fn a_solar_toggle_hides_and_restores_one_body() {
-    let (mut app, _keep) = a_solar_app();
-    let all: Vec<i64> = app
+    // The scene's dot order (ADR-0104): the Sun at the origin, then
+    // Mercury..Neptune, then Pluto - ten dots, no Moon (it sat on Earth
+    // to sub-pixel distance and only overpainted Earth and the Sun).
+    let bodies: Vec<i64> = app
         .solar()
         .expect("scene")
         .dots
         .iter()
         .map(|d| d.body)
         .collect();
-    // Ordinal 2 is the second dot (Mercury); the legend numbers are
-    // the toggles' addresses.
-    assert!(app.solar_toggle(2));
-    let visible = app.solar_visible().expect("scene");
-    assert_eq!(visible.dots.len(), all.len() - 1);
-    assert!(!visible.dots.iter().any(|d| d.body == all[1]), "dot gone");
-    assert!(
-        !visible.orbits.iter().any(|p| p.body == all[1]),
-        "orbit gone with the body"
-    );
-    assert!(
-        !visible.trails.iter().any(|p| p.body == all[1]),
-        "trail gone with the body"
-    );
-    // The legend drops the hidden body and keeps the fixed numbering.
-    let legend = epher_tui::solar_legend(app.solar().expect("scene"), app.solar_hidden());
-    assert_eq!(legend.len(), all.len() - 1);
-    assert!(!legend.iter().any(|l| l.contains("Mercury")));
-    assert!(
-        legend[1].starts_with("3 "),
-        "the third body keeps its number: {legend:?}"
-    );
-    // Toggling again restores the whole scene.
-    assert!(app.solar_toggle(2));
-    let visible = app.solar_visible().expect("scene");
-    assert_eq!(visible.dots.len(), all.len());
-    assert_eq!(
-        epher_tui::solar_legend(app.solar().expect("scene"), app.solar_hidden()).len(),
-        all.len()
-    );
+    assert_eq!(bodies, vec![10, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    (app, keep)
 }
 
 #[test]
-fn solar_toggles_are_independent_and_one_body_can_remain_alone() {
+fn a_solar_toggle_hides_and_restores_one_planet() {
     let (mut app, _keep) = a_solar_app();
-    assert!(app.solar_toggle(10), "Pluto, the tenth dot");
-    assert!(app.solar_toggle(11), "the Moon, the eleventh dot");
-    let visible = app.solar_visible().expect("scene");
-    assert_eq!(visible.dots.len(), 9);
-    assert!(!visible.dots.iter().any(|d| d.body == 9), "Pluto gone");
-    assert!(!visible.dots.iter().any(|d| d.body == 11), "Moon gone");
-    // Every other body can hide too, and one body can remain alone.
-    for ordinal in 2..=9 {
-        assert!(app.solar_toggle(ordinal));
-    }
-    assert!(app.solar_toggle(1), "the Sun, the first dot");
-    assert!(app.solar_visible().expect("scene").dots.is_empty());
+    let all = app.solar_visible().expect("scene").dots.len();
+    // Ordinal 1 is Mercury, the first HIDEABLE dot and body number 1;
+    // the legend numbers are the toggles' addresses.
     assert!(app.solar_toggle(1));
+    let visible = app.solar_visible().expect("scene");
+    assert_eq!(visible.dots.len(), all - 1);
+    assert!(!visible.dots.iter().any(|d| d.body == 1), "dot gone");
+    assert!(
+        !visible.orbits.iter().any(|p| p.body == 1),
+        "orbit gone with the planet"
+    );
+    assert!(
+        !visible.trails.iter().any(|p| p.body == 1),
+        "trail gone with the planet"
+    );
+    // The legend lists the Sun by name first and drops the hidden
+    // planet while every other keeps its number.
+    let legend = epher_tui::solar_legend(app.solar().expect("scene"), app.solar_hidden());
+    assert_eq!(legend.len(), all - 1);
+    assert_eq!(legend[0], "Sun", "the pinned Sun carries no number");
+    assert!(!legend.iter().any(|l| l.contains("Mercury")));
+    assert!(
+        legend[1].starts_with("2 "),
+        "Venus keeps its number 2: {legend:?}"
+    );
+    // Toggling again restores the whole scene.
+    assert!(app.solar_toggle(1));
+    let visible = app.solar_visible().expect("scene");
+    assert_eq!(visible.dots.len(), all);
+    let legend = epher_tui::solar_legend(app.solar().expect("scene"), app.solar_hidden());
+    assert_eq!(legend.len(), all);
+    assert_eq!(legend[1], "1 Mercury");
+    assert_eq!(legend[9], "9 Pluto");
+}
+
+#[test]
+fn earth_is_an_ordinary_planet() {
+    let (mut app, _keep) = a_solar_app();
+    // Body 3 is Earth: unchecking it drops its orbit, trail and dot
+    // and leaves no orphan behind at its place (the Moon used to stay
+    // behind as a lone dot when Earth went - ADR-0104).
+    assert!(app.solar_toggle(3));
+    let visible = app.solar_visible().expect("scene");
+    assert!(!visible.dots.iter().any(|d| d.body == 3));
+    assert_eq!(visible.dots.len(), 9);
+    assert!(
+        !visible.dots.iter().any(|d| d.body == 11),
+        "no Moon dot lingering where Earth was"
+    );
+    assert!(app.solar_toggle(3));
+    assert_eq!(app.solar_visible().expect("scene").dots.len(), 10);
+}
+
+#[test]
+fn the_sun_is_pinned_and_never_leaves_the_pane() {
+    let (mut app, _keep) = a_solar_app();
+    // No ordinal names the Sun: 0 is not an address, and the ordinals
+    // run 1..9 over the planets only.
+    assert!(!app.solar_toggle(0));
+    // Hide every planet: the Sun alone remains, and the pane still
+    // draws it (the ADR-0039 empty pane is gone for solar).
+    for ordinal in 1..=9 {
+        assert!(app.solar_toggle(ordinal), "planet {ordinal} toggles");
+    }
     let visible = app.solar_visible().expect("scene");
     assert_eq!(visible.dots.len(), 1);
     assert_eq!(visible.dots[0].body, 10);
-    // And every toggle comes back.
-    for ordinal in 2..=9 {
+    assert!(visible.orbits.is_empty());
+    assert!(visible.trails.is_empty());
+    let legend = epher_tui::solar_legend(app.solar().expect("scene"), app.solar_hidden());
+    assert_eq!(legend, vec!["Sun".to_string()]);
+    let rendered = epher_tui::render_solar_ascii(&visible, &app.effective_view(), 60, 20);
+    assert!(rendered.contains('O'), "the Sun draws alone:\n{rendered}");
+    assert!(rendered.contains('S'), "and is lettered:\n{rendered}");
+    // Nothing left to hide; every toggle comes back.
+    assert!(!app.solar_toggle(10), "past the last planet");
+    for ordinal in 1..=9 {
         assert!(app.solar_toggle(ordinal));
     }
-    assert!(app.solar_toggle(10));
-    assert!(app.solar_toggle(11));
-    assert_eq!(app.solar_visible().expect("scene").dots.len(), 11);
+    assert_eq!(app.solar_visible().expect("scene").dots.len(), 10);
+}
+
+#[test]
+fn solar_toggles_are_independent_and_one_planet_can_remain_alone() {
+    let (mut app, _keep) = a_solar_app();
+    // Pluto (9) and the Moon's old key are gone; Jupiter (5) stays.
+    assert!(app.solar_toggle(9), "Pluto, body 9");
+    assert!(app.solar_toggle(1));
+    assert!(app.solar_toggle(2));
+    assert!(app.solar_toggle(3));
+    assert!(app.solar_toggle(4));
+    assert!(app.solar_toggle(6));
+    assert!(app.solar_toggle(7));
+    assert!(app.solar_toggle(8));
+    let visible = app.solar_visible().expect("scene");
+    assert_eq!(visible.dots.len(), 2);
+    assert_eq!(visible.dots[0].body, 10);
+    assert_eq!(visible.dots[1].body, 5);
+    let legend = epher_tui::solar_legend(app.solar().expect("scene"), app.solar_hidden());
+    assert_eq!(legend, vec!["Sun".to_string(), "5 Jupiter".to_string()]);
+    // And every toggle comes back.
+    for ordinal in [1, 2, 3, 4, 6, 7, 8, 9] {
+        assert!(app.solar_toggle(ordinal));
+    }
+    assert_eq!(app.solar_visible().expect("scene").dots.len(), 10);
+}
+
+#[test]
+fn the_chooser_digits_are_the_planet_numbers() {
+    // `1`..`9` address Mercury..Pluto; `0` and `-` (Pluto and the Moon
+    // before ADR-0104) and anything else name nothing.
+    assert_eq!(epher_tui::solar_toggle_ordinal('1'), Some(1));
+    assert_eq!(epher_tui::solar_toggle_ordinal('9'), Some(9));
+    assert_eq!(epher_tui::solar_toggle_ordinal('0'), None);
+    assert_eq!(epher_tui::solar_toggle_ordinal('-'), None);
+    assert_eq!(epher_tui::solar_toggle_ordinal('v'), None);
 }
 
 #[test]
@@ -2594,8 +2653,8 @@ fn a_new_solar_expression_resets_the_hidden_set() {
     let (store, _keep) = scratch_store();
     let localizer = epher_i18n::Localizer::resolve(Some("en"), &[]);
     let (mut app, _keep2) = a_solar_app();
-    assert!(app.solar_toggle(2));
-    assert_eq!(app.solar_visible().expect("scene").dots.len(), 10);
+    assert!(app.solar_toggle(1));
+    assert_eq!(app.solar_visible().expect("scene").dots.len(), 9);
     // The web's rule (issue #315): a fresh plot checks every box again.
     app.set_input("solar3d jd(2021, 3, 14)");
     let line = app.input().to_string();
@@ -2604,6 +2663,7 @@ fn a_new_solar_expression_resets_the_hidden_set() {
         app.solar_visible().expect("scene").dots.len(),
         app.solar().expect("scene").dots.len()
     );
+    assert!(app.solar_hidden().is_empty());
 }
 
 #[test]
@@ -2615,9 +2675,9 @@ fn a_toggle_out_of_range_is_a_noop() {
     app.set_input("solar3d jd(2020, 7, 1)");
     let line = app.input().to_string();
     app.submit_line(&line, &store, &localizer);
-    let count = app.solar().expect("scene").dots.len();
-    assert!(!app.solar_toggle(count + 1), "past the last dot");
-    assert!(!app.solar_toggle(0), "0 is ordinal 10, not a fallback");
+    let count = app.solar_visible().expect("scene").dots.len();
+    assert!(!app.solar_toggle(10), "past the last planet (9)");
+    assert!(!app.solar_toggle(0), "0 is no planet's number");
     assert_eq!(app.solar_visible().expect("scene").dots.len(), count);
     // The `clear` spelling empties the pane; toggles stay harmless.
     app.set_input("solar3d clear");
@@ -2625,4 +2685,138 @@ fn a_toggle_out_of_range_is_a_noop() {
     app.submit_line(&line, &store, &localizer);
     assert!(app.solar().is_none());
     assert!(!app.solar_toggle(1));
+}
+
+// ===== solar3d save writes what the pane shows (issue #456: the
+// ADR-0091 frame rule, the pinned Sun of ADR-0104) =====
+
+/// Drive `solar3d save <dir>/<name>` through the TUI's own command path
+/// and return the document it wrote.
+fn save_solar(
+    app: &mut App,
+    store: &DocStore<FsStore>,
+    dir: &std::path::Path,
+    name: &str,
+) -> String {
+    let localizer = Localizer::resolve(Some("en"), &[]);
+    let svg = dir.join(name);
+    app.set_input(&format!("solar3d save {}", svg.display()));
+    let line = app.input().to_string();
+    app.submit_line(&line, store, &localizer);
+    assert!(
+        app.result().contains(svg.display().to_string().as_str()),
+        "the result names the saved file: {}",
+        app.result()
+    );
+    std::fs::read_to_string(&svg).unwrap()
+}
+
+/// The frame a solar export drew in: the transform that maps the scene
+/// group's view box onto the 640×400 canvas. Two documents with the same
+/// frame share it.
+fn solar_frame(doc: &str) -> &str {
+    const KEY: &str = "<g transform=\"";
+    let at = doc.find(KEY).expect("a framed scene group");
+    doc[at + KEY.len()..]
+        .split('"')
+        .next()
+        .expect("the transform")
+}
+
+/// Story #456/1: the file the TUI saves matches the pane - a planet the
+/// legend has unchecked loses its orbit, trail, dot and caption in the
+/// document too, while the Sun and every other shown planet remain.
+#[test]
+fn solar3d_save_writes_only_the_planets_the_pane_shows() {
+    let (mut app, keep) = a_solar_app();
+    let (store, _keep2) = scratch_store();
+    // Earth (3) and Mars (4) unchecked, as the pane's `v` chooser leaves
+    // them.
+    assert!(app.solar_toggle(3));
+    assert!(app.solar_toggle(4));
+    assert_eq!(app.solar_visible().expect("scene").dots.len(), 8);
+    let doc = save_solar(&mut app, &store, keep.path(), "solar.svg");
+    // neither Earth nor Mars is named or drawn
+    assert!(!doc.contains("Earth"), "{doc}");
+    assert!(!doc.contains("Mars"), "{doc}");
+    assert_eq!(doc.matches("<circle").count(), 8, "{doc}");
+    // the Sun and every other shown planet remain
+    for name in [
+        "Sun", "Mercury", "Venus", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto",
+    ] {
+        assert!(
+            doc.contains(&format!("<title>{name}</title>")),
+            "{name} stays: {doc}"
+        );
+    }
+    assert!(
+        doc.contains("aria-label=\"Solar system: Sun, Mercury, Venus, Jupiter, Saturn, Uranus, Neptune, Pluto\""),
+        "the accessible name lists the shown bodies only: {doc}"
+    );
+    // the same plain, unthemed document the TUI has always written
+    assert!(doc.starts_with("<svg "), "{doc}");
+    assert!(doc.contains("viewBox=\"0 0 640 400\""), "{doc}");
+    assert!(doc.contains("<style>"), "{doc}");
+}
+
+/// Story #456/2: with every planet unchecked the file holds the pinned
+/// Sun alone in the full frame - the frame of an all-shown export, as
+/// the pane and the web export draw it.
+#[test]
+fn solar3d_save_keeps_the_full_frame_for_the_sun_alone() {
+    let (mut app, keep) = a_solar_app();
+    let (store, _keep2) = scratch_store();
+    let all_shown = save_solar(&mut app, &store, keep.path(), "all.svg");
+    assert_eq!(all_shown.matches("<circle").count(), 10, "{all_shown}");
+    // every planet unchecked: the pane shows the Sun alone
+    for ordinal in 1..=9 {
+        assert!(app.solar_toggle(ordinal), "planet {ordinal} toggles");
+    }
+    assert_eq!(app.solar_visible().expect("scene").dots.len(), 1);
+    let doc = save_solar(&mut app, &store, keep.path(), "sun.svg");
+    assert_eq!(doc.matches("<circle").count(), 1, "{doc}");
+    assert!(doc.contains("<title>Sun</title>"), "{doc}");
+    assert!(
+        doc.contains("aria-label=\"Solar system: Sun\""),
+        "the accessible name: {doc}"
+    );
+    assert!(!doc.contains("<polyline"), "no orbit lines: {doc}");
+    assert_eq!(
+        solar_frame(&doc),
+        solar_frame(&all_shown),
+        "the Sun sits in the all-shown frame"
+    );
+}
+
+/// Story #456/3: with no solar scene - before one is drawn, and after
+/// `solar3d clear` - the save says the graph is empty and writes
+/// nothing, as it always has.
+#[test]
+fn solar3d_save_with_no_scene_reports_the_empty_graph_and_writes_nothing() {
+    let (store, keep) = scratch_store();
+    let localizer = Localizer::resolve(Some("en"), &[]);
+    let mut app = App::default();
+    let svg = keep.path().join("never.svg");
+    let save = |app: &mut App| {
+        app.set_input(&format!("solar3d save {}", svg.display()));
+        let line = app.input().to_string();
+        app.submit_line(&line, &store, &localizer);
+    };
+    // before any scene is drawn
+    assert!(app.solar().is_none());
+    save(&mut app);
+    assert_eq!(app.result(), "Nothing is plotted");
+    assert!(!svg.exists(), "nothing is written");
+    // and once a scene was drawn and cleared again
+    app.set_input("solar3d jd(2020, 7, 1)");
+    let line = app.input().to_string();
+    app.submit_line(&line, &store, &localizer);
+    assert!(app.solar().is_some());
+    app.set_input("solar3d clear");
+    let line = app.input().to_string();
+    app.submit_line(&line, &store, &localizer);
+    assert!(app.solar().is_none());
+    save(&mut app);
+    assert_eq!(app.result(), "Nothing is plotted");
+    assert!(!svg.exists(), "nothing is written");
 }

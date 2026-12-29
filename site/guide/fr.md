@@ -2027,17 +2027,54 @@ iso(december_solstice(2000))
 ```
 
 **Le système solaire en 3D.** La commande `solar3d` dessine tout le
-système : chaque orbite en courbe, chaque corps en point étiqueté, avec
-une traînée montrant d'où il vient :
+système : le Soleil et les neuf planètes (de Mercure à Neptune, et
+Pluton), chaque orbite en courbe, chaque planète en point, avec une
+traînée qui s'efface et montre où elle était et dans quelle direction elle
+se déplace. La Lune n'est pas dessinée : à cette échelle, elle se trouve
+sur la Terre à un pixel près. La ligne sous le titre nomme l'instant que
+vous regardez, sous forme de date et d'heure UTC avec le jour julien à
+côté (`2020-07-01 00:00 UTC · JD 2459031.5`), et suit le curseur de temps
+quand il bouge :
 
 ```epher
 solar3d jd(2020, 7, 1)
 ```
 
-Donnez le temps sous forme de constante et appuyez sur le bouton lecture
-pour voir les planètes bouger : `const t = now(); solar3d t`. Glissez
-ou utilisez les flèches pour pivoter, `clear` pour vider, et
-`solar3d save file.svg` pour exporter.
+Chaque panneau solaire a un curseur de temps. Si le temps est une
+constante que vous pouvez régler, le curseur est cette constante :
+donnez le temps sous la forme `const t = now(); solar3d t` et appuyez sur
+le bouton lecture pour voir les planètes bouger. Un temps littéral tel
+que `solar3d jd(2020, 7, 1)` ou `solar3d now()` reçoit son propre curseur,
+étiqueté `t`, lié à l'instant dessiné : faites-le glisser ou lancer la
+lecture et la scène bouge, tandis que votre expression reste dans
+l'historique exactement comme vous l'avez écrite. La valeur du curseur se
+lit comme la même date et le même jour julien, et sa piste reste immobile
+lorsque vous faites glisser (un glissement déplace la date proportionnellement
+au pointeur ; la piste ne se recentre que lorsque le panneau change : une
+nouvelle expression, une case de légende, un préréglage, un changement de
+balayage ou le début de la lecture). Le contrôle **Sweep** sous le curseur
+de temps choisit ce que couvre un cycle de lecture : **Inner** est une
+orbite de Mars, **Giants** une de Jupiter, **All** l'orbite la plus externe
+à l'écran, pour que vous puissiez regarder les planètes intérieures voyager
+tout en gardant tout le système en vue. Il démarre sur **All** et indique
+quelle bande est active ; une nouvelle expression solaire ou **Clear graph**
+le remet sur **All**.
+
+Le Soleil est toujours affiché et n'a pas de case ; il est dessiné en
+dernier, pour que les planètes ne le recouvrent jamais. Décochez une
+planète dans la légende pour masquer son orbite, sa traînée et son point
+(le cadre se réajuste à ce qui reste, et un balayage **All** suit), ou
+utilisez les boutons **Show** à côté de la légende : **Inner** montre de
+Mercure à Mars, **Giants** de Jupiter à Neptune, **All** toutes les
+planètes y compris Pluton. Les points gardent leur taille à chaque zoom
+(les planètes 4 pixels, le Soleil 6), si bien que zoomer ouvre les orbites
+au lieu d'agrandir les planètes. Glissez ou utilisez les flèches pour
+pivoter, `clear` pour vider, et `solar3d save file.svg` pour exporter ce
+que le panneau montre, planètes masquées exclues, dans la TUI comme dans
+les applications. La ligne sous le tracé résume la même chose : glisser
+pour pivoter, molette ou pincement pour zoomer, flèches pour pivoter,
+décocher une planète pour la masquer, le balayage choisit ce que couvre un
+cycle de lecture, et le bouton de lecture fait tourner le curseur de temps.
 
 L'éphéméride est calculée par le crate solar-ephemeris
 (github.com/Protonmatter/sol), validé contre JPL Horizons ; merci à son
@@ -2783,8 +2820,9 @@ valeur), plus le zoom sur chaque tracé et, sur les vues 3D et solaires,
 la vitesse de rotation horizontale et verticale. Appuyer sur l'icône
 d'un curseur le ramène à sa valeur par défaut. Chaque entrée de légende
 a une case à cocher, cochée par défaut : la décocher masque une courbe,
-une surface 3D, une courbe de l'espace ou un corps solaire du tracé, de
-ses points d'intérêt et de l'export SVG.
+une surface 3D, une courbe de l'espace ou une planète du tracé, de ses
+points d'intérêt et de l'export SVG (le Soleil est la seule entrée sans
+case à cocher : il est toujours affiché).
 
 ```epher
 graph x ^ 2

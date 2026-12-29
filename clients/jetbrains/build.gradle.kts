@@ -31,7 +31,7 @@ plugins {
 // scripts/check-version-lock checks, and CI passes -PpluginVersion so
 // the packaged version always matches the release it pairs with.
 group = "io.epher"
-version = providers.gradleProperty("pluginVersion").getOrElse("0.9.50")
+version = providers.gradleProperty("pluginVersion").getOrElse("0.9.51")
 
 repositories {
     mavenCentral()

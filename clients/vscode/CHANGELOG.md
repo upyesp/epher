@@ -5,6 +5,30 @@ language changes independently; the extension bundles the shared
 grammar, snippets, and the WebAssembly language server of whatever
 epher release built it.
 
+## 0.9.51 - 2026-12-29
+
+The solar system in 3D pane is now built for reading like an
+astronomer's chart. The line under the title names the instant you
+are looking at as a UTC date and time beside its Julian Date, and the
+time knob reads the same way instead of a bare number. Every solar
+pane has a time knob now, a literal such as `solar3d jd(2020, 7, 1)`
+or `solar3d now()` included: its knob is labelled `t` and bound to
+the drawn instant, while your expression stays in the history exactly
+as typed. Dragging the knob moves the date in proportion to the
+pointer and the track stays still, instead of re-centring on every
+move; it re-centres only when the pane changes (a new expression, a
+legend toggle, a preset, a sweep change, or the start of play). A new
+Sweep control under the knob chooses what one play cycle covers:
+Inner is one orbit of Mars, Giants one of Jupiter, All the outermost
+orbit on screen. The legend gains Show buttons for the same bands.
+The Moon is no longer drawn (at this scale it sits on Earth to within
+a pixel), the Sun is always shown and has no checkbox, and every
+other planet toggles like Earth does. Planet dots stay 4 pixels
+across and the Sun 6 at every zoom, trails fade with their age, and
+zooming the plot no longer scrolls the page. `solar3d save` in the
+terminal writes what the pane shows, hidden planets left out, in the
+pane's frame.
+
 ## 0.9.50 - 2026-12-28
 
 A packaging release: the language and every editor behave exactly as in

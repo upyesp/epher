@@ -1353,16 +1353,67 @@ fn letterboxed_3d_svg(
 
 /// Body colours for the solar system view, shared by this renderer and
 /// the live legends: visible against the dark default theme at better
-/// than 3:1 (ADR-0009), one hue per body, the Sun and Moon distinct.
+/// than 3:1 (ADR-0009), one hue per body, the Sun distinct.
 pub fn solar_color(body: i64) -> &'static str {
     crate::astro::body_color(body)
 }
 
-/// The scene as SVG parts: every orbit and trail as a depth-sorted
-/// polyline (painter's order, far-to-near), then the positioned dots on
-/// top with depth-scaled radii and `<title>` accessible names (the
-/// ADR-0015 amendment's labelled points). Returns the view box and the
-/// part markup, the same contract as [`surface_parts`].
+/// A planet's marker, in canvas pixels across (ADR-0105): a dot keeps
+/// this on-screen size at every zoom, 4 px like a star-chart marker, so
+/// the inner planets stay separate dots at the whole-system frame and
+/// never swallow the pane when the frame tightens.
+pub const SOLAR_PLANET_DOT_PX: f64 = 4.0;
+/// The Sun's marker (ADR-0105), a little larger than a planet's: the
+/// body every orbit is drawn around reads as the centre at a glance.
+pub const SOLAR_SUN_DOT_PX: f64 = 6.0;
+/// The trail behind each planet (ADR-0108) splits into this many
+/// chunks; the fade steps up per chunk from [`SOLAR_TRAIL_MIN_FADE`] at
+/// the tail to the orbit's own opacity at the dot.
+pub const SOLAR_TRAIL_CHUNKS: usize = 6;
+/// The trail's faintest opacity, as a fraction of the orbit's.
+pub const SOLAR_TRAIL_MIN_FADE: f64 = 0.12;
+/// The trail's stroke width as a multiple of the orbit's.
+pub const SOLAR_TRAIL_WIDTH: f64 = 1.6;
+
+/// The four numbers of a `"x y w h"` view box: a malformed string falls
+/// back to the 640×400 canvas so callers always get a usable frame.
+fn parse_view_box(view_box: &str) -> (f64, f64, f64, f64) {
+    let mut it = view_box.split_whitespace();
+    if let (Some(a), Some(b), Some(c), Some(d)) = (it.next(), it.next(), it.next(), it.next()) {
+        if let (Ok(a), Ok(b), Ok(c), Ok(d)) = (
+            a.parse::<f64>(),
+            b.parse::<f64>(),
+            c.parse::<f64>(),
+            d.parse::<f64>(),
+        ) {
+            if a.is_finite()
+                && b.is_finite()
+                && c.is_finite()
+                && d.is_finite()
+                && c > 0.0
+                && d > 0.0
+            {
+                return (a, b, c, d);
+            }
+        }
+    }
+    (0.0, 0.0, WIDTH, HEIGHT)
+}
+
+/// The scale a 640×400 export draws a solar scene's view box at
+/// (`preserveAspectRatio="xMidYMid meet"`): the smaller of the width and
+/// height ratios, in canvas pixels per view-box unit.
+pub fn solar_export_scale(view_box: &str) -> f64 {
+    let (_, _, w, h) = parse_view_box(view_box);
+    (WIDTH / w).min(HEIGHT / h)
+}
+
+/// The scene as SVG parts: every orbit as a depth-sorted polyline
+/// (painter's order, far-to-near), each planet's fading trail behind it,
+/// then the positioned dots on top at a fixed on-screen size with
+/// `<title>` accessible names (the ADR-0015 amendment's labelled points,
+/// the ADR-0105 markers). Returns the view box and the part markup, the
+/// same contract as [`surface_parts`].
 pub fn solar_parts(
     scene: &crate::astro::SolarScene,
     view: &View3D,
@@ -1425,46 +1476,150 @@ pub fn solar_view_box(scene: &crate::astro::SolarScene, view: &View3D) -> Option
 
 /// Draw the scene inside an explicit viewBox (ADR-0038): the pane's
 /// legend filters the bodies but keeps the full scene's frame, so the
-/// view never jumps when a body is hidden.
+/// view never jumps when a body is hidden. The dots are drawn whatever
+/// the orbit set: with every planet unchecked the Sun still sits at the
+/// centre of the frame (ADR-0104 - the pane is never empty).
+///
+/// The dots have a FIXED ON-SCREEN SIZE (ADR-0105): a marker `px`
+/// across ([`SOLAR_PLANET_DOT_PX`], [`SOLAR_SUN_DOT_PX`]) gets radius
+/// `px * 0.5 / scale` in view-box units, where `scale` is the drawn
+/// scale in screen pixels per view-box unit. This four-argument entry
+/// point is the 640×400 export canvas ([`solar_export_scale`]); pass
+/// the measured live scale to [`solar_parts_in_scaled`] instead. A
+/// planet is a marker, not geometry, and at the inner-system frame the
+/// old projected-unit radius (the ADR-0015 orthographic amendment) grew
+/// until the dots covered the pane. The trail behind each planet is a
+/// fading, thicker stroke (ADR-0108): the arc splits into chunks whose
+/// opacity ramps from faint at the tail to the orbit's own at the dot.
 pub fn solar_parts_in(
     scene: &crate::astro::SolarScene,
     view: &View3D,
     stroke_width: f64,
     view_box: &str,
 ) -> Option<(String, String)> {
+    let scale = solar_export_scale(view_box);
+    solar_parts_drawn(scene, view, stroke_width, view_box, scale, false)
+}
+
+/// [`solar_parts_in`] for a caller that knows the drawn scale: `px_per_unit`
+/// is how many screen pixels one view-box unit is drawn at (`min(canvas
+/// width / view-box width, canvas height / view-box height)` with
+/// `preserveAspectRatio="xMidYMid meet"`). Every marker's radius is
+/// `px * 0.5 / px_per_unit` view-box units, so it renders `px` screen
+/// pixels across at any zoom or frame (ADR-0105).
+pub fn solar_parts_in_scaled(
+    scene: &crate::astro::SolarScene,
+    view: &View3D,
+    stroke_width: f64,
+    view_box: &str,
+    px_per_unit: f64,
+) -> Option<(String, String)> {
+    solar_parts_drawn(scene, view, stroke_width, view_box, px_per_unit, false)
+}
+
+/// [`solar_parts_in`] for the live web pane: each solar marker carries
+/// `data-dot-px` with its target on-screen diameter so the component can
+/// re-apply the radius from the SVG's measured draw scale after mount and
+/// on resize (ADR-0105). The baked radius uses the export scale as a
+/// fallback until that pass runs; the exported documents use
+/// [`solar_parts_in_scaled`] and need no marker attribute.
+pub fn solar_parts_in_live(
+    scene: &crate::astro::SolarScene,
+    view: &View3D,
+    stroke_width: f64,
+    view_box: &str,
+) -> Option<(String, String)> {
+    let scale = solar_export_scale(view_box);
+    solar_parts_drawn(scene, view, stroke_width, view_box, scale, true)
+}
+
+fn solar_parts_drawn(
+    scene: &crate::astro::SolarScene,
+    view: &View3D,
+    stroke_width: f64,
+    view_box: &str,
+    px_per_unit: f64,
+    live_markers: bool,
+) -> Option<(String, String)> {
     use crate::graph::{project_space_curve, project_world_dot};
     struct Line {
         points: Vec<(f64, f64)>,
         depth: f64,
         color: &'static str,
+        /// A trail chunk's fade (0 = its tail, 1 = the dot); `None` for
+        /// an orbit, which keeps the plain depth shading.
+        trail: Option<f64>,
     }
     let mut lines: Vec<Line> = Vec::new();
-    for path in scene.orbits.iter().chain(scene.trails.iter()) {
+    for path in scene.orbits.iter() {
         for run in project_space_curve(&path.points, view) {
             lines.push(Line {
                 points: run.points,
                 depth: run.depth,
                 color: solar_color(path.body),
+                trail: None,
             });
         }
     }
-    if lines.is_empty() {
-        return None;
+    for path in scene.trails.iter() {
+        for run in project_space_curve(&path.points, view) {
+            // At most SOLAR_TRAIL_CHUNKS chunks of equal length (a
+            // short arc gets fewer, one segment at least). Chunks share
+            // their end point, so the stroke never gaps at a boundary;
+            // the fade steps up per chunk from the tail's faint fraction
+            // to the orbit's own opacity at the dot.
+            let n = run.points.len();
+            if n < 2 {
+                continue;
+            }
+            let wanted = SOLAR_TRAIL_CHUNKS.min(n - 1);
+            let chunk = ((n - 1) as f64 / wanted as f64).ceil() as usize;
+            let count = ((n - 1) as f64 / chunk as f64).ceil() as usize;
+            let mut start = 0;
+            let mut k = 0;
+            while start + 1 < n {
+                let end = (start + chunk).min(n - 1);
+                let progress = if count > 1 {
+                    k as f64 / (count as f64 - 1.0)
+                } else {
+                    1.0
+                };
+                lines.push(Line {
+                    points: run.points[start..=end].to_vec(),
+                    depth: run.depth,
+                    color: solar_color(path.body),
+                    trail: Some(progress),
+                });
+                start = end;
+                k += 1;
+            }
+        }
     }
     // Painter's order across every body: far lines first.
     lines.sort_by(|a, b| b.depth.total_cmp(&a.depth));
-    let depths: Vec<f64> = lines.iter().map(|l| l.depth).collect();
-    let z_min = depths.iter().cloned().fold(f64::INFINITY, f64::min);
-    let z_max = depths.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+    let z_min = lines.iter().map(|l| l.depth).fold(f64::INFINITY, f64::min);
+    let z_max = lines
+        .iter()
+        .map(|l| l.depth)
+        .fold(f64::NEG_INFINITY, f64::max);
     let span = z_max - z_min;
     let mut parts = String::new();
     for line in &lines {
-        let t = if span < 1e-9 {
+        let near = if span < 1e-9 {
             1.0
         } else {
             ((line.depth - z_min) / span).clamp(0.0, 1.0)
         };
-        let opacity = 0.4 + 0.55 * t;
+        let (fade, width) = match line.trail {
+            // The tail starts faint and the head reaches the orbit's own
+            // opacity, on a stroke wider than the orbit it rides.
+            None => (1.0, 1.0),
+            Some(progress) => (
+                SOLAR_TRAIL_MIN_FADE + (1.0 - SOLAR_TRAIL_MIN_FADE) * progress,
+                SOLAR_TRAIL_WIDTH,
+            ),
+        };
+        let opacity = (0.4 + 0.55 * near) * fade;
         let points = line
             .points
             .iter()
@@ -1472,24 +1627,55 @@ pub fn solar_parts_in(
             .collect::<Vec<_>>()
             .join(" ");
         parts.push_str(&format!(
-            "<polyline points=\"{points}\" fill=\"none\" stroke=\"{}\" stroke-opacity=\"{opacity:.3}\" stroke-width=\"{:.2}\" vector-effect=\"non-scaling-stroke\"/>",
+            "<polyline points=\"{points}\" fill=\"none\" stroke=\"{}\" stroke-opacity=\"{opacity:.3}\" stroke-width=\"{:.2}\" stroke-linecap=\"round\" vector-effect=\"non-scaling-stroke\"/>",
             line.color,
-            THREE_D_PX_PER_WIDTH * stroke_width
+            THREE_D_PX_PER_WIDTH * stroke_width * width
         ));
     }
+    // Screen pixels per view-box unit: the scale the caller draws the
+    // view box at. A marker's radius in view-box units divided by this
+    // scale is its rendered radius; a non-finite or zero scale falls back
+    // to the 640×400 export canvas.
+    let px_per_unit = if px_per_unit.is_finite() && px_per_unit > 0.0 {
+        px_per_unit
+    } else {
+        solar_export_scale(view_box)
+    };
     // Positioned dots on top, each with an accessible name. The radius
-    // is fixed in projected units, so it scales exactly with the view
-    // window: zoom never changes a dot relative to the geometry around
-    // it (the ADR-0015 orthographic amendment).
+    // is fixed ON SCREEN (ADR-0105): planets 4 px across, the Sun 6, at
+    // every zoom, printed in full because at a deep zoom the radius is
+    // a few thousandths of a unit and a rounded print would resize the
+    // marker - the ADR-0015 orthographic amendment's
+    // projected-unit radius is reversed for these markers (the 2D/3D
+    // point rules are untouched). The pinned Sun paints last
+    // (ADR-0104): at the whole-system frame the terrestrial dots sit
+    // within a few pixels of the origin, and a Sun drawn first was
+    // covered by Mars - the one body the pane promises to show has to
+    // win that stack.
     let mut dots_out = String::new();
-    for dot in &scene.dots {
+    let mut ordered: Vec<&crate::astro::SolarDot> = scene.dots.iter().collect();
+    ordered.sort_by_key(|d| crate::astro::solar_is_pinned(d.body));
+    for dot in ordered {
         if let Some((x, y, _zp)) = project_world_dot(dot.xyz[0], dot.xyz[1], dot.xyz[2], view) {
-            let radius = 3.0_f64;
-            dots_out.push_str(&format!(
-                "<circle cx=\"{x:.3}\" cy=\"{y:.3}\" r=\"{radius:.2}\" fill=\"{}\"><title>{}</title></circle>",
-                solar_color(dot.body),
-                crate::astro::body_name(dot.body),
-            ));
+            let px = if crate::astro::solar_is_pinned(dot.body) {
+                SOLAR_SUN_DOT_PX
+            } else {
+                SOLAR_PLANET_DOT_PX
+            };
+            let radius = px * 0.5 / px_per_unit;
+            if live_markers {
+                dots_out.push_str(&format!(
+                    "<circle cx=\"{x:.3}\" cy=\"{y:.3}\" r=\"{radius}\" data-dot-px=\"{px}\" fill=\"{}\"><title>{}</title></circle>",
+                    solar_color(dot.body),
+                    crate::astro::body_name(dot.body),
+                ));
+            } else {
+                dots_out.push_str(&format!(
+                    "<circle cx=\"{x:.3}\" cy=\"{y:.3}\" r=\"{radius}\" fill=\"{}\"><title>{}</title></circle>",
+                    solar_color(dot.body),
+                    crate::astro::body_name(dot.body),
+                ));
+            }
         }
     }
     parts.push_str(&dots_out);
@@ -1507,6 +1693,39 @@ pub fn solar3d_svg(
     solar3d_styled(scene, view, stroke_width, SvgPalette::Dark, &[])
 }
 
+/// [`solar3d_svg`] for a legend-filtered scene: `shown` is what the
+/// pane displays (the unchecked bodies already removed) and `full` the
+/// stored scene the frame falls back to when no orbit is shown
+/// ([`solar_fit_scene`]). The plain, unthemed document the TUI's
+/// `solar3d save` writes (issue #456): hidden planets are omitted and
+/// the Sun-only pane exports in the pane's full frame, like the web
+/// export does through [`solar3d_styled_in`].
+pub fn solar3d_svg_in(
+    shown: &crate::astro::SolarScene,
+    full: &crate::astro::SolarScene,
+    view: &View3D,
+    stroke_width: f64,
+) -> Option<String> {
+    solar3d_styled_in(shown, full, view, stroke_width, SvgPalette::Dark, &[])
+}
+
+/// The scene a solar frame is fitted to (ADR-0091, ADR-0104): the
+/// DISPLAYED orbits when the pane shows any - the frame is just big
+/// enough for the outermost orbit still on screen - and otherwise the
+/// FULL scene, so a pane with every planet hidden keeps its frame
+/// around the pinned Sun instead of collapsing onto a point. The pane
+/// and every export agree through this one rule.
+pub fn solar_fit_scene<'a>(
+    shown: &'a crate::astro::SolarScene,
+    full: &'a crate::astro::SolarScene,
+) -> &'a crate::astro::SolarScene {
+    if shown.orbits.is_empty() {
+        full
+    } else {
+        shown
+    }
+}
+
 /// [`solar3d_svg`] wearing the app's theme palette and carrying the
 /// pane's legend entries (ADR-0057).
 pub fn solar3d_styled(
@@ -1516,18 +1735,31 @@ pub fn solar3d_styled(
     palette: SvgPalette,
     legend: &[LegendEntry],
 ) -> Option<String> {
-    let (view_box, parts) = solar_parts(scene, view, stroke_width)?;
-    let mut it = view_box.split_whitespace();
-    let (mut x, mut y, mut w, mut h) = (0.0f64, 0.0f64, 1.0f64, 1.0f64);
-    if let (Some(a), Some(b), Some(c), Some(d)) = (it.next(), it.next(), it.next(), it.next()) {
-        if let (Ok(a), Ok(b), Ok(c), Ok(d)) = (a.parse(), b.parse(), c.parse(), d.parse()) {
-            (x, y, w, h) = (a, b, c, d);
-        }
-    }
-    let scale = (WIDTH / w).min(HEIGHT / h);
+    solar3d_styled_in(scene, scene, view, stroke_width, palette, legend)
+}
+
+/// [`solar3d_styled`] for a legend-filtered scene: `shown` is what the
+/// pane displays (the unchecked bodies already removed), `full` the
+/// stored scene the frame falls back to when no orbit is shown
+/// ([`solar_fit_scene`]). The pane and its exports render through
+/// this, so an export matches the pane body for body (ADR-0091) and
+/// still carries the pinned Sun when every planet is hidden
+/// (ADR-0104).
+pub fn solar3d_styled_in(
+    shown: &crate::astro::SolarScene,
+    full: &crate::astro::SolarScene,
+    view: &View3D,
+    stroke_width: f64,
+    palette: SvgPalette,
+    legend: &[LegendEntry],
+) -> Option<String> {
+    let view_box = solar_view_box(solar_fit_scene(shown, full), view)?;
+    let (x, y, w, h) = parse_view_box(&view_box);
+    let scale = solar_export_scale(&view_box);
+    let (_, parts) = solar_parts_in_scaled(shown, view, stroke_width, &view_box, scale)?;
     let tx = (WIDTH - w * scale) / 2.0 - x * scale;
     let ty = (HEIGHT - h * scale) / 2.0 - y * scale;
-    let names: Vec<&str> = scene
+    let names: Vec<&str> = shown
         .dots
         .iter()
         .map(|d| crate::astro::body_name(d.body))

@@ -41,7 +41,7 @@
          the assembly's file version are stamped from it at build time.
          The default is a train copy (ADR-0073): scripts/train rewrites
          it and scripts/check-version-lock checks it. -->
-    <EpherVersion Condition="'$(EpherVersion)' == ''">0.9.50</EpherVersion>
+    <EpherVersion Condition="'$(EpherVersion)' == ''">0.9.51</EpherVersion>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <DebugSymbols>true</DebugSymbols>

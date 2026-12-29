@@ -168,3 +168,15 @@ pins there, exactly like the 2D slider). Data plots (scatter,
 histogram, boxplot) zoom by an x-window clip with the same wheel,
 pinch, slider, and reset behavior as curves, and their exports save
 what the pane shows.
+
+> *Amended by ADR-0104 (2026-12-29):* the solar legend offers one
+> checkbox per planet; the Sun is pinned - a plain swatch, never
+> unchecked - and the scene no longer carries the Moon. The
+> curve/surface legend rules of this ADR stand unchanged.
+
+> *Amended by ADR-0107 (2026-12-29):* the solar legend's checkboxes can
+> be set by the frame presets as well as by hand: the Inner / Giants /
+> All buttons beside the legend apply the band's hidden set through the
+> same toggle handler, so the checkboxes remain the single source of
+> what is shown and the ADR-0091 refit and re-span run once. The sweep
+> selector of the same names never touches the checkboxes.

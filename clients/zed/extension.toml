@@ -14,7 +14,7 @@
 # independently of its own version (ADR-0066 as amended 2026-12-21).
 id = "epher"
 name = "epher"
-version = "0.9.50"
+version = "0.9.51"
 schema_version = 1
 authors = ["upyesp"]
 description = "epher in Zed: live diagnostics, inline answers, hover signatures, completion, and unit-aware coloring from the shared epher language server."

@@ -235,7 +235,9 @@ fn jd_to_ymdhms(
         }
     }
     let z = day_f as i64;
-    if z < 0 {
+    // A non-finite Julian Date is no date: the saturating cast would
+    // otherwise turn NaN into the epoch and infinity into a panic.
+    if !t.is_finite() || z < 0 {
         return Err(domain_error(
             "err-domain-expects-julian-date",
             "{name} expects a Julian Date of 0 or more (the epoch, -4712 Jan 1.5), got {jd}",
@@ -1604,6 +1606,136 @@ pub fn solar_time_span_for(jd: f64, shown: &[SolarPath]) -> (f64, f64) {
     }
 }
 
+/// Which orbit one play cycle completes (ADR-0107): the sweep
+/// selector's choice. `All` is the ADR-0091 rule itself - the outermost
+/// orbit on screen - which with everything checked is Pluto's ~248-year
+/// orbit, so the inner planets blur and a pixel of the track is a
+/// third of a year. `Inner` and `Giants` pin the sweep to one orbit of
+/// a reference body instead, whatever else is checked, so the user can
+/// keep the whole system on screen and still watch Mars travel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SolarBand {
+    Inner,
+    Giants,
+    All,
+}
+
+impl SolarBand {
+    /// The selector's choices, in order.
+    pub const ALL: [SolarBand; 3] = [SolarBand::Inner, SolarBand::Giants, SolarBand::All];
+
+    /// The body whose orbit one cycle completes for a fixed band: Mars
+    /// for the inner planets (a little under two Earth years, so Earth
+    /// laps the Sun and Mercury sprints), Jupiter for the giants (the
+    /// giant, ~12 years, Saturn's slow drift visible). `None` for `All`,
+    /// which follows the outermost orbit on screen.
+    pub fn reference_body(self) -> Option<i64> {
+        match self {
+            SolarBand::Inner => Some(4),
+            SolarBand::Giants => Some(5),
+            SolarBand::All => None,
+        }
+    }
+
+    /// Whether `body` is one of the four terrestrials (Mercury..Mars).
+    pub fn is_inner(body: i64) -> bool {
+        (1..=4).contains(&body)
+    }
+
+    /// Whether `body` is one of the four giants (Jupiter..Neptune);
+    /// Pluto is neither a terrestrial nor a giant.
+    pub fn is_giant(body: i64) -> bool {
+        (5..=8).contains(&body)
+    }
+
+    /// The planets the band's show preset leaves unchecked (ADR-0107):
+    /// `Inner` keeps the terrestrials, `Giants` Jupiter through Neptune,
+    /// `All` everything - Pluto included. The frame and the `All` sweep
+    /// follow the shown set, so the preset also zooms the pane onto the
+    /// band (the ADR-0091 refit on every legend change).
+    pub fn hidden_bodies(self) -> Vec<i64> {
+        match self {
+            SolarBand::Inner => (1..=9).filter(|b| !Self::is_inner(*b)).collect(),
+            SolarBand::Giants => (1..=9).filter(|b| !Self::is_giant(*b)).collect(),
+            SolarBand::All => Vec::new(),
+        }
+    }
+}
+
+/// The slider/play window for a solar pane's time knob under a sweep
+/// band (ADR-0107): `All` is [`solar_time_span_for`] over the shown
+/// orbits; `Inner` and `Giants` are the drawn Julian Date ± half the
+/// reference body's orbit - read off the FULL scene, so the sweep does
+/// not depend on whether that body happens to be checked. A degenerate
+/// orbit falls back to the shown-orbit rule.
+pub fn solar_time_span_for_band(
+    jd: f64,
+    band: SolarBand,
+    full: &SolarScene,
+    hidden: &[i64],
+) -> (f64, f64) {
+    let fallback = |shown: &[SolarPath]| solar_time_span_for(jd, shown);
+    match band.reference_body() {
+        Some(body) => full
+            .orbits
+            .iter()
+            .find(|p| p.body == body)
+            .and_then(|p| orbit_period_days(&p.points))
+            .map(|period| (jd - period / 2.0, jd + period / 2.0))
+            .unwrap_or_else(|| fallback(&full.shown(hidden).orbits)),
+        None => fallback(&full.shown(hidden).orbits),
+    }
+}
+
+/// A Julian Date as a calendar date and UTC clock time, `YYYY-MM-DD
+/// HH:MM` - the way the solar pane names the instant it draws
+/// (ADR-0106). The same conversion as `date`/`time`/`iso` (Meeus ch. 7),
+/// to the minute: a pane's epoch line and knob do not need seconds,
+/// and a play tick moves the inner planets by hours at the least.
+/// Errors on a Julian Date before the epoch, like they do.
+pub fn jd_date_time(jd: f64) -> Result<String, EpherError> {
+    jd_to_ymdhms("jd", jd, Round::Carry).map(|(y, m, d, h, mi, _)| {
+        format!(
+            "{}{:04}-{:02}-{:02} {:02}:{:02}",
+            if y < 0 { "-" } else { "" },
+            y.abs(),
+            m,
+            d,
+            h,
+            mi
+        )
+    })
+}
+
+/// A Julian Date as the pane spells it: `JD 2459031.5` - three decimals
+/// at most (about a minute and a half of time), trailing zeros dropped.
+/// One spelling for the epoch line and the knob's value (ADR-0106), so
+/// the two never disagree in precision.
+pub fn jd_label(jd: f64) -> String {
+    let mut text = format!("{jd:.3}");
+    if text.contains('.') {
+        while text.ends_with('0') {
+            text.pop();
+        }
+        if text.ends_with('.') {
+            text.pop();
+        }
+    }
+    format!("JD {text}")
+}
+
+/// The solar pane's epoch line (ADR-0106): the calendar date and UTC
+/// clock time beside the Julian Date itself, `2020-07-01 00:00 UTC · JD
+/// 2459031.5` - the date for the astronomer, the JD for the script
+/// that asked for it. A date the conversion refuses degrades to the
+/// Julian Date alone rather than an error on the pane.
+pub fn solar_epoch_label(jd: f64) -> String {
+    match jd_date_time(jd) {
+        Ok(when) => format!("{when} UTC · {}", jd_label(jd)),
+        Err(_) => jd_label(jd),
+    }
+}
+
 /// Evaluate a `solar3d` time expression (any expression producing a
 /// Julian Date: `now()`, `t`, `jd(2020, 1, 1)`). One helper for all the
 /// frontends, so the grammar and the error voice agree everywhere.
@@ -1683,7 +1815,45 @@ pub struct SolarScene {
     pub dots: Vec<SolarDot>,
 }
 
+/// The Sun's DSL body number (ADR-0037): the scene's anchor. The Sun
+/// sits at the origin of every frame and is NEVER hidden - a legend
+/// offers no checkbox for it (web) and the `v` chooser no digit (TUI),
+/// so the one body every orbit is drawn around is always on screen.
+pub const SUN_BODY: i64 = 10;
+
+/// Whether a body can be hidden from a solar pane. Only the Sun is
+/// pinned; every planet - Earth included, it is an ordinary body here,
+/// not the observer - toggles like the others (ADR-0104).
+pub fn solar_is_pinned(body: i64) -> bool {
+    body == SUN_BODY
+}
+
 impl SolarScene {
+    /// The scene with `hidden` removed, the exact filter every frontend
+    /// and every export renders through: an unchecked body's orbit,
+    /// trail, and dot leave together. The pinned body (the Sun) ignores
+    /// the list, so a stale or hostile `hidden` can never empty the
+    /// centre of the frame.
+    pub fn shown(&self, hidden: &[i64]) -> SolarScene {
+        let keep = |body: i64| solar_is_pinned(body) || !hidden.contains(&body);
+        SolarScene {
+            jd: self.jd,
+            orbits: self
+                .orbits
+                .iter()
+                .filter(|p| keep(p.body))
+                .cloned()
+                .collect(),
+            trails: self
+                .trails
+                .iter()
+                .filter(|p| keep(p.body))
+                .cloned()
+                .collect(),
+            dots: self.dots.iter().filter(|d| keep(d.body)).cloned().collect(),
+        }
+    }
+
     /// A camera above the ecliptic. The zoom state starts at the same
     /// 30.0 reference as every other 3D view, so the pane opens fitted
     /// to the scene (the ADR-0015 amendment inherits the pane's
@@ -1727,10 +1897,14 @@ pub fn solar_scene(jd: f64) -> Result<SolarScene, EpherError> {
         })
     };
 
-    // Dots first: the Sun at the origin, the snapshot's bodies at their
-    // exact positions, Pluto from its elements.
+    // Dots first: the Sun at the origin, then the snapshot's bodies at
+    // their exact positions, Pluto from its elements. The Moon is not a
+    // dot (ADR-0104): at heliocentric scale it sits on Earth to sub-pixel
+    // distance, so it only ever overpainted Earth and the Sun, and it
+    // stayed behind as an orphan when Earth was unchecked. Earth is an
+    // ordinary planet in this scene, one dot among nine.
     let mut dots = vec![SolarDot {
-        body: 10,
+        body: SUN_BODY,
         xyz: [0.0; 3],
     }];
     for (number, name) in [
@@ -1752,14 +1926,9 @@ pub fn solar_scene(jd: f64) -> Result<SolarScene, EpherError> {
         body: 9,
         xyz: elements_xyz(&pluto_elements(jy2k)),
     });
-    dots.push(SolarDot {
-        body: 11,
-        xyz: snapshot_xyz("Moon")?,
-    });
 
     // Orbits: the osculating ellipse, sampled densely over the mean
-    // anomaly. The Moon's orbit is sub-pixel at this scale and is not
-    // drawn.
+    // anomaly - one per planet; the Sun has none (it is the focus).
     let mut orbits = Vec::new();
     let mut trails = Vec::new();
     for body in [1, 2, 3, 4, 5, 6, 7, 8, 9] {
