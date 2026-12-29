@@ -96,3 +96,14 @@ palette is unchanged; the picture simply sits on the reader's
 background. Save PNG rasterizes the same document on a clear canvas, so
 it exports transparent too. The earlier claims above of an opaque dark
 document describe the pre-0055 behavior.
+
+> *Amended by ADR-0104 (2026-12-29):* `solar3d save` in the TUI writes
+> what the pane shows. The save builds the document from the shown
+> scene (`SolarScene::shown(hidden)`) through the shared fit rule
+> (`solar_fit_scene`: the shown orbits, or the full scene when no orbit
+> is shown), so a hidden planet's orbit, trail and dot stay out of the
+> file and a Sun-only pane exports the pinned Sun in the full frame,
+> exactly as the web pane's Copy SVG does. The "same picture from every
+> frontend" consequence now holds for a solar scene with planets
+> hidden; the plain full-scene export stays for the callers that have
+> no legend (the REPL, a piped script, the all-plots export).

@@ -39,12 +39,12 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0012 | User-defined constants: `const name = value`, visible like `pi` | 2026-08-16 | accepted |
 | 0013 | The command line follows clig.dev | 2026-08-17 | accepted |
 | 0014 | Graphing expansion: multi-curve, trace, analysis, tables, sliders (3D deferral superseded by 0015) | 2026-08-17 | accepted |
-| 0015 | Animation and 3D graphing (amended: near-plane clipping; playback rate, drag orbit, touch; the slider rows sit above the points-of-interest list; the pane shows one kind at a time; per-kind line-width sliders and legend visibility checkboxes; deadline-paced minimal tick; 3D space curves and positioned points per 0037) | 2026-08-17 (amended 2026-08-27, 2026-08-29) | accepted |
+| 0015 | Animation and 3D graphing (amended: near-plane clipping; playback rate, drag orbit, touch; the slider rows sit above the points-of-interest list; the pane shows one kind at a time; per-kind line-width sliders and legend visibility checkboxes; deadline-paced minimal tick; 3D space curves and positioned points per 0037; solar markers fixed on screen per 0105) | 2026-08-17 (amended 2026-08-27, 2026-08-29, 2026-12-29) | accepted |
 | 0016 | Calculator-style fixed layout with keypad input (keypad banks amended by 0022/0024; mobile focus rule amended by 0035; TUI keypad amended by 0019/0024/0033) | 2026-08-21 | accepted |
 | 0017 | Menu bar, themes, and file open/save (menubar → icon rail: 0032) | 2026-08-22 | accepted |
 | 0018 | The user guide inside the app, and one button to clear the graph pane (amended 2026-08-27: in-app table of contents with click-to-jump) | 2026-08-22 | accepted |
 | 0019 | Graph pane settings, a full-function keypad, and the hints row | 2026-08-22 | accepted |
-| 0020 | SVG export from every frontend and the graph pane's options row | 2026-08-23 | accepted |
+| 0020 | SVG export from every frontend and the graph pane's options row (amended 2026-12-29: the TUI's `solar3d save` writes the planets the pane shows in the shared frame, per 0104) | 2026-08-23 (amended 2026-12-29) | accepted |
 | 0021 | `ans`, the previous answer (amended: `ans` persists as part of the shared session snapshot, desktop only, and travels live between open frontends) | 2026-08-23 (amended 2026-08-27) | accepted |
 | 0022 | Number bases, `0b`/`0o`/`0x` literals and `bin`/`oct`/`hex` | 2026-08-23 | accepted |
 | 0023 | Native-feeling menus, pane toolbar, solid curves, and boot self-heal | 2026-08-23 | accepted |
@@ -62,7 +62,7 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0035 | Mobile PWA usability; the onscreen keypad is the primary input, and a drawn plot slides into view (file name keeps the original keypad-focus title) (amended 2026-08-26, 2026-08-27, 2026-08-28: touch no-arrow hints, per-kind sliders, examples tap-to-stage, visible-space fitting; amended 2026-12-29: the automatic slide takes a quarter of a second, the pane-switch buttons stay instant) | 2026-08-25 (amended 2026-08-26, 2026-08-27, 2026-12-29) | accepted |
 | 0036 | The website Examples page, copyable code for every frontend (amended 2026-08-27: the app section leads, four CLI examples moved into it, touch taps stage examples in the app; amended 2026-08-28: base-conversion example in the app section, the REPL section last) | 2026-08-27 (amended 2026-08-27, 2026-08-28) | accepted |
 | 0037 | Astronomy units, constants, time functions, and ephemeris: unit-suffix literals, the solar-ephemeris facade, accessor functions, and solar3d | 2026-08-29 | accepted |
-| 0038 | Zoom on every tile, the solar legend, guide search, shareable history, and the keypad's dead keys | 2026-08-30 | accepted |
+| 0038 | Zoom on every tile, the solar legend, guide search, shareable history, and the keypad's dead keys (amended 2026-12-29: the frame presets set the solar legend's checkboxes, per 0107) | 2026-08-30 (amended 2026-12-29) | accepted |
 | 0039 | A fixed-height keypad with scrolling, and a meaning for every key | 2026-08-30 | accepted |
 | 0040 | PHP-style comments, a roomier graph, script files for the CLI and REPL, a fuller share, and a legend that never leaves | 2026-08-31 | accepted |
 | 0041 | The history trash, tuning strips above the plot, and a frame that holds still | 2026-08-31 | accepted (the trash clear is guarded by 0094) |
@@ -114,8 +114,8 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0087 | The desktop webview never keeps a stale shell | 2026-11-20 | accepted |
 | 0088 | The language server reads epher code blocks inside markdown | 2026-11-21 | accepted |
 | 0089 | The store manifest hides the console application under the approved headless waiver | 2026-11-21 | accepted |
-| 0090 | The solar time knob spans a month and every play cycle lasts ~24 seconds | 2026-11-22 | accepted (the span rule superseded by 0091) |
-| 0091 | The solar knob spans the outermost displayed orbit, and a legend toggle re-spans it and refits the frame | 2026-11-22 | accepted (supersedes the 0090 span) |
+| 0090 | The solar time knob spans a month and every play cycle lasts ~24 seconds (amended 2026-12-29: every solar pane has a time knob, its track anchored while scrubbed, per 0109) | 2026-11-22 (amended 2026-12-29) | accepted (the span rule superseded by 0091; the constant-only knob superseded by 0109) |
+| 0091 | The solar knob spans the outermost displayed orbit, and a legend toggle re-spans it and refits the frame (amended 2026-12-29: the value-centred window superseded by 0109; the sweep bands sit beside the outermost-shown rule, per 0107) | 2026-11-22 (amended 2026-12-29) | accepted (supersedes the 0090 span; its window rule superseded by 0109) |
 | 0092 | The repo keeps the latest release and the two before it | 2026-11-23 | accepted |
 | 0093 | On an empty entry, the arrow keys walk the history in the TUI, desktop app, and PWA | 2026-11-24 | accepted |
 | 0094 | Destructive keys are guarded | 2026-11-25 | accepted |
@@ -129,6 +129,11 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0102 | The run's graph documents paint their canvas | 2026-12-22 | accepted |
 | 0103 | A plot whose expression never uses the plot variable is rejected at submit | 2026-12-23 | accepted |
 | 0104 | The Sun is pinned, the Moon leaves the solar scene, and the planets toggle by their body numbers | 2026-12-29 | accepted |
+| 0105 | Solar markers have a fixed on-screen size (planets 4 px, the Sun 6 px) at every zoom | 2026-12-29 | accepted (reverses the 0015 orthographic dot radius for solar markers) |
+| 0106 | The solar pane names the epoch as a UTC calendar date with the Julian Date beside it | 2026-12-29 | accepted |
+| 0107 | A sweep selector pins the play cycle to a band, and the frame presets share the band names | 2026-12-29 | accepted |
+| 0108 | The trail behind each planet is a wider, fading line | 2026-12-29 | accepted |
+| 0109 | Every solar pane has a time knob, and its track stays anchored while it is scrubbed | 2026-12-29 | accepted (supersedes the 0090/0091 constant-only, value-centred knob) |
 
 ## Decision chains
 
@@ -175,7 +180,9 @@ at the end of the chain.
 - **Astronomy**: **0037 (unit-suffix literals as SI sugar, astro constants
   and time functions, solar-ephemeris behind a core facade, accessor
   functions, solar3d)** → **0015 amendment (3D space curves and positioned
-  points render the solar system)**.
+  points render the solar system)** → **0105 (the orthographic
+  amendment's dot radius is reversed for the solar markers)**. The
+  pane's own chain is **Solar system** below.
 - **Graph interaction** - 0015 (orbit) → 0031 (fine controls, ±2× zoom)
   → 0034 (TUI wheel/drag) → **0038 (wheel + pinch on every tile, the
   slider spans two decades each way, zoomable windows re-sample the
@@ -194,7 +201,18 @@ at the end of the chain.
   orbit; a legend toggle re-spans the sweep and refits the frame to
   what is shown)** → **0104 (the Sun is pinned - no checkbox, no key,
   always drawn; the Moon leaves the scene; the TUI digits are the
-  planets' body numbers)**.
+  planets' body numbers)** → **0105 (solar markers have a fixed
+  on-screen size: planets 4 px, the Sun 6 px, at every zoom)** →
+  **0106 (the epoch line names the drawn instant as a UTC calendar
+  date with the Julian Date beside it, one JD spelling shared with the
+  knob)** → **0107 (a sweep selector Inner / Giants / All pins the
+  play cycle to Mars's, Jupiter's, or the outermost shown orbit; the
+  frame presets of the same names move the legend's checkboxes)** →
+  **0108 (the trail behind each planet is a wider, fading line)** →
+  **0109 (every solar pane has a time knob, a synthetic `t` on a
+  literal pane; the track stays anchored while scrubbed and
+  re-centres only on a structural change)**. The TUI's `solar3d save`
+  writes what the pane shows (the **0020** amendment, per 0104).
 - **Graph commands** - 0014 (cartesian/parametric/polar grammar) → 0019
   (hints) → 0020 (SVG export) → 0038 (per-curve legend) → **0044 (data
   plots: `graph scatter`, `graph histogram`, `graph boxplot`)** →

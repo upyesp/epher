@@ -326,3 +326,12 @@ whose goal is accuracy must not let a viewing control lie about the data.
   need, the same precedence the ADR-0035 amendment gave the entry over
   the plot, and the mouse drag (ADR-0034) and the Settings fine controls
   (ADR-0031) remain the other two paths to a pose.
+
+> *Amended by ADR-0105 (2026-12-29):* the 2026-08-29 orthographic
+> amendment's dot rule ("a fixed radius in projected units scales with
+> the window like everything else") is reversed for the solar scene's
+> markers only: a planet's dot is 4 canvas px across and the Sun's 6
+> at every zoom (`solar_parts_in`), because a projected-unit radius is
+> a world-unit radius, and at the inner-system frame the old 3-unit
+> dots covered the pane. The 2D points of interest and the 3D
+> positioned points outside the solar scene keep the rule above.

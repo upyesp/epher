@@ -111,3 +111,14 @@ hidden.
 > body" pane now shows the Sun alone), and the TUI digits are the
 > planets' body numbers `1`..`9` (Mercury..Pluto); `0` and `-` are
 > retired. The span and frame rules of this ADR stand unchanged.
+
+> *Amended by ADR-0107 and ADR-0109 (2026-12-29):* the outermost-shown
+> rule is now the `All` case of a sweep selector: `Inner` pins the
+> cycle to Mars's orbit and `Giants` to Jupiter's, read from the full
+> scene so unchecking the reference body does not change a fixed band
+> (`solar_time_span_for_band`). And the knob's window no longer follows
+> the live value: it is centred on the drawn instant at the last
+> structural change (a fresh submission, a legend toggle, a preset, a
+> band change, the start of play) and stays anchored while scrubbed.
+> The re-span and refit on a legend toggle, the mid-play re-span, and
+> the month fallback stand unchanged.
