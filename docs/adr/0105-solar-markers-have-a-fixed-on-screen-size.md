@@ -67,6 +67,6 @@ ADR-0104 recorded the problem as the follow-up it left open.
   (`crates/core/tests/graph_svg.rs`) measures every circle's on-screen
   diameter at the default view, 2× in, and 2× out, and holds each to a
   fiftieth of a pixel.
-- The sizes are constants in core, not a user setting: a second slider
-  would be one more control on a pane whose legend already carries
-  nine, and no astronomer asked for it.
+- The sizes are constants in core, not a user setting: one marker size
+  serves every frame, and the legend already carries nine checkboxes,
+  so the pane gains no second marker-size control.

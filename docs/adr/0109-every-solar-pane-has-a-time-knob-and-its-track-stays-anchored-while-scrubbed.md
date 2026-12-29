@@ -20,8 +20,7 @@ solar3d t` plays. Three defects followed from that shape:
    around the LIVE value on every render, so every input re-centred the
    track on the new value and the thumb snapped back to the middle.
    Pointer moves compounded: the 2026-12-29 probe measured one 50% to
-   80% drag moving the date +34,301 days, about 94 years, on a knob
-   whose window is a quarter of that wide.
+   80% drag moving the date +34,301 days, about 94 years.
 3. **The range input had no accessible name.** The visible label was
    not linked to the input, so a screen reader announced an unnamed
    slider (WCAG 2.4.6, 4.1.2).

@@ -101,7 +101,7 @@ document describe the pre-0055 behavior.
 > what the pane shows. `App::save_solar_svg` hands the pane's hidden set
 > to `Plots::save_solar_svg_shown`, which builds the document from the
 > shown scene (`SolarScene::shown(hidden)`) through core's
-> `solar3d_svg_in(shown, full, view, width)`: it renders through
+> `solar3d_svg_in(shown, full, view, stroke_width)`: it renders through
 > `solar3d_styled_in`, so the frame follows `solar_fit_scene` (the
 > shown orbits, or the full scene when no orbit is shown) and a hidden
 > planet's orbit, trail, dot and name stay out of the file. A Sun-only

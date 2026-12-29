@@ -67,5 +67,6 @@ pane fails to draw.
 - Core test `the_epoch_label_names_the_date_and_the_julian_date`
   (`crates/core/tests/solar_span.rs`) pins the format, the shared JD
   precision, the carry, the negative year, and the degradation.
-- The TUI gains no date row in this decision; its pane shows the
-  scene, and its play span rules (ADR-0090/0091) are untouched.
+- The TUI gains no date row in this decision: its ASCII renderer
+  draws the scene's glyphs and has no epoch line, and its play span
+  rules (ADR-0090/0091) are untouched.
