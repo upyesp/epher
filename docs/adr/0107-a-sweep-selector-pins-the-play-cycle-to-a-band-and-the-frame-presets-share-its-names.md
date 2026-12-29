@@ -38,21 +38,36 @@ system stayed on screen.
   shown.
 - **The sweep selector only sweeps.** The web pane's sweep selector
   (`solar3d-sweep-label`, "Sweep"; the choices `solar3d-band-inner`,
-  `solar3d-band-giants`, `solar3d-band-all`; default `All`) selects the
-  knob window and the play band and nothing else: it never changes the
-  hidden set or the frame. Changing it re-spans a running play without
-  stopping it, and a fresh solar submission or `clear` resets it to
-  `All`, like the hidden set.
+  `solar3d-band-giants`, `solar3d-band-all`) sits in the sliders row
+  under the time knob as a labelled group (`role="group"`,
+  `aria-labelledby="solar-sweep-label"`); each button carries
+  `aria-pressed` for the band in force. Its state is `SolarBand`,
+  default `All`, and clicking the band already in force is a no-op. It
+  selects the knob window and the play band and nothing else: it never
+  changes the hidden set or the frame. Changing it clears the anchored
+  knob windows (ADR-0109) and re-spans a running play without stopping
+  it, through `epher_web::solar_band_span` (the pure wrapper over
+  `solar_time_span_for_band`, shared with the pure tests). A fresh
+  solar submission or `clear` resets it to `All` and clears the
+  anchors, like the hidden set.
 - **The frame presets move the legend's checkboxes.** A labelled group
   of three preset buttons (`solar3d-presets-label`, "Show": Inner,
-  Giants, All) beside the legend applies the band's hidden set
-  (`SolarBand::hidden_bodies`: `Inner` hides Jupiter through Pluto,
-  bodies 5..9; `Giants` hides Mercury through Mars and Pluto, 1..4 and
-  9; `All` hides nothing) THROUGH the existing legend-toggle handler,
-  so the ADR-0091 refit and re-span happen once, in one place, and the
-  checkboxes stay the single source of what is shown. The presets
-  partition the nine planets; Pluto belongs to neither band and stays
-  with `All`.
+  Giants, All) sits beside the legend (`.solar-legend-row`): a
+  `role="group"` with `aria-labelledby="solar-presets-label"`, the
+  visible label span, and three buttons labelled from the band keys.
+  They carry no `aria-pressed`: a preset is a one-shot command, not a
+  state (the sweep buttons are the stateful ones). A click applies the
+  band's hidden set (`SolarBand::hidden_bodies`: `Inner` hides Jupiter
+  through Pluto, bodies 5..9; `Giants` hides Mercury through Mars and
+  Pluto, 1..4 and 9; `All` hides nothing) THROUGH the single
+  visibility handler the legend checkboxes also feed
+  (`apply_solar_hidden`; the checkbox path refuses the pinned Sun via
+  `solar_is_pinned`). That handler clears the anchored knob windows,
+  sets the hidden set, zeroes the zoom, and re-spans a running play at
+  the current sweep band, so the ADR-0091 refit and re-span happen
+  once, in one place, and the checkboxes stay the single source of
+  what is shown. The presets partition the nine planets; Pluto belongs
+  to neither band and stays with `All`.
 - **The TUI is unchanged.** No sweep selector, presets or knob row is
   added there; its space-bar cycle keeps the ADR-0091 rule.
 
@@ -73,6 +88,10 @@ system stayed on screen.
   `the_show_presets_check_their_band_and_pluto_stays_with_all`
   (`crates/core/tests/solar_span.rs`) pin the reference bodies, the
   spans' independence from the hidden set, the `All` delegation, the
-  fallbacks, and the partition.
+  fallbacks, and the partition; web test
+  `the_sweep_band_pins_the_knob_span_to_its_reference_orbit`
+  (`crates/web/tests/graph.rs`) pins the band-aware span, and the
+  browser regression (`scripts/browser/solar-animate.mjs`) drives the
+  sweep selector and the presets in the real PWA.
 - The new Fluent keys live in all eight locale catalogs; the
   locale-parity test is the gate.

@@ -48,11 +48,17 @@ pane fails to draw.
   the label degrades to `jd_label` alone (`JD -1`) instead of an error
   on the pane.
 - **Where the pane shows it.** The web pane prints the drawn scene's
-  epoch label in an epoch line under its "Solar system" title, and the
-  time knob's value cell shows the calendar date and UTC time with the
-  Julian Date beside it (an adjacent muted span, the epoch label as the
-  cell's title). Both follow the value during a scrub and a play, so
-  the date always names what is drawn.
+  epoch label in an epoch line under its "Solar system" title (a
+  `<p class="solar-epoch">` carrying `solar_epoch_label(scene.jd)`),
+  and the time knob's value cell goes through
+  `epher_web::solar_knob_value` (`SolarKnobValue`): the cell's text is
+  the calendar date and UTC time (`date_time`), the Julian Date sits in
+  an adjacent muted span (`jd`), and the cell's `title` is the epoch
+  label; a JD the calendar refuses degrades to the Julian Date alone
+  in both places (`jd: None`). Below 880 px the JD span is hidden so
+  the track keeps its length, the JD staying in the cell's title and
+  in the epoch line. Both follow the value during a scrub and a play,
+  so the date always names what is drawn.
 
 ## Consequences
 
@@ -66,7 +72,11 @@ pane fails to draw.
   replaced; the pane's layout gives the row the room.
 - Core test `the_epoch_label_names_the_date_and_the_julian_date`
   (`crates/core/tests/solar_span.rs`) pins the format, the shared JD
-  precision, the carry, the negative year, and the degradation.
+  precision, the carry, the negative year, and the degradation; web
+  tests
+  `a_solar_time_knob_shows_the_date_and_time_with_the_julian_date_beside_it`
+  and `a_solar_time_knob_degrades_to_the_julian_date_before_the_calendar_epoch`
+  (`crates/web/tests/graph.rs`) pin the knob's value cell.
 - The TUI gains no date row in this decision: its ASCII renderer
   draws the scene's glyphs and has no epoch line, and its play span
   rules (ADR-0090/0091) are untouched.

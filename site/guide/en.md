@@ -2083,11 +2083,13 @@ play it and the scene moves, while your expression stays in the history
 exactly as typed. The knob's value reads as the same date and Julian
 Date, and its track stays still while you drag (a drag moves the date
 in proportion to the pointer; the track re-centres only when the pane
-changes: a new expression, a legend toggle, a sweep change, or the
-start of play). The **Sweep** control chooses what one play cycle
-covers: **Inner** is one orbit of Mars, **Giants** one of Jupiter,
-**All** the outermost orbit on screen, so you can watch the inner
-planets travel with the whole system still in view.
+changes: a new expression, a legend toggle, a preset, a sweep change,
+or the start of play). The **Sweep** control under the time knob
+chooses what one play cycle covers: **Inner** is one orbit of Mars,
+**Giants** one of Jupiter, **All** the outermost orbit on screen, so
+you can watch the inner planets travel with the whole system still in
+view. It starts at **All** and shows which band is in force, and a
+fresh solar expression or **Clear graph** sets it back to **All**.
 
 The Sun is always shown and has no checkbox; it is drawn last, so the
 planets never cover it. Uncheck a planet in the legend to hide its
@@ -2098,7 +2100,11 @@ every planet including Pluto. The dots keep their size at every zoom
 (planets 4 pixels across, the Sun 6), so zooming in opens the orbits
 instead of enlarging the planets. Drag or use the arrow keys to orbit,
 `clear` to empty, and `solar3d save file.svg` to export what the pane
-shows, hidden planets left out, in the TUI as in the apps.
+shows, hidden planets left out, in the TUI as in the apps. The line
+under the plot says the same things in short: drag to orbit, scroll or
+pinch to zoom, arrow keys to orbit, uncheck a planet to hide it, the
+sweep picks what one play cycle covers, and the play button runs the
+time knob.
 
 The ephemeris is computed by the solar-ephemeris crate
 (github.com/Protonmatter/sol), validated against JPL Horizons; thank you to
