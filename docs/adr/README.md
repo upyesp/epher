@@ -59,7 +59,7 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0032 | Dark Windows launch, slider ends, 3D spin controls, vertical icon rail, and the bare hero command | 2026-08-25 | accepted |
 | 0033 | TUI layout fits 80×24, always-visible keypad, wrapped hints, and sectioned settings (amended 2026-11-25: the keypad shows where the focus is) | 2026-08-25 | accepted |
 | 0034 | TUI mouse support, menus, history, keypad, and graph manipulation (amended 2026-11-25: the keyboard can pan and zoom a 2D plot) | 2026-08-25 | accepted |
-| 0035 | Mobile PWA usability; the onscreen keypad is the primary input, and a drawn plot slides into view (file name keeps the original keypad-focus title) (amended 2026-08-26, 2026-08-27, 2026-08-28: touch no-arrow hints, per-kind sliders, examples tap-to-stage, visible-space fitting) | 2026-08-25 (amended 2026-08-26, 2026-08-27) | accepted |
+| 0035 | Mobile PWA usability; the onscreen keypad is the primary input, and a drawn plot slides into view (file name keeps the original keypad-focus title) (amended 2026-08-26, 2026-08-27, 2026-08-28: touch no-arrow hints, per-kind sliders, examples tap-to-stage, visible-space fitting; amended 2026-12-29: the automatic slide takes a quarter of a second, the pane-switch buttons stay instant) | 2026-08-25 (amended 2026-08-26, 2026-08-27, 2026-12-29) | accepted |
 | 0036 | The website Examples page, copyable code for every frontend (amended 2026-08-27: the app section leads, four CLI examples moved into it, touch taps stage examples in the app; amended 2026-08-28: base-conversion example in the app section, the REPL section last) | 2026-08-27 (amended 2026-08-27, 2026-08-28) | accepted |
 | 0037 | Astronomy units, constants, time functions, and ephemeris: unit-suffix literals, the solar-ephemeris facade, accessor functions, and solar3d | 2026-08-29 | accepted |
 | 0038 | Zoom on every tile, the solar legend, guide search, shareable history, and the keypad's dead keys | 2026-08-30 | accepted |
@@ -149,7 +149,9 @@ at the end of the chain.
 - **Mobile graph-pane behavior**: 0029 (auto-slide) → 0030 (blur after
   the slide) → 0031 (mobile width range) → **0035 (the mobile PWA
   usability contract: keypad focus discipline, slide-in and slide-back,
-  3D swipe rotation, per-kind widths)**.
+  3D swipe rotation, per-kind widths; the 2026-12-29 amendment makes the
+  automatic slide a 250 ms ease while the pane-switch buttons stay
+  instant)**.
 - **TUI keypad**: 0016 (4×5, Tab-gated) → 0019 (four banks) → 0024
   (0x bank) → **0033 (always visible; banks and geometry sized to the
   real panes)**.

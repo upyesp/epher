@@ -402,6 +402,13 @@
       scroll-snap-type: x mandatory;
       overscroll-behavior-x: contain;
     }
+    /* While the app slides the strip itself (ADR-0035 amendment: the
+       automatic slide to a result or back to the calculator takes a
+       quarter of a second) the mandatory snap would pull every
+       intermediate position back to a pane edge; the class is on only
+       for the slide's duration, and the slide ends exactly on a snap
+       point. */
+    .panes.sliding { scroll-snap-type: none; }
     .pane {
       flex: 0 0 100%;
       min-width: 100%;

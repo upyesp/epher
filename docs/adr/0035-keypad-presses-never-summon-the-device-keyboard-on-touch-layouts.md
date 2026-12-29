@@ -384,3 +384,85 @@ icons are untouched; only the order changes.
 
 Desktop keeps the one-row h, v, z order byte-identical - with all four
 controls visible at once the pairing question does not arise.
+
+## Amendment (2026-12-29): the automatic slide takes a quarter of a second
+
+The slide contract above moved the view with the pane-switch buttons'
+own discrete jump. On a phone the jump read as a page swap: the
+calculator vanished and the result pane was simply *there*, with nothing
+to show that the two are neighbours on one strip the finger can swipe
+between. The user may not realize the graph sits beside the calculator
+rather than replacing it, and the slide back after a clear was just as
+abrupt.
+
+**When the app itself moves the view, the strip slides for a quarter of
+a second; the buttons stay instant.** Every automatic slide takes the
+same path, to a drawn plot, to a table or a long answer, back to the
+calculator after a clear, and to the calculator for the `history`
+command and a guide example load: an ease-in-out over 250 ms
+(`AUTO_SLIDE_MS`), one pane visibly moving aside for its neighbour. The
+pane-switch buttons keep the instant jump: a press there is the user's
+own move, named and asked for, and an instant answer to it is the right
+one. Desktop never scrolls, as before.
+
+- **Why a quarter of a second.** Long enough to read as motion (at 60 Hz
+  about fifteen frames; the ease-in-out spends its first and last frames
+  under a pixel a frame and its middle third covering most of the
+  distance), short enough that the result is not held back: the answer
+  is already rendered under the slide.
+- **Reduced motion keeps the jump (WCAG 2.3.3).** The slide is motion
+  triggered by the user's submit and not essential, so under
+  `prefers-reduced-motion: reduce` the automatic slide is the instant
+  step it was. The question is asked at slide time through the same
+  `match_media` the spin loop uses; the stylesheet's global guard cannot
+  reach a script-driven scroll, so the browser regression asserts the
+  jump under emulated reduced motion directly.
+- **Snap lifts for the slide only.** The strip's `scroll-snap-type: x
+  mandatory` would pull every intermediate position back to a pane edge,
+  so the slide adds a `sliding` class (`.panes.sliding {
+  scroll-snap-type: none }`) for its duration and removes it on its last
+  frame, which lands exactly on the pane's snap point.
+- **A touch settles the slide at once.** A finger landing on the strip
+  mid-slide ends it on the pane under the finger: on the calculator's
+  remaining width (a tap on the keypad while the view is leaving it) the
+  strip settles back on the calculator, on the result pane's revealed
+  width it completes at once. The gesture, a swipe or a tap, then
+  proceeds from a still strip instead of racing the animation, and the
+  superseded slide's frames never move the strip again (a generation
+  counter in a thread-local ends them). The pane-switch buttons end a
+  running slide the same way, and a new automatic slide supersedes the
+  one running. Outside a slide the touch handler does nothing.
+- **Pure pace, pinned off-wasm.** `auto_slide_offset(from, to,
+  elapsed_ms)` is the eased offset and `pane_at(scroll_left, width, x)`
+  reads the pane under a point; both are plain functions with native
+  tests (the endpoints, offsets that only ever hold or advance, the
+  quarter-time-under-a-tenth-of-the-distance ease-in, the mirrored
+  reverse direction; the pane index by strip position).
+
+This supersedes the "the same discrete instant jump the pane-switch
+buttons use (reduced-motion by construction, WCAG 2.3.3)" clause of the
+Analysis and the "The slide is the pane switch's own discrete jump"
+sentence of the Decision. ADR-0030's blur-after-slide rule is unchanged:
+the entry drops focus the moment the slide starts, so the keyboard
+closes over the moving strip.
+
+Consequences:
+
+- `scripts/browser/mobile-slide.mjs` (the `a11y` job, the one browser
+  suite that runs with motion allowed) pins the contract with a
+  per-frame sampler on the strip: a drawn plot, a long number and a
+  cleared pane each show intermediate positions and a `sliding` window
+  of 200–600 ms; the strip rests exactly on the target with
+  `scroll-snap-type` back to `x mandatory` and the pane-switch state
+  following; the Calculator button produces no intermediate position; a
+  touch on the calculator's width settles back and a touch on the result
+  pane's width completes, and the strip then stays still; under
+  emulated reduced motion there is no `sliding` window and no
+  intermediate position. The sampler's cadence is whatever headless
+  Chrome delivers (60 Hz down to about 10 Hz under load), so the checks
+  rest on the class window and on at least one intermediate position,
+  not on a frame count.
+- The standing suites run with `--force-prefers-reduced-motion` and so
+  still see the instant step (`mobile-autoslide` in `audit.mjs`, 40px
+  tolerance after 900 ms, is unchanged).
+- `docs/accessibility.md`'s 2.3.3 motion inventory gains the slide.
