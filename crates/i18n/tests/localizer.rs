@@ -418,6 +418,67 @@ fn keypad_hints_exist_in_every_locale() {
     }
 }
 
+/// One locale's catalog source, embedded like the crate embeds it.
+fn catalog_source(locale: &str) -> &'static str {
+    match locale {
+        "en" => include_str!("../locales/en.ftl"),
+        "zh-CN" => include_str!("../locales/zh-CN.ftl"),
+        "hi" => include_str!("../locales/hi.ftl"),
+        "es" => include_str!("../locales/es.ftl"),
+        "fr" => include_str!("../locales/fr.ftl"),
+        "ar" => include_str!("../locales/ar.ftl"),
+        "de" => include_str!("../locales/de.ftl"),
+        "pt" => include_str!("../locales/pt.ftl"),
+        other => unreachable!("unsupported locale {other}"),
+    }
+}
+
+/// The keys one catalog file defines with a prefix: the first token of
+/// every top-level line, the way `err_keys` reads the error keys.
+fn keys_with_prefix<'a>(source: &'a str, prefix: &str) -> std::collections::BTreeSet<&'a str> {
+    source
+        .lines()
+        .filter_map(|l| l.split(' ').next())
+        .filter(|k| k.starts_with(prefix))
+        .collect()
+}
+
+/// The solar pane's own strings (issue #454, ADR-0107): the frame
+/// presets' group label and band names, and the solar-specific hint.
+/// The runtime falls back to English silently, so only the catalogs prove
+/// the parity (every `solar3d-*` key of the English catalog, like the
+/// errors above); and the solar hint must be its own message, not the
+/// generic 3D hint it replaces (the solar pane has no rotation sliders
+/// to talk about).
+#[test]
+fn solar3d_pane_keys_exist_in_every_locale() {
+    const PRESET_KEYS: [&str; 5] = [
+        "solar3d-presets-label",
+        "solar3d-hint",
+        "solar3d-band-inner",
+        "solar3d-band-giants",
+        "solar3d-band-all",
+    ];
+    let en_keys = keys_with_prefix(catalog_source("en"), "solar3d-");
+    for key in PRESET_KEYS {
+        assert!(en_keys.contains(key), "the English catalog lost {key}");
+    }
+    for locale in epher_i18n::SUPPORTED_LOCALES {
+        let keys = keys_with_prefix(catalog_source(locale), "solar3d-");
+        let missing: Vec<&str> = en_keys.difference(&keys).copied().collect();
+        assert!(
+            missing.is_empty(),
+            "{locale} is missing the solar pane keys {missing:?}"
+        );
+        let l = Localizer::resolve(Some(locale), &[]);
+        assert_ne!(
+            strip_isolates(&l.lookup("solar3d-hint")),
+            strip_isolates(&l.lookup("graph3d-hint")),
+            "{locale}'s solar hint is the generic 3D hint"
+        );
+    }
+}
+
 #[test]
 fn placeholders_are_filled() {
     let l = Localizer::resolve(Some("en"), &[]);

@@ -6887,15 +6887,15 @@ fn epher_app() -> Html {
             on_set_line_width.emit(graph::three_d_default_width(mobile_layout()))
         })
     };
-    // The solar legend's per-planet checkboxes (ADR-0038): like the curve
-    // legend, unchecking hides the planet from the plot and the export.
-    // ADR-0091 adds the pane's response: the visible body set decides
-    // the time knob's span AND the frame, so a toggle re-spans the knob
-    // (a running animation picks up the new sweep immediately) and
-    // resets the zoom so the pane is just big enough for the outermost
-    // orbit still shown. The Sun is pinned (ADR-0104): the legend offers
-    // no checkbox for it and the handler refuses to hide it.
-    let on_toggle_solar_body = {
+    // One path for every solar visibility change (ADR-0038, ADR-0091,
+    // ADR-0107): the manual legend checkbox and the frame presets both
+    // hand their new hidden set here. The visible body set decides the
+    // time knob's span AND the frame, so a change re-spans the knob (a
+    // running animation picks up the new sweep immediately) and resets
+    // the zoom so the pane is just big enough for the outermost orbit
+    // still shown - once per change, in one place, whether the
+    // checkboxes moved by hand or by a preset.
+    let apply_solar_hidden: Rc<dyn Fn(Vec<i64>)> = {
         let solar_hidden = solar_hidden.clone();
         let solar = solar.clone();
         let play = play.clone();
@@ -6906,16 +6906,7 @@ fn epher_app() -> Html {
         let view_h = view_h.clone();
         let view_v = view_v.clone();
         let spin_phase = spin_phase.clone();
-        Callback::from(move |(body, on): (i64, bool)| {
-            if epher_core::astro::solar_is_pinned(body) {
-                return;
-            }
-            let mut hidden = (*solar_hidden).clone();
-            if on {
-                hidden.retain(|b| *b != body);
-            } else if !hidden.contains(&body) {
-                hidden.push(body);
-            }
+        Rc::new(move |hidden: Vec<i64>| {
             solar_hidden.set(hidden.clone());
             // The zoom resets with the fit: zero offset means the
             // default camera, which the render below applies to the
@@ -6946,6 +6937,39 @@ fn epher_app() -> Html {
                 play.set(Some(updated.clone()));
                 *play_cell.borrow_mut() = Some(updated);
             }
+        })
+    };
+    // The solar legend's per-planet checkboxes (ADR-0038): like the curve
+    // legend, unchecking hides the planet from the plot and the export.
+    // The Sun is pinned (ADR-0104): the legend offers no checkbox for it
+    // and the handler refuses to hide it.
+    let on_toggle_solar_body = {
+        let apply_solar_hidden = apply_solar_hidden.clone();
+        let solar_hidden = solar_hidden.clone();
+        Callback::from(move |(body, on): (i64, bool)| {
+            if epher_core::astro::solar_is_pinned(body) {
+                return;
+            }
+            let mut hidden = (*solar_hidden).clone();
+            if on {
+                hidden.retain(|b| *b != body);
+            } else if !hidden.contains(&body) {
+                hidden.push(body);
+            }
+            apply_solar_hidden(hidden);
+        })
+    };
+    // The frame presets (ADR-0107): Inner / Giants / All move the legend
+    // checkboxes rather than acting beside them, so the checkboxes stay
+    // the single source of truth for what is shown. Core owns the sets
+    // (`SolarBand::hidden_bodies()`); the callback hands one to the
+    // legend's own handler, so the ADR-0091 refit, zoom reset and
+    // re-span happen exactly as they do for a manual toggle. The Sun is
+    // not in any set: it stays pinned wherever the preset looks.
+    let on_apply_solar_preset = {
+        let apply_solar_hidden = apply_solar_hidden.clone();
+        Callback::from(move |band: epher_core::astro::SolarBand| {
+            apply_solar_hidden(band.hidden_bodies());
         })
     };
     // Copy the answer (ADR-0057, amended): the clipboard carries both
@@ -9324,6 +9348,34 @@ fn epher_app() -> Html {
                                     }
                                 })
                                 .collect();
+                            // The frame presets (ADR-0107): a labelled group of
+                            // three buttons beside the legend. The band names
+                            // are localized; the hidden sets come from core.
+                            let preset_buttons: Vec<Html> = epher_core::astro::SolarBand::ALL
+                                .iter()
+                                .map(|band| {
+                                    let band = *band;
+                                    let key = match band {
+                                        epher_core::astro::SolarBand::Inner => "solar3d-band-inner",
+                                        epher_core::astro::SolarBand::Giants => {
+                                            "solar3d-band-giants"
+                                        }
+                                        epher_core::astro::SolarBand::All => "solar3d-band-all",
+                                    };
+                                    let label = localizer.lookup(key);
+                                    let on_apply_solar_preset = on_apply_solar_preset.clone();
+                                    html! {
+                                        <button
+                                            type="button"
+                                            onclick={Callback::from(move |_: web_sys::MouseEvent| {
+                                                on_apply_solar_preset.emit(band);
+                                            })}
+                                        >
+                                            { label }
+                                        </button>
+                                    }
+                                })
+                                .collect();
                             if let Some((view_box, content)) = rendered {
                                 *rendered_box.borrow_mut() = Some(view_box.clone());
                                 let shown_box = (*play)
@@ -9341,9 +9393,24 @@ fn epher_app() -> Html {
                                         <p class="solar-epoch">
                                             { epher_core::astro::solar_epoch_label(scene.jd) }
                                         </p>
-                                        <ul class="legend legend-solar">
-                                            { for solar_legend }
-                                        </ul>
+                                        <div class="solar-legend-row">
+                                            <ul class="legend legend-solar">
+                                                { for solar_legend }
+                                            </ul>
+                                            <div
+                                                class="solar-presets"
+                                                role="group"
+                                                aria-labelledby="solar-presets-label"
+                                            >
+                                                <span
+                                                    class="solar-presets-label"
+                                                    id="solar-presets-label"
+                                                >
+                                                    { localizer.lookup("solar3d-presets-label") }
+                                                </span>
+                                                { for preset_buttons }
+                                            </div>
+                                        </div>
                                         <div class="graph-tuning">
                                             { tuning_3d.clone() }
                                         </div>
@@ -9357,7 +9424,7 @@ fn epher_app() -> Html {
                                                 on_zoom={on_zoom3d.clone()}
                                             />
                                         </div>
-                                        <p class="graph3d-hint">{ localizer.lookup("graph3d-hint") }</p>
+                                        <p class="graph3d-hint">{ localizer.lookup("solar3d-hint") }</p>
                                         <div class="sliders">
                                             { for solar_rows }
                                         </div>
