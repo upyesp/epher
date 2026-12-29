@@ -20,7 +20,7 @@ use epher_core::graph::{
 use epher_core::{CatalogKind, DisplayPrefs, Env, HistoryEntry, Notation, Session, Value};
 use epher_i18n::Localizer;
 use epher_shell::{classify, message, prepare};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use wasm_bindgen::prelude::*;
@@ -1108,6 +1108,81 @@ fn keypad_snap(current_h: f64, open_h: f64, velocity_px_per_ms: f64) -> bool {
         return false;
     }
     current_h * 2.0 < open_h
+}
+
+/// The automatic pane slide's duration (ADR-0035 amendment, 2026-12-29):
+/// a quarter of a second. The instant jump it replaces read as a page
+/// swap, two unrelated screens, where the strip is one surface holding
+/// two neighbours; the slide shows the calculator and the result pane
+/// moving past each other, so the user sees where the view went.
+pub const AUTO_SLIDE_MS: f64 = 250.0;
+
+/// The strip's scroll offset `elapsed_ms` into an automatic slide from
+/// `from` to `to`: an ease-in-out over [`AUTO_SLIDE_MS`] (a gentle start,
+/// a quick middle, a gentle landing), resting at the endpoints outside
+/// the window. Pure so the pace is testable off-wasm.
+pub fn auto_slide_offset(from: i32, to: i32, elapsed_ms: f64) -> i32 {
+    let t = (elapsed_ms / AUTO_SLIDE_MS).clamp(0.0, 1.0);
+    let eased = if t < 0.5 {
+        4.0 * t * t * t
+    } else {
+        1.0 - (-2.0 * t + 2.0).powi(3) / 2.0
+    };
+    (f64::from(from) + f64::from(to - from) * eased).round() as i32
+}
+
+/// Which pane a point lies on while the strip is scrolled to
+/// `scroll_left`: the panes sit side by side, each `width` wide, so a
+/// point `x` into the strip's own viewport is on the pane that distance
+/// along the strip (0 = the calculator, 1 = the result pane). A touch
+/// during an automatic slide settles the strip on the pane it lands on
+/// (ADR-0035 amendment). Pure.
+pub fn pane_at(scroll_left: i32, width: i32, x: i32) -> usize {
+    if width <= 0 {
+        return 0;
+    }
+    (scroll_left.saturating_add(x).max(0) as usize) / width as usize
+}
+
+thread_local! {
+    /// The running automatic slide's generation. A new slide, a touch on
+    /// the strip, or a pane-switch button bumps it, and the frames of the
+    /// superseded slide stop on their next tick without touching the strip
+    /// again: the superseding move owns the strip and the snap points.
+    static SLIDE: Cell<u64> = const { Cell::new(0) };
+}
+
+/// A running slide's animation frame. The closure re-arms itself while
+/// the slide runs, so it holds its own handle in this cell and drops it
+/// on its last tick, leaving nothing behind.
+type SlideFrame = Rc<RefCell<Option<Closure<dyn Fn()>>>>;
+
+/// Ends any running automatic slide and hands the strip its snap points
+/// back: the `sliding` class lifts `scroll-snap-type` so the animation's
+/// intermediate positions are not snapped back to a pane edge, and
+/// whatever moves the strip next starts from a settled strip.
+fn end_slide(panes: &HtmlElement) {
+    SLIDE.with(|s| s.set(s.get().wrapping_add(1)));
+    let _ = panes.class_list().remove_1("sliding");
+}
+
+/// The mobile pane strip (`#panes`): the scroll container the calculator
+/// and the result pane sit side by side in.
+fn strip() -> Option<HtmlElement> {
+    web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.get_element_by_id("panes"))
+        .and_then(|p| p.dyn_into::<HtmlElement>().ok())
+}
+
+/// The scroll offset that puts the pane `id` at the strip's left edge.
+fn pane_offset(panes: &HtmlElement, id: &str) -> Option<i32> {
+    let pane = panes.owner_document()?.get_element_by_id(id)?;
+    Some(
+        pane.dyn_ref::<HtmlElement>()?
+            .offset_left()
+            .saturating_sub(panes.client_left()),
+    )
 }
 
 /// The stored line widths (ADR-0035 amendment, ADR-0055 range): 2D and
@@ -5023,23 +5098,79 @@ fn epher_app() -> Html {
 
     // Pane switching (ADR-0016): mobile swipes horizontally between the
     // calculator and the graph; these buttons are the non-swipe spelling.
-    // The jump is instant, one discrete step, which is also the
-    // reduced-motion behavior (WCAG 2.3.3). Defined before on_submit so
-    // the submit path can slide the view to a freshly drawn graph.
+    // A button press is the user's own move, named and asked for, so it
+    // stays the instant jump it always was (also the reduced-motion
+    // spelling, WCAG 2.3.3). Defined before on_submit so the submit path
+    // can move the view to a freshly drawn graph.
     let scroll_pane = Callback::from(|id: &'static str| {
-        let Some(doc) = web_sys::window().and_then(|w| w.document()) else {
+        let Some(panes) = strip() else {
             return;
         };
-        let (Some(panes), Some(pane)) = (doc.get_element_by_id("panes"), doc.get_element_by_id(id))
-        else {
+        let Some(target) = pane_offset(&panes, id) else {
             return;
         };
-        let offset = pane
-            .dyn_ref::<web_sys::HtmlElement>()
-            .map(|el| el.offset_left())
-            .unwrap_or(0);
-        let target = offset.saturating_sub(panes.client_left());
+        end_slide(&panes);
         panes.set_scroll_left(target);
+    });
+    // The automatic slide (ADR-0029, ADR-0035): the app itself moves the
+    // view, to a plot it just drew, to a long answer, back to the
+    // calculator after a clear. The user did not ask for a pane by name,
+    // so the move has to show what happened: the strip slides for a
+    // quarter of a second (ADR-0035 amendment), one pane visibly moving
+    // aside for its neighbour, where the instant jump read as a page
+    // swap. Under reduced motion it stays the instant jump (WCAG 2.3.3).
+    let slide_pane = Callback::from(|id: &'static str| {
+        let Some(panes) = strip() else {
+            return;
+        };
+        let Some(target) = pane_offset(&panes, id) else {
+            return;
+        };
+        let from = panes.scroll_left();
+        // Supersede a running slide first: none of its frames may move
+        // the strip after this one.
+        end_slide(&panes);
+        if from == target || prefers_reduced() {
+            panes.set_scroll_left(target);
+            return;
+        }
+        let _ = panes.class_list().add_1("sliding");
+        let generation = SLIDE.with(|s| s.get());
+        let start = js_sys::Date::now();
+        // The frame closure re-arms itself while the slide runs, so it
+        // holds its own handle in this cell and drops it when the slide
+        // is over (or superseded), leaving nothing behind.
+        let frame: SlideFrame = Rc::new(RefCell::new(None));
+        {
+            let cell = frame.clone();
+            *frame.borrow_mut() = Some(Closure::wrap(Box::new(move || {
+                let elapsed = js_sys::Date::now() - start;
+                // Superseded (a newer slide, a touch, a button press) or
+                // finished: either way this is the frame's last tick.
+                let over = SLIDE.with(|s| s.get()) != generation;
+                if over {
+                    cell.borrow_mut().take();
+                    return;
+                }
+                if elapsed >= AUTO_SLIDE_MS {
+                    panes.set_scroll_left(target);
+                    end_slide(&panes);
+                    cell.borrow_mut().take();
+                    return;
+                }
+                panes.set_scroll_left(auto_slide_offset(from, target, elapsed));
+                if let Some(w) = web_sys::window() {
+                    if let Some(f) = cell.borrow().as_ref() {
+                        let _ = w.request_animation_frame(f.as_ref().unchecked_ref());
+                    }
+                }
+            }) as Box<dyn Fn()>));
+        }
+        if let Some(w) = web_sys::window() {
+            if let Some(f) = frame.borrow().as_ref() {
+                let _ = w.request_animation_frame(f.as_ref().unchecked_ref());
+            }
+        }
     });
     let on_submit = {
         let session = session.clone();
@@ -5062,7 +5193,7 @@ fn epher_app() -> Html {
         let solar_source_handle = solar_source.clone();
         let view = view.clone();
         let surface3d_cell = surface3d_cell.clone();
-        let scroll_pane = scroll_pane.clone();
+        let slide_pane = slide_pane.clone();
         let input_ref = input_ref.clone();
         let view_h = view_h.clone();
         let view_v = view_v.clone();
@@ -5078,7 +5209,7 @@ fn epher_app() -> Html {
         let data = data.clone();
         let view_cell = view_cell.clone();
         let history_box_ref = history_box_ref.clone();
-        let scroll_pane_for_submit = scroll_pane.clone();
+        let slide_pane_for_submit = slide_pane.clone();
         let armed = armed_destructive.clone();
         let armed_tick = armed_tick.clone();
         let guard_clear_history = guard_clear_history.clone();
@@ -5213,7 +5344,7 @@ fn epher_app() -> Html {
                         let _ = el.focus();
                     }
                     if mobile_layout() {
-                        scroll_pane_for_submit.emit("calc-pane");
+                        slide_pane_for_submit.emit("calc-pane");
                     }
                     continue;
                 }
@@ -5251,7 +5382,7 @@ fn epher_app() -> Html {
                                 data_local = Some(plot);
                                 result.set(String::new());
                                 if mobile_layout() {
-                                    scroll_pane.emit("graph-pane");
+                                    slide_pane.emit("graph-pane");
                                 }
                             }
                             Err(e) => result.set(error_line(&e, &localizer)),
@@ -5297,7 +5428,7 @@ fn epher_app() -> Html {
                             // layout, a drawn plot slides the view
                             // across so the curve is visible immediately.
                             if mobile_layout() {
-                                scroll_pane.emit("graph-pane");
+                                slide_pane.emit("graph-pane");
                                 // Mobile keyboards stay open while the
                                 // entry keeps focus; a drawn plot wants
                                 // the screen. Drop the focus so the
@@ -5366,7 +5497,7 @@ fn epher_app() -> Html {
                                 drew_env = Some(s.env().clone());
                                 result.set(String::new());
                                 if mobile_layout() {
-                                    scroll_pane.emit("graph-pane");
+                                    slide_pane.emit("graph-pane");
                                     if let Some(ta) =
                                         input_ref.cast::<web_sys::HtmlTextAreaElement>()
                                     {
@@ -5411,7 +5542,7 @@ fn epher_app() -> Html {
                             // Mobile convenience, as for 2D graphs: slide
                             // the view across to the freshly drawn pane.
                             if mobile_layout() {
-                                scroll_pane.emit("graph-pane");
+                                slide_pane.emit("graph-pane");
                                 if let Some(ta) = input_ref.cast::<web_sys::HtmlTextAreaElement>() {
                                     let _ = ta.blur();
                                 }
@@ -5488,7 +5619,7 @@ fn epher_app() -> Html {
                             *spin_phase_cell.borrow_mut() = (0.0, 0.0);
                             result.set(String::new());
                             if mobile_layout() {
-                                scroll_pane.emit("graph-pane");
+                                slide_pane.emit("graph-pane");
                                 if let Some(ta) = input_ref.cast::<web_sys::HtmlTextAreaElement>() {
                                     let _ = ta.blur();
                                 }
@@ -5648,7 +5779,7 @@ fn epher_app() -> Html {
                     // drops the focus so the keyboard closes (ADR-0035's
                     // slide contract).
                     if matches!(cmd, epher_shell::Command::Table { .. }) && mobile_layout() {
-                        scroll_pane_for_submit.emit("graph-pane");
+                        slide_pane_for_submit.emit("graph-pane");
                         if let Some(ta) = input_ref.cast::<web_sys::HtmlTextAreaElement>() {
                             let _ = ta.blur();
                         }
@@ -5702,7 +5833,7 @@ fn epher_app() -> Html {
                 let to_pane = !answer_fits(&joined);
                 result.set(joined);
                 if to_pane && mobile_layout() {
-                    scroll_pane_for_submit.emit("graph-pane");
+                    slide_pane_for_submit.emit("graph-pane");
                     if let Some(ta) = input_ref.cast::<web_sys::HtmlTextAreaElement>() {
                         let _ = ta.blur();
                     }
@@ -5771,7 +5902,7 @@ fn epher_app() -> Html {
                 // The list grew: the walk, if any, is over.
                 recall.set(None);
                 if cleared {
-                    scroll_pane.emit("calc-pane");
+                    slide_pane.emit("calc-pane");
                 }
                 // Desktop apps are killed, not exited: persist per line (ADR-0010).
                 if bridge == Bridge::Tauri {
@@ -7080,8 +7211,9 @@ fn epher_app() -> Html {
         })
     };
 
-    // (The scroll_pane callback itself is defined above on_submit, so
-    // the submit path can slide the view to a freshly drawn graph.)
+    // (The scroll_pane and slide_pane callbacks are defined above
+    // on_submit, so the submit path can move the view to a freshly drawn
+    // graph.)
     let on_panes_scroll = {
         let active_pane = active_pane.clone();
         Callback::from(move |e: Event| {
@@ -7096,6 +7228,37 @@ fn epher_app() -> Html {
             }
         })
     };
+    // A touch on the strip during an automatic slide ends the slide at
+    // once, on the pane the finger lands on (ADR-0035 amendment): the
+    // strip settles under the finger with its snap points back, and the
+    // gesture, a swipe or a tap, proceeds from a still strip instead of
+    // racing the animation. Outside a slide the touch is the strip's own
+    // business and nothing happens here. (Yew delivers events through a
+    // delegated listener on the body, so the event's current target is
+    // never the strip; the strip is looked up by its id, and a touch on
+    // any of the pane's contents reaches this handler by bubbling.)
+    let on_panes_touch = Callback::from(|e: web_sys::TouchEvent| {
+        let Some(panes) = strip() else {
+            return;
+        };
+        if !panes.class_list().contains("sliding") {
+            return;
+        }
+        let x = e.touches().item(0).map(|t| t.client_x()).unwrap_or(0)
+            - panes.get_bounding_client_rect().left() as i32;
+        let pane = if pane_at(panes.scroll_left(), panes.client_width(), x) == 0 {
+            // The strip holds two panes: the calculator first, the
+            // result pane last.
+            panes.first_element_child()
+        } else {
+            panes.last_element_child()
+        };
+        end_slide(&panes);
+        if let Some(target) = pane.and_then(|p| p.dyn_into::<HtmlElement>().ok()) {
+            let target = target.offset_left().saturating_sub(panes.client_left());
+            panes.set_scroll_left(target);
+        }
+    });
 
     // The trace announcement: coordinates in the current UI language-free
     // numeric form, announced politely (the plot itself is an image).
@@ -7540,7 +7703,7 @@ fn epher_app() -> Html {
         let solar = solar.clone();
         let solar_source = solar_source.clone();
         let surface3d_cell = surface3d_cell.clone();
-        let scroll_pane = scroll_pane.clone();
+        let slide_pane = slide_pane.clone();
         let trace = trace.clone();
         let play = play.clone();
         let play_cell = play_cell.clone();
@@ -7574,7 +7737,7 @@ fn epher_app() -> Html {
             // Mobile (ADR-0035): the pane is empty now, slide the view
             // back to the calculator.
             if mobile_layout() {
-                scroll_pane.emit("calc-pane");
+                slide_pane.emit("calc-pane");
             }
             play.set(None);
             *play_cell.borrow_mut() = None;
@@ -8275,7 +8438,7 @@ fn epher_app() -> Html {
                     }
                 }
             </header>
-            <div class="panes" id="panes" onscroll={on_panes_scroll}>
+            <div class="panes" id="panes" onscroll={on_panes_scroll} ontouchstart={on_panes_touch}>
                 <section class="pane" id="calc-pane">
                     {
                         if *show_install_cli {
@@ -9439,7 +9602,7 @@ fn epher_app() -> Html {
                                 let input = input.clone();
                                 let input_ref = input_ref.clone();
                                 let guide_open = guide_open.clone();
-                                let scroll_pane = scroll_pane.clone();
+                                let slide_pane = slide_pane.clone();
                                 let cursor_cell = cursor_cell.clone();
                                 move |e: web_sys::MouseEvent| {
                                     // Clicking an example loads its code into
@@ -9480,7 +9643,7 @@ fn epher_app() -> Html {
                                                 *cursor_cell.borrow_mut() =
                                                     (code.chars().count(), code.chars().count());
                                                 guide_open.set(false);
-                                                scroll_pane.emit("calc-pane");
+                                                slide_pane.emit("calc-pane");
                                                 // ADR-0035: on touch layouts the
                                                 // load does not summon the device
                                                 // keyboard, only a touch inside
@@ -9786,9 +9949,92 @@ pub fn start() {
 #[cfg(test)]
 mod tests {
     use super::{
-        answer_clip, answer_clip_html, error_line, install_error_renderer, keypad_snap,
-        sample_data_plot, slider_span, table_cells, Session, TABS,
+        answer_clip, answer_clip_html, auto_slide_offset, error_line, install_error_renderer,
+        keypad_snap, pane_at, sample_data_plot, slider_span, table_cells, Session, AUTO_SLIDE_MS,
+        TABS,
     };
+
+    /// The automatic slide's pace (ADR-0035 amendment): a quarter of a
+    /// second from rest to rest, with the intermediate offsets strictly
+    /// between the endpoints, in order, and symmetric around the middle
+    /// (an ease-in-out, not a linear scroll).
+    #[test]
+    fn auto_slide_takes_a_quarter_of_a_second_end_to_end() {
+        assert_eq!(AUTO_SLIDE_MS, 250.0);
+        let (from, to) = (0, 390);
+        assert_eq!(
+            auto_slide_offset(from, to, -10.0),
+            from,
+            "rests at the start"
+        );
+        assert_eq!(auto_slide_offset(from, to, 0.0), from);
+        assert_eq!(auto_slide_offset(from, to, AUTO_SLIDE_MS), to);
+        assert_eq!(auto_slide_offset(from, to, 9_999.0), to, "rests at the end");
+        // The ease-in's first ticks move less than a pixel and its last
+        // ticks land on the target a few ms early (rounding), so the
+        // offsets only ever hold or advance, never retreat, and never
+        // overshoot the target.
+        let mut last = from;
+        for step in 1..50 {
+            let offset = auto_slide_offset(from, to, AUTO_SLIDE_MS * f64::from(step) / 50.0);
+            assert!(
+                offset >= last && offset <= to,
+                "step {step}: {offset} after {last}"
+            );
+            last = offset;
+        }
+        // The reverse direction mirrors the forward one.
+        for step in 0..=50 {
+            let t = AUTO_SLIDE_MS * f64::from(step) / 50.0;
+            assert_eq!(
+                auto_slide_offset(to, from, t),
+                to - auto_slide_offset(from, to, t),
+                "mirror at {t}ms"
+            );
+        }
+        // Slow start, quick middle, gentle landing: a quarter of the way
+        // in time moves well under a quarter of the distance, the exact
+        // middle of the time is the halfway point, and the middle half
+        // of the time carries more than three quarters of the distance.
+        let t = AUTO_SLIDE_MS;
+        assert!(auto_slide_offset(from, to, t / 4.0) < (to - from) / 10);
+        assert_eq!(auto_slide_offset(from, to, t / 2.0), (to - from) / 2);
+        let middle =
+            auto_slide_offset(from, to, 3.0 * t / 4.0) - auto_slide_offset(from, to, t / 4.0);
+        assert!(middle > 3 * (to - from) / 4);
+        // Already there: nothing moves.
+        assert_eq!(auto_slide_offset(to, to, t / 2.0), to);
+    }
+
+    /// A touch during an automatic slide settles on the pane it lands on
+    /// (ADR-0035 amendment): with the strip scrolled partway, a point on
+    /// the calculator's remaining width is pane 0 and a point on the
+    /// result pane's revealed width is pane 1; the index simply runs on
+    /// past the end (the strip's last pane takes every index but 0).
+    #[test]
+    fn pane_at_reads_the_pane_under_the_point() {
+        let width = 390;
+        assert_eq!(pane_at(0, width, 0), 0);
+        assert_eq!(pane_at(0, width, width - 1), 0);
+        assert_eq!(pane_at(0, width, width), 1);
+        assert_eq!(pane_at(200, width, 100), 0, "still on the calculator");
+        assert_eq!(
+            pane_at(200, width, 190),
+            1,
+            "the result pane's revealed edge"
+        );
+        assert_eq!(pane_at(200, width, -500), 0, "before the strip's start");
+        assert_eq!(
+            pane_at(width, width, width),
+            2,
+            "past the end the index runs on; only 0 is the calculator"
+        );
+        assert_eq!(
+            pane_at(100, 0, 50),
+            0,
+            "an unmeasured strip is the calculator"
+        );
+    }
 
     /// The table grammar (ADR-0014 amendment): a table block is rows of
     /// single-token cells separated by two-or-more-space runs; a
