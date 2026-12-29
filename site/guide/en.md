@@ -2062,16 +2062,43 @@ iso(december_solstice(2000))
 ```
 
 **The solar system in 3D.** The `solar3d` command draws the whole system:
-every orbit as a curve, every body as a labelled dot, with a trail showing
-where it just was:
+the Sun and the nine planets (Mercury to Neptune, and Pluto), every orbit
+as a curve, every planet as a dot, with a fading trail showing where it
+just was and which way it is moving. The Moon is not drawn: at this
+scale it sits on Earth to within a pixel. The line under the title
+names the instant you are looking at, as a UTC date and time with the
+Julian Date beside it (`2020-07-01 00:00 UTC · JD 2459031.5`), and
+follows the time knob as it moves:
 
 ```epher
 solar3d jd(2020, 7, 1)
 ```
 
-Give the time as a constant and press the play button to watch the planets
-move: `const t = now(); solar3d t`. Drag or use the arrow keys to orbit,
-`clear` to empty, and `solar3d save file.svg` to export.
+Every solar pane has a time knob. If the time is a constant you can
+tune, the knob is that constant: give the time as `const t = now();
+solar3d t` and press the play button to watch the planets move. A
+literal time such as `solar3d jd(2020, 7, 1)` or `solar3d now()` gets a
+knob of its own, labelled `t`, bound to the drawn instant: drag it or
+play it and the scene moves, while your expression stays in the history
+exactly as typed. The knob's value reads as the same date and Julian
+Date, and its track stays still while you drag (a drag moves the date
+in proportion to the pointer; the track re-centres only when the pane
+changes: a new expression, a legend toggle, a sweep change, or the
+start of play). The **Sweep** control chooses what one play cycle
+covers: **Inner** is one orbit of Mars, **Giants** one of Jupiter,
+**All** the outermost orbit on screen, so you can watch the inner
+planets travel with the whole system still in view.
+
+The Sun is always shown and has no checkbox; it is drawn last, so the
+planets never cover it. Uncheck a planet in the legend to hide its
+orbit, trail and dot (the frame refits to what is left, and an **All**
+sweep follows), or use the **Show** buttons beside the legend:
+**Inner** shows Mercury to Mars, **Giants** Jupiter to Neptune, **All**
+every planet including Pluto. The dots keep their size at every zoom
+(planets 4 pixels across, the Sun 6), so zooming in opens the orbits
+instead of enlarging the planets. Drag or use the arrow keys to orbit,
+`clear` to empty, and `solar3d save file.svg` to export what the pane
+shows, hidden planets left out, in the TUI as in the apps.
 
 The ephemeris is computed by the solar-ephemeris crate
 (github.com/Protonmatter/sol), validated against JPL Horizons; thank you to
@@ -2828,8 +2855,9 @@ in view is shown, and each kind remembers its own value), plus zoom on
 every plot and, on 3D and solar plots, the horizontal and vertical
 rotation speeds. Pressing a slider's icon resets that slider to its
 default. Every legend entry has a checkbox, checked by default:
-unchecking a curve, a 3D surface, a space curve, or a solar body hides
-it from the plot, its points of interest, and the SVG export.
+unchecking a curve, a 3D surface, a space curve, or a solar planet hides
+it from the plot, its points of interest, and the SVG export (the Sun is
+the one entry without a checkbox: it is always shown).
 
 ```epher
 graph x ^ 2
