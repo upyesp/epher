@@ -189,6 +189,82 @@ fn solar3d_svg_draws_the_pinned_sun_with_no_orbit_shown() {
     assert!(epher_core::graph_svg::solar3d_svg(&sun_only, &view, 1.0).is_none());
 }
 
+/// The frame a solar export drew in: the transform that maps the scene
+/// group's view box onto the 640×400 canvas. Two documents with the same
+/// frame share it.
+fn solar_export_frame(doc: &str) -> &str {
+    const KEY: &str = "<g transform=\"";
+    let at = doc.find(KEY).expect("a framed scene group");
+    doc[at + KEY.len()..]
+        .split('"')
+        .next()
+        .expect("the transform")
+}
+
+/// A frame's scale: the larger, the tighter the frame is drawn.
+fn frame_scale(frame: &str) -> f64 {
+    frame
+        .split("scale(")
+        .nth(1)
+        .and_then(|s| s.strip_suffix(')'))
+        .expect("translate(..) scale(..)")
+        .parse()
+        .expect("a number")
+}
+
+/// The document's style block: what a plain export wears.
+fn style_block(doc: &str) -> &str {
+    let from = doc.find("<style>").expect("a style block");
+    let to = doc[from..].find("</style>").expect("the block closes") + from + 8;
+    &doc[from..to]
+}
+
+/// The plain export honours the legend (issue #456): `solar3d_svg_in`
+/// names and draws only the shown bodies, inside the frame the pane
+/// fits to the shown orbits (ADR-0091), and keeps the plain document
+/// `solar3d_svg` writes - the same style block, no theme, no legend band.
+#[test]
+fn solar3d_svg_in_exports_only_the_shown_bodies_in_their_own_frame() {
+    use epher_core::astro::solar_scene;
+    let scene = solar_scene(2459031.5).expect("scene");
+    let view = scene.default_view();
+    let full = epher_core::graph_svg::solar3d_svg(&scene, &view, 1.0).expect("the full scene");
+    // Pluto unchecked (Earth too): neither is named nor drawn, every
+    // other body keeps its orbit, trail and dot.
+    let shown = scene.shown(&[9, 3]);
+    let doc = epher_core::graph_svg::solar3d_svg_in(&shown, &scene, &view, 1.0)
+        .expect("the shown scene exports");
+    assert_eq!(doc.matches("<circle").count(), 8, "{doc}");
+    for name in [
+        "Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune",
+    ] {
+        assert!(
+            doc.contains(&format!("<title>{name}</title>")),
+            "{name} stays: {doc}"
+        );
+    }
+    assert!(!doc.contains("Pluto"), "not named, not drawn: {doc}");
+    assert!(!doc.contains("Earth"), "not named, not drawn: {doc}");
+    assert!(
+        doc.contains(
+            "aria-label=\"Solar system: Sun, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune\""
+        ),
+        "the accessible name lists the shown bodies only: {doc}"
+    );
+    // The frame fits the shown orbits: Neptune's, not Pluto's - tighter
+    // than the all-shown export's, which the pane refits the same way.
+    assert!(
+        frame_scale(solar_export_frame(&doc)) > frame_scale(solar_export_frame(&full)),
+        "shown frame {:?}, full frame {:?}",
+        solar_export_frame(&doc),
+        solar_export_frame(&full)
+    );
+    // and the document stays the plain one: the same style block, the
+    // same 640×400 canvas, no legend band
+    assert_eq!(style_block(&doc), style_block(&full));
+    assert!(doc.contains("viewBox=\"0 0 640 400\""), "{doc}");
+}
+
 /// The pinned Sun paints after every planet (ADR-0104): at the
 /// whole-system frame the terrestrial dots sit on the origin, and a Sun
 /// drawn first was covered by Mars's dot.
