@@ -1340,6 +1340,18 @@
       text-align: end;
       color: var(--muted);
     }
+    /* A solar time knob's value (ADR-0106): the calendar date and clock
+       time in the value cell, the Julian Date in a muted span beside it.
+       On narrow screens the span yields - the Julian Date stays in the
+       cell's title and in the epoch line - so the track keeps its length. */
+    .slider-value-date {
+      min-width: 0;
+      white-space: nowrap;
+    }
+    .slider-jd {
+      color: var(--muted);
+      white-space: nowrap;
+    }
     /* The parameter play/pause button (ADR-0015): square, keyboard-visible,
        aria-pressed announces its state. */
     .play-btn {
@@ -1844,6 +1856,7 @@
          (ADR-0035 amendment); the hint is irrelevant there, so it is
          not displayed. */
       .graph3d-hint { display: none; }
+      .slider-jd { display: none; }
       /* The line-width slider takes its own row under the toolbar on
          small screens (ADR-0035 amendment): Clear, Copy SVG, and the
          POI options stay on the first line, the slider on the line

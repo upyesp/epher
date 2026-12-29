@@ -7365,6 +7365,13 @@ fn epher_app() -> Html {
                 } else {
                     localizer.lookup("animate")
                 };
+                // The solar time knob's accessible name (ADR-0106): the
+                // localised "Time (Julian Date)" and the knob's name, the
+                // play button's pattern. Every other slider row keeps the
+                // visible `.slider-name` and no aria-label, exactly as before.
+                let range_label =
+                    solar.then(|| format!("{} {name}", localizer.lookup("solar3d-knob-label")));
+                let solar_value = solar.then(|| solar_knob_value(v));
                 Some(html! {
                     <div class="slider">
                         <span class="slider-name">{ name.clone() }</span>
@@ -7374,10 +7381,21 @@ fn epher_app() -> Html {
                             max={hi.to_string()}
                             step="0.1"
                             value={v.to_string()}
+                            aria-label={range_label}
                             oninput={stop_on_drag}
                             onpointerdown={stop_on_grab}
                         />
-                        <span class="slider-value">{ format!("{v:.3}") }</span>
+                        { match solar_value {
+                            Some(kv) => html! {
+                                <>
+                                    <span class="slider-value slider-value-date" title={kv.title}>
+                                        { kv.date_time }
+                                    </span>
+                                    { kv.jd.map(|jd| html! { <span class="slider-jd">{ jd }</span> }) }
+                                </>
+                            },
+                            None => html! { <span class="slider-value">{ format!("{v:.3}") }</span> },
+                        } }
                         <button
                             type="button"
                             class="play-btn"
