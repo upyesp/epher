@@ -1311,7 +1311,8 @@
       flex: 1 1 18rem;
       min-width: 0;
     }
-    .solar-presets {
+    .solar-presets,
+    .solar-sweep {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -1321,14 +1322,18 @@
       font-size: 0.8rem;
       color: var(--muted);
     }
-    .solar-presets-label {
+    .solar-presets-label,
+    .solar-sweep-label {
       margin-inline-end: 0.1rem;
     }
     /* The preset buttons are text controls (the legend checkboxes stay
        the single source of truth): --text on --panel (>= 4.5:1) with the
        --border outline (>= 3:1), 32px tall so the target clears WCAG
-       2.5.8, and the shared accent focus ring. */
-    .solar-presets button {
+       2.5.8, and the shared accent focus ring. The sweep selector
+       (#459) reuses the control; its current band carries aria-pressed
+       and a weight change, not colour alone. */
+    .solar-presets button,
+    .solar-sweep button {
       min-height: 32px;
       padding: 0.15rem 0.6rem;
       font: inherit;
@@ -1338,14 +1343,21 @@
       border-radius: 8px;
       cursor: pointer;
     }
-    .solar-presets button:hover {
+    .solar-presets button:hover,
+    .solar-sweep button:hover {
       border-color: var(--accent);
       color: var(--accent);
     }
-    .solar-presets button:focus-visible {
+    .solar-presets button:focus-visible,
+    .solar-sweep button:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 1px;
       box-shadow: none;
+    }
+    .solar-sweep button[aria-pressed="true"] {
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
     }
     @media (max-width: 700px) {
       .legend-solar {
@@ -1395,10 +1407,15 @@
        On narrow screens the span yields - the Julian Date stays in the
        cell's title and in the epoch line - so the track keeps its length. */
     .slider-value-date {
-      min-width: 0;
+      /* Fixed cell widths keep the track from resizing while a scrub
+         changes the digits (ADR-0109's thumb stays under the pointer):
+         a negative year date is 17 chars, a Julian Date with three
+         decimals 15. */
+      min-width: 17ch;
       white-space: nowrap;
     }
     .slider-jd {
+      min-width: 15ch;
       color: var(--muted);
       white-space: nowrap;
     }

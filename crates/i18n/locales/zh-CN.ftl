@@ -39,6 +39,7 @@ solar3d-band-inner = 内行星
 solar3d-band-giants = 巨行星
 solar3d-band-all = 全部
 solar3d-hint = 拖动环绕 · 滚轮或双指缩放 · 方向键环绕 · 取消勾选某颗行星即可隐藏它 · 扫掠决定一个播放周期覆盖的范围 · 播放键驱动时间滑块
+solar3d-sweep-label = 扫掠
 answer = 答案
 answer-copy = 复制答案
 answer-copied = 答案已复制到剪贴板

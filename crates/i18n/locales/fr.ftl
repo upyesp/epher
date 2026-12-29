@@ -40,6 +40,7 @@ solar3d-band-inner = Internes
 solar3d-band-giants = Géantes
 solar3d-band-all = Toutes
 solar3d-hint = Glisser pour pivoter · molette ou pincement pour zoomer · flèches pour pivoter · décochez une planète pour la masquer · le balayage choisit ce que couvre un cycle de lecture · le bouton de lecture fait tourner le curseur de temps
+solar3d-sweep-label = Balayage
 answer = Réponse
 answer-copy = Copier la réponse
 answer-copied = Réponse copiée dans le presse-papiers

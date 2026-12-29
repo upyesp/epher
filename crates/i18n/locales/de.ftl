@@ -40,6 +40,7 @@ solar3d-band-inner = Innere
 solar3d-band-giants = Riesen
 solar3d-band-all = Alle
 solar3d-hint = Ziehen zum Drehen · Scrollen oder Pinchen zum Zoomen · Pfeiltasten drehen · einen Planeten abwählen, um ihn auszublenden · die Bereichswahl legt fest, was ein Abspielzyklus abdeckt · die Wiedergabetaste lässt den Zeitregler laufen
+solar3d-sweep-label = Durchlauf
 answer = Antwort
 answer-copy = Antwort kopieren
 answer-copied = Antwort in die Zwischenablage kopiert

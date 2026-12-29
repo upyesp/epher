@@ -39,6 +39,7 @@ solar3d-band-inner = Inner
 solar3d-band-giants = Giants
 solar3d-band-all = All
 solar3d-hint = Drag to orbit · scroll or pinch to zoom · arrow keys orbit · uncheck a planet to hide it · the sweep picks what one play cycle covers · the play button runs the time knob
+solar3d-sweep-label = Sweep
 answer = Answer
 answer-copy = Copy answer
 answer-copied = Answer copied to the clipboard

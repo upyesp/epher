@@ -39,6 +39,7 @@ solar3d-band-inner = Interiores
 solar3d-band-giants = Gigantes
 solar3d-band-all = Todos
 solar3d-hint = Arrastra para orbitar · rueda o pellizco para hacer zoom · flechas para orbitar · desmarca un planeta para ocultarlo · el barrido elige qué cubre un ciclo de reproducción · el botón de reproducción hace avanzar el deslizador de tiempo
+solar3d-sweep-label = Barrido
 answer = Respuesta
 answer-copy = Copiar respuesta
 answer-copied = Respuesta copiada al portapapeles

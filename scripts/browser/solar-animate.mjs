@@ -32,6 +32,16 @@
 // scene) really stop the page's default action, so the page never scrolls
 // (the document is unlocked first — the app is pinned to the viewport,
 // ADR-0016) and the console logs no passive-listener message.
+// The sweep selector (#459, ADR-0107) beside the knob picks what one
+// knob window / play cycle covers (Inner = Mars's orbit, Giants =
+// Jupiter's, read from the full scene whatever the legend hides; All =
+// the outermost shown orbit; default All; resets on a fresh solar
+// submission or clear), and the solar knob's track is anchored (#459,
+// ADR-0109): min/max stay put while dragged so a real 50%→80% pointer
+// drag lands at 80% of the same window, two drags compound linearly,
+// and a legend toggle re-centres on the drawn instant. Changing the
+// sweep mid-play re-spans the running play without stopping it, still
+// at ~24 s per cycle.
 //
 //   A11Y_DIST=_site/pwa node scripts/browser/solar-animate.mjs
 //
@@ -1062,6 +1072,358 @@ check(
   'the constant pane\'s knob is the session constant t',
   !/unknown name/i.test(ct) && /\d/.test(ct),
   `result "${ct}"`,
+);
+
+// ---- anchored knob and sweep selector (#459, ADR-0107 / ADR-0109) --------
+// The sweep selector beside the knob picks what one knob window / play
+// cycle covers (Inner = Mars's orbit, Giants = Jupiter's, All = the
+// outermost shown orbit, default All), reading a fixed band's reference
+// orbit from the full scene whatever the legend shows. A fresh solar
+// submission (and clear) reset it to All. The knob's track is anchored:
+// while dragged its min and max do not follow the value, so a real
+// pointer drag from 50% to 80% of the track lands at 80% of the window
+// it started in, two drags compound linearly, and only a structural
+// change (here a legend toggle) re-centres the track on the drawn
+// instant. Changing the sweep mid-play re-spans the running play without
+// stopping it, still at ~24 s per cycle.
+await page.goto(BASE, { waitUntil: 'networkidle0' });
+await wait(600);
+
+const sweepInfo = () =>
+  page.evaluate(() => {
+    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
+      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
+    );
+    if (!pane) return null;
+    const group = pane.querySelector('.solar-sweep');
+    const range = pane.querySelector('.sliders .slider input[type=range]');
+    const by = group?.getAttribute('aria-labelledby');
+    const rect = (() => {
+      if (!range) return null;
+      const r = range.getBoundingClientRect();
+      return { left: r.left, top: r.top, width: r.width, height: r.height };
+    })();
+    return {
+      hasSweep: !!group,
+      withKnob: !!group && group.closest('.sliders') === pane.querySelector('.sliders'),
+      role: group?.getAttribute('role') ?? null,
+      label: group
+        ? by
+          ? document.getElementById(by)?.textContent.trim() ?? null
+          : group.getAttribute('aria-label')
+        : null,
+      buttons: [...(group?.querySelectorAll('button') ?? [])].map((b) => ({
+        name: b.textContent.trim(),
+        pressed: b.getAttribute('aria-pressed'),
+      })),
+      min: range ? Number(range.min) : null,
+      max: range ? Number(range.max) : null,
+      value: range ? Number(range.value) : null,
+      span: range ? Number(range.max) - Number(range.min) : null,
+      rect,
+      legend: [...pane.querySelectorAll('.legend-solar input[type=checkbox]')].map((c) => ({
+        name: c.getAttribute('aria-label'),
+        checked: c.checked,
+      })),
+      viewW: (() => {
+        const vb = pane.querySelector('.plot-box svg')?.getAttribute('viewBox');
+        return vb ? Number(vb.split(/\s+/)[2]) : null;
+      })(),
+      epoch: pane.querySelector('.graph3d-title + .solar-epoch')?.textContent ?? null,
+      dots: [...pane.querySelectorAll('.plot-box circle')].map((c) => [
+        c.getAttribute('cx'),
+        c.getAttribute('cy'),
+      ]),
+      playPressed:
+        pane.querySelector('.sliders .slider button.play-btn')?.getAttribute('aria-pressed') ??
+        null,
+      playLabel:
+        pane.querySelector('.sliders .slider button.play-btn')?.getAttribute('aria-label') ?? null,
+    };
+  });
+
+const pressedSweep = (s) => s?.buttons.find((b) => b.pressed === 'true')?.name ?? null;
+
+const clickSweep = async (name) => {
+  await page.evaluate((want) => {
+    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
+      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
+    );
+    [...(pane?.querySelectorAll('.solar-sweep button') ?? [])].find(
+      (b) => b.textContent.trim() === want,
+    )?.click();
+  }, name);
+  await wait(500);
+};
+
+await submit('solar3d jd(2020, 7, 1)');
+const w0 = await sweepInfo();
+check(
+  'the sweep selector is a labelled group beside the knob, defaulting to All',
+  w0?.hasSweep &&
+    w0.withKnob &&
+    w0.role === 'group' &&
+    w0.label === 'Sweep' &&
+    JSON.stringify(w0.buttons.map((b) => b.name)) === '["Inner","Giants","All"]' &&
+    pressedSweep(w0) === 'All' &&
+    w0.span > 88_000 &&
+    w0.span < 94_000,
+  `role ${w0?.role}, label ${w0?.label}, withKnob ${w0?.withKnob}, buttons ${JSON.stringify(w0?.buttons)}, span ${w0?.span}`,
+);
+
+// A sweep change only re-spans the knob: the legend and frame stay put.
+await clickSweep('Inner');
+const w1 = await sweepInfo();
+check(
+  "the Inner sweep pins the knob span to Mars's orbit (~687 days)",
+  pressedSweep(w1) === 'Inner' && w1.span > 680 && w1.span < 695,
+  `pressed ${pressedSweep(w1)}, span ${w1.span} days`,
+);
+check(
+  'changing the sweep leaves the legend and the frame alone',
+  JSON.stringify(w1.legend) === JSON.stringify(w0.legend) && near(w1.viewW, w0.viewW),
+  `view ${w0.viewW} -> ${w1.viewW}, checked ${w1.legend.filter((c) => c.checked).length}`,
+);
+// Even with Mars unchecked the Inner sweep stays on Mars's orbit.
+await toggleBody('Mars');
+const w2 = await sweepInfo();
+check(
+  "the Inner sweep reads Mars's orbit from the full scene even when Mars is unchecked",
+  !w2.legend.find((c) => c.name === 'Mars')?.checked && w2.span > 680 && w2.span < 695,
+  `span ${w2.span} days, Mars checked ${w2.legend.find((c) => c.name === 'Mars')?.checked}`,
+);
+await toggleBody('Mars');
+
+await clickSweep('Giants');
+const w3 = await sweepInfo();
+check(
+  "the Giants sweep pins the knob span to Jupiter's orbit (~4333 days)",
+  pressedSweep(w3) === 'Giants' && w3.span > 4300 && w3.span < 4370,
+  `pressed ${pressedSweep(w3)}, span ${w3.span} days`,
+);
+await toggleBody('Jupiter');
+const w4 = await sweepInfo();
+check(
+  "the Giants sweep reads Jupiter's orbit from the full scene even when Jupiter is unchecked",
+  !w4.legend.find((c) => c.name === 'Jupiter')?.checked && w4.span > 4300 && w4.span < 4370,
+  `span ${w4.span} days, Jupiter checked ${w4.legend.find((c) => c.name === 'Jupiter')?.checked}`,
+);
+await toggleBody('Jupiter');
+
+// A fixed sweep ignores a preset's hidden set too: with the giants shown
+// the Inner sweep still spans Mars's orbit.
+await clickSweep('Inner');
+await clickPreset('Giants');
+const w5 = await sweepInfo();
+check(
+  'a fixed sweep ignores the preset hidden set (Inner stays Mars with the giants shown)',
+  pressedSweep(w5) === 'Inner' &&
+    w5.span > 680 &&
+    w5.span < 695 &&
+    JSON.stringify(w5.legend.filter((c) => c.checked).map((c) => c.name)) ===
+      '["Jupiter","Saturn","Uranus","Neptune"]',
+  `pressed ${pressedSweep(w5)}, span ${w5.span} days`,
+);
+await clickPreset('All');
+
+// All follows the outermost shown orbit.
+await clickSweep('All');
+await toggleBody('Pluto');
+const w6 = await sweepInfo();
+check(
+  'the All sweep follows the outermost shown orbit (Neptune with Pluto hidden)',
+  pressedSweep(w6) === 'All' && w6.span > 58_000 && w6.span < 62_000,
+  `span ${w6.span} days`,
+);
+await toggleBody('Pluto');
+const w7 = await sweepInfo();
+check(
+  'restoring Pluto restores the outermost sweep',
+  pressedSweep(w7) === 'All' && w7.span > 88_000 && w7.span < 94_000,
+  `span ${w7.span} days`,
+);
+
+// ---- the anchored knob window (#459) ----
+// A fresh pane anchors the track on the drawn instant: the thumb sits in
+// the middle of the window.
+await submit('solar3d jd(2020, 7, 1)');
+const a0 = await sweepInfo();
+const fracOf = (s, v = s.value) => (v - s.min) / (s.max - s.min);
+check(
+  'a fresh solar pane anchors the knob on the drawn instant (thumb centred)',
+  Math.abs(fracOf(a0) - 0.5) < 0.005,
+  `value fraction ${fracOf(a0).toFixed(4)}, span ${a0.span.toFixed(0)} days`,
+);
+
+const ensureKnobVisible = async () => {
+  await page.evaluate(() => {
+    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
+      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
+    );
+    pane
+      ?.querySelector('.sliders .slider input[type=range]')
+      ?.scrollIntoView({ block: 'center', inline: 'nearest' });
+  });
+  await wait(200);
+  return page.evaluate(() => {
+    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
+      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
+    );
+    const r = pane.querySelector('.sliders .slider input[type=range]').getBoundingClientRect();
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  });
+};
+const dragTrack = async (fromFrac, toFrac) => {
+  const r = await ensureKnobVisible();
+  const y = r.top + r.height / 2;
+  await page.mouse.move(r.left + r.width * fromFrac, y);
+  await page.mouse.down();
+  await page.mouse.move(r.left + r.width * toFrac, y, { steps: 10 });
+  await page.mouse.up();
+  await wait(700);
+};
+
+// A REAL pointer drag (trusted mouse events through the range thumb):
+// 50% -> 80% of the track. The track's min/max stay the ones the fresh
+// pane drew and the value lands at 80% of that same window (the small
+// difference from 0.80 is the browser thumb inset at the track's ends).
+await dragTrack(0.5, 0.8);
+const a1 = await sweepInfo();
+const f1 = fracOf(a1);
+const drag1 = a1.value - a0.value;
+check(
+  'a real pointer drag 50%→80% keeps the anchored track (min and max unchanged)',
+  Math.abs(a1.min - a0.min) < 1e-6 && Math.abs(a1.max - a0.max) < 1e-6,
+  `min ${a0.min} -> ${a1.min}, max ${a0.max} -> ${a1.max}`,
+);
+check(
+  'the drag lands at 80% of the window that existed when the drag began (thumb under the pointer)',
+  Math.abs(f1 - 0.8) < 0.035 && Math.abs(drag1 - 0.3 * a0.span) < 0.04 * a0.span,
+  `value fraction ${f1.toFixed(4)} (want ~0.80), moved ${drag1.toFixed(1)} days of ${a0.span.toFixed(0)} (want ~${(0.3 * a0.span).toFixed(0)})`,
+);
+check(
+  'the drag moves the epoch line and the planets and the epoch names the knob instant',
+  EPOCH.test(a1.epoch ?? '') &&
+    a1.epoch !== a0.epoch &&
+    dotsChanged(a0, a1) &&
+    Math.abs(jdOf(a1.epoch) - a1.value) <= 0.1,
+  `epoch "${a0.epoch}" -> "${a1.epoch}", JD knob ${a1.value}`,
+);
+
+// A keyboard step keeps the anchored track too.
+await page.evaluate(() => {
+  const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
+    /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
+  );
+  pane?.querySelector('.sliders .slider input[type=range]')?.focus();
+});
+await page.keyboard.press('ArrowRight');
+await wait(500);
+const a1k = await sweepInfo();
+check(
+  'a keyboard step moves the value without moving the anchored min and max',
+  Math.abs(a1k.min - a0.min) < 1e-6 &&
+    Math.abs(a1k.max - a0.max) < 1e-6 &&
+    a1k.value > a1.value &&
+    a1k.value - a1.value <= 0.11,
+  `value ${a1.value} -> ${a1k.value}, min ${a1k.min} == ${a0.min}`,
+);
+
+// A second real drag from the thumb's current place (80% -> 95%) adds a
+// proportionally smaller, LINEAR step of the same anchored window: half
+// the pointer distance, half the days - not exponential compounding.
+const a1v = a1k.value;
+await dragTrack(0.8, 0.95);
+const a2 = await sweepInfo();
+const drag2 = a2.value - a1v;
+check(
+  'two anchored drags compound linearly (half the pointer travel, half the days)',
+  Math.abs(a2.min - a0.min) < 1e-6 &&
+    Math.abs(a2.max - a0.max) < 1e-6 &&
+    drag2 > 0 &&
+    Math.abs(drag2 / drag1 - 0.5) < 0.1,
+  `first ${drag1.toFixed(1)} days over 30% of the track, second ${drag2.toFixed(1)} days over 15% (ratio ${(drag2 / drag1).toFixed(3)}, want ~0.5)`,
+);
+
+// A legend toggle is a structural change: the track re-centres on the
+// current value (thumb back in the middle) and re-spans for the shown
+// bodies.
+const beforeToggle = a2.value;
+await toggleBody('Pluto');
+const a3 = await sweepInfo();
+check(
+  'a legend toggle re-centres the anchored track on the current value',
+  Math.abs(a3.min + a3.max - 2 * a3.value) <= 1.0 &&
+    Math.abs(fracOf(a3) - 0.5) < 0.01 &&
+    a3.span > 58_000 &&
+    a3.span < 62_000,
+  `centre ${((a3.min + a3.max) / 2).toFixed(2)} vs value ${a3.value.toFixed(2)} (was ${beforeToggle.toFixed(2)}), fraction ${fracOf(a3).toFixed(4)}, span ${a3.span.toFixed(0)}`,
+);
+// Restoring Pluto re-centres again on the kept value.
+await toggleBody('Pluto');
+const a4 = await sweepInfo();
+check(
+  'restoring the body re-centres the full sweep on the same value',
+  Math.abs(fracOf(a4) - 0.5) < 0.01 && a4.span > 88_000 && a4.span < 94_000,
+  `fraction ${fracOf(a4).toFixed(4)}, span ${a4.span.toFixed(0)}`,
+);
+
+// ---- a running play picks up a sweep change without stopping (#459) ----
+await submit('solar3d jd(2020, 7, 1)');
+await clickSolarPlay();
+await wait(700);
+const u0 = await sweepInfo();
+const frameBeforeSweep = u0.viewW;
+check(
+  'a fresh solar play runs on the All sweep (~24 s per cycle)',
+  u0.playPressed === 'true' && u0.span > 88_000 && u0.span < 94_000,
+  `aria-pressed ${u0.playPressed}, span ${u0.span.toFixed(0)} days`,
+);
+await clickSweep('Giants');
+const u1 = await sweepInfo();
+check(
+  'changing the sweep mid-play keeps playback running and re-spans its frozen window',
+  u1.playPressed === 'true' &&
+    /stop/i.test(u1.playLabel ?? '') &&
+    u1.span > 4300 &&
+    u1.span < 4370 &&
+    near(u1.viewW, frameBeforeSweep),
+  `aria-pressed ${u1.playPressed}, span ${u0.span.toFixed(0)} -> ${u1.span.toFixed(0)}, frame ${frameBeforeSweep} -> ${u1.viewW}`,
+);
+const uT0 = jdOf(u1.epoch);
+await wait(1500);
+const u2 = await sweepInfo();
+const uDt = jdOf(u2.epoch) - uT0;
+check(
+  'the re-spanned play still lasts ~24 s per cycle',
+  u2.playPressed === 'true' && uDt > u1.span * 0.02 && uDt < u1.span * 0.12,
+  `JD advanced ${uDt.toFixed(1)} days in 1.5 s of a ${u1.span.toFixed(0)}-day cycle (want ~${((u1.span * 1.5) / 24).toFixed(0)})`,
+);
+check('the re-spanned play keeps animating the planets', dotsChanged(u1, u2));
+await clickSolarPlay();
+await wait(500);
+
+// ---- fresh submission and clear reset the sweep to All (#459) ----
+await clickSweep('Giants');
+const rs0 = await sweepInfo();
+await submit('solar3d jd(2020, 7, 1)');
+const rs1 = await sweepInfo();
+check(
+  'a fresh solar3d submission resets the sweep to All',
+  pressedSweep(rs0) === 'Giants' &&
+    pressedSweep(rs1) === 'All' &&
+    rs1.span > 88_000 &&
+    rs1.span < 94_000,
+  `before ${pressedSweep(rs0)} (${rs0.span.toFixed(0)} days), after ${pressedSweep(rs1)} (${rs1.span.toFixed(0)} days)`,
+);
+await clickSweep('Inner');
+await submit('clear');
+await submit('solar3d jd(2020, 7, 1)');
+const rs2 = await sweepInfo();
+check(
+  'after clear a fresh solar pane starts with the All sweep',
+  pressedSweep(rs2) === 'All' && rs2.span > 88_000 && rs2.span < 94_000,
+  `pressed ${pressedSweep(rs2)}, span ${rs2.span.toFixed(0)} days`,
 );
 
 await browser.close();

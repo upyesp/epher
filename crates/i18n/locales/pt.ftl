@@ -40,6 +40,7 @@ solar3d-band-inner = Interiores
 solar3d-band-giants = Gigantes
 solar3d-band-all = Todos
 solar3d-hint = Arraste para rodar · roda ou pinça para ampliar · setas para rodar · desmarque um planeta para o ocultar · a varredura escolhe o que um ciclo de reprodução cobre · o botão de reprodução põe o controlo do tempo a correr
+solar3d-sweep-label = Varredura
 answer = Resposta
 answer-copy = Copiar resposta
 answer-copied = Resposta copiada para a área de transferência

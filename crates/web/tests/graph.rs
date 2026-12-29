@@ -1096,7 +1096,12 @@ fn a_solar_time_knob_stays_anchored_while_scrubbed_and_recentres_on_a_change() {
     assert!((inner_now.0 + inner_now.1 - 2.0 * at80).abs() < 1e-9);
     // And once drawn, a fixed band's anchored window stays put as the
     // value scrubs even with its reference body hidden.
-    let pinned =
-        epher_web::solar_knob_window(Some(inner_now), at80 + 300.0, SolarBand::Inner, &scene, &[4]);
+    let pinned = epher_web::solar_knob_window(
+        Some(inner_now),
+        at80 + 300.0,
+        SolarBand::Inner,
+        &scene,
+        &[4],
+    );
     assert_eq!(pinned, inner_now);
 }
