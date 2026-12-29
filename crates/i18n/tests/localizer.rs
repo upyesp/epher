@@ -495,7 +495,10 @@ fn solar3d_messages_exist_in_every_locale() {
         );
         let l = Localizer::resolve(Some(locale), &[]);
         let knob = strip_isolates(&l.lookup("solar3d-knob-label"));
-        assert!(!knob.is_empty() && knob != "solar3d-knob-label", "{locale} is missing the knob name");
+        assert!(
+            !knob.is_empty() && knob != "solar3d-knob-label",
+            "{locale} is missing the knob name"
+        );
         // A real translation, not the English line copied over.
         assert!(
             *locale == "en" || knob != en_knob,
