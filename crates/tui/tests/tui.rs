@@ -2787,3 +2787,36 @@ fn solar3d_save_keeps_the_full_frame_for_the_sun_alone() {
         "the Sun sits in the all-shown frame"
     );
 }
+
+/// Story #456/3: with no solar scene - before one is drawn, and after
+/// `solar3d clear` - the save says the graph is empty and writes
+/// nothing, as it always has.
+#[test]
+fn solar3d_save_with_no_scene_reports_the_empty_graph_and_writes_nothing() {
+    let (store, keep) = scratch_store();
+    let localizer = Localizer::resolve(Some("en"), &[]);
+    let mut app = App::default();
+    let svg = keep.path().join("never.svg");
+    let save = |app: &mut App| {
+        app.set_input(&format!("solar3d save {}", svg.display()));
+        let line = app.input().to_string();
+        app.submit_line(&line, &store, &localizer);
+    };
+    // before any scene is drawn
+    assert!(app.solar().is_none());
+    save(&mut app);
+    assert_eq!(app.result(), "Nothing is plotted");
+    assert!(!svg.exists(), "nothing is written");
+    // and once a scene was drawn and cleared again
+    app.set_input("solar3d jd(2020, 7, 1)");
+    let line = app.input().to_string();
+    app.submit_line(&line, &store, &localizer);
+    assert!(app.solar().is_some());
+    app.set_input("solar3d clear");
+    let line = app.input().to_string();
+    app.submit_line(&line, &store, &localizer);
+    assert!(app.solar().is_none());
+    save(&mut app);
+    assert_eq!(app.result(), "Nothing is plotted");
+    assert!(!svg.exists(), "nothing is written");
+}
