@@ -1265,7 +1265,7 @@
       min-height: 1.2em;
     }
     /* The solar legend (ADR-0038, amended): a compact multi-column
-       strip ABOVE the plot - eleven one-line entries must not shrink
+       strip ABOVE the plot - ten one-line entries must not shrink
        the scene they name. Narrower panes drop to two columns. */
     .legend-solar {
       display: grid;
@@ -1284,6 +1284,13 @@
     .legend-solar .legend-check input[type="checkbox"] {
       width: 0.95rem;
       height: 0.95rem;
+    }
+    /* The pinned Sun (ADR-0104): no checkbox, so the entry pads by the
+       checkbox's width plus its gap and the swatches stay in one column
+       with the planets'; not a control, so no pointer cursor. */
+    .legend-solar .legend-pinned {
+      cursor: default;
+      padding-left: 1.25rem;
     }
     .legend-solar .swatch {
       width: 1.2em;

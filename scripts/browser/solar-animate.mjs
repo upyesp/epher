@@ -80,11 +80,16 @@ const pane = () =>
         const vb = pane.querySelector('.plot-box svg')?.getAttribute('viewBox');
         return vb ? Number(vb.split(/\s+/)[2]) : null;
       })(),
-      // The legend checkboxes: one per body, aria-label = name.
+      // The legend: one checkbox per planet, aria-label = name; the
+      // pinned Sun (ADR-0104) is a plain entry with no checkbox.
       checks: [...pane.querySelectorAll('.legend-solar input[type=checkbox]')].map((c) => ({
         name: c.getAttribute('aria-label'),
         checked: c.checked,
       })),
+      pinnedSun: [...pane.querySelectorAll('.legend-solar .legend-item')].some(
+        (li) => /^Sun$/.test(li.textContent.trim()) && !li.querySelector('input'),
+      ),
+      dotNames: [...pane.querySelectorAll('.plot-box circle title')].map((t) => t.textContent),
       span: (() => {
         const range = pane.querySelector('.sliders .slider input[type=range]');
         return range ? Number(range.max) - Number(range.min) : 0;
@@ -211,9 +216,10 @@ check(
   `viewBox width ${beforeFit} -> ${p9.viewW}`,
 );
 
-// Every orbit hidden: the month fallback keeps the knob and the pane
-// alive (the ADR-0039 empty pane). Pluto is still hidden from the
-// mid-play toggle, so the loop covers the other eight.
+// Every planet hidden: the month fallback keeps the knob and the pane
+// alive (the ADR-0039 framed pane). Pluto is still hidden from the
+// mid-play toggle, so the loop covers the other eight. The Sun is
+// pinned (ADR-0104): no checkbox for it, and it still draws.
 for (const body of ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune']) {
   await toggleBody(body);
 }
@@ -224,9 +230,9 @@ check(
   `span ${p10.span} days`,
 );
 check(
-  'the empty pane keeps its frame and legend (ADR-0040)',
-  !!p10.row && !!p10.viewW && p10.checks.length === 11,
-  `frame ${p10.viewW}, ${p10.checks.length} legend entries`,
+  'the planets-hidden pane keeps its frame and legend with the pinned Sun drawn (ADR-0040, ADR-0104)',
+  !!p10.row && !!p10.viewW && p10.checks.length === 9 && p10.pinnedSun && JSON.stringify(p10.dotNames) === '["Sun"]',
+  `frame ${p10.viewW}, ${p10.checks.length} planet checkboxes, dots ${JSON.stringify(p10.dotNames)}`,
 );
 for (const body of ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']) {
   await toggleBody(body);

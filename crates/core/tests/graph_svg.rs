@@ -145,11 +145,66 @@ fn solar3d_svg_renders_orbits_trails_and_labelled_dots() {
         "orbit and trail polylines"
     );
     // every dot is a labelled circle (the ADR amendment's accessible name)
-    assert_eq!(svg.matches("<circle").count(), 11, "one dot per body");
+    assert_eq!(svg.matches("<circle").count(), 10, "one dot per body");
     assert!(svg.contains("<title>Jupiter</title>"));
     assert!(svg.contains("<title>Pluto</title>"));
+    assert!(svg.contains("<title>Sun</title>"));
+    assert!(!svg.contains("<title>Moon</title>"), "no Moon (ADR-0104)");
     // the document keeps the shared SVG skeleton
     assert!(svg.contains("role=\"img\""));
+}
+
+/// The Sun is pinned (ADR-0104): with every planet hidden the pane still
+/// draws the Sun's dot at the centre of the frame - before, a scene with
+/// no orbit lines rendered nothing at all, and unchecking the Sun (or
+/// everything but it) blanked the plot.
+#[test]
+fn solar3d_svg_draws_the_pinned_sun_with_no_orbit_shown() {
+    use epher_core::astro::{solar_scene, SUN_BODY};
+    let scene = solar_scene(2459030.5).expect("scene");
+    let view = scene.default_view();
+    let full = epher_core::graph_svg::solar_view_box(&scene, &view).expect("a frame");
+    let sun_only = scene.shown(&[1, 2, 3, 4, 5, 6, 7, 8, 9, SUN_BODY]);
+    let (_, parts) = epher_core::graph_svg::solar_parts_in(&sun_only, &view, 1.0, &full)
+        .expect("the Sun alone still renders");
+    assert_eq!(parts.matches("<circle").count(), 1, "{parts}");
+    assert!(parts.contains("<title>Sun</title>"), "{parts}");
+    assert!(!parts.contains("<polyline"), "no orbit lines: {parts}");
+    // the export path frames the shown scene like the pane does - on the
+    // full scene, since no orbit is displayed - and carries the Sun
+    let svg = epher_core::graph_svg::solar3d_styled_in(
+        &sun_only,
+        &scene,
+        &view,
+        1.0,
+        epher_core::graph_svg::SvgPalette::Dark,
+        &[],
+    )
+    .expect("the Sun alone exports");
+    assert_eq!(svg.matches("<circle").count(), 1, "{svg}");
+    assert!(svg.contains("<title>Sun</title>"), "{svg}");
+    assert!(svg.contains("Solar system: Sun"), "the aria name: {svg}");
+    // a lone point has no frame of its own: the standalone renderer of
+    // that scene has nothing to fit and says so
+    assert!(epher_core::graph_svg::solar3d_svg(&sun_only, &view, 1.0).is_none());
+}
+
+/// The pinned Sun paints after every planet (ADR-0104): at the
+/// whole-system frame the terrestrial dots sit on the origin, and a Sun
+/// drawn first was covered by Mars's dot.
+#[test]
+fn the_pinned_sun_paints_last() {
+    use epher_core::astro::solar_scene;
+    let scene = solar_scene(2459030.5).expect("scene");
+    let view = scene.default_view();
+    let (_, parts) = epher_core::graph_svg::solar_parts(&scene, &view, 1.0).expect("renders");
+    let last = parts
+        .rfind("<circle")
+        .map(|at| &parts[at..])
+        .expect("a dot");
+    assert!(last.contains("<title>Sun</title>"), "{last}");
+    let sun_count = parts.matches("<title>Sun</title>").count();
+    assert_eq!(sun_count, 1);
 }
 
 // a thin wrapper so the test above stays on the public seam
@@ -200,9 +255,26 @@ fn solar_zoom_scales_the_viewbox_without_moving_anything() {
     let (box_z, parts_z) = epher_core::graph_svg::solar_parts(&scene, &zoomed, 1.0).unwrap();
 
     // The projected geometry is zoom-independent: the markup (up to the
-    // viewBox it sits in) is identical, so every planet sits at exactly
-    // the same relative position no matter the zoom.
-    assert_eq!(parts_d, parts_z, "zoom must not move projected geometry");
+    // viewBox it sits in, and the dots' radii, which are fixed ON SCREEN
+    // and so scale with the box - ADR-0105) is identical, so every
+    // planet sits at exactly the same relative position no matter the
+    // zoom.
+    let strip_radii = |parts: &str| {
+        let mut out = String::new();
+        let mut i = 0;
+        while let Some(p) = parts[i..].find(" r=\"").map(|p| p + i) {
+            let end = parts[p + 4..].find('"').unwrap() + p + 4;
+            out.push_str(&parts[i..p]);
+            i = end + 1;
+        }
+        out.push_str(&parts[i..]);
+        out
+    };
+    assert_eq!(
+        strip_radii(&parts_d),
+        strip_radii(&parts_z),
+        "zoom must not move projected geometry"
+    );
 
     // The window halves around the same center: the on-screen image is
     // exactly 2x. (Tolerances match the viewBox's 3-decimal format.)
@@ -231,29 +303,228 @@ fn solar_zoom_scales_the_viewbox_without_moving_anything() {
     );
 }
 
+/// The markers have a FIXED ON-SCREEN size (ADR-0105): a planet's dot
+/// is 4 canvas px across and the Sun's 6 at every zoom, so the radius
+/// in view-box units scales with the box (the ADR-0015 orthographic
+/// amendment's projected-unit radius is what this reverses - at the
+/// inner-system frame those dots covered the pane).
 #[test]
-fn solar_dots_keep_a_fixed_radius_at_every_zoom() {
+fn solar_dots_keep_a_fixed_on_screen_size_at_every_zoom() {
+    use epher_core::graph_svg::{SOLAR_PLANET_DOT_PX, SOLAR_SUN_DOT_PX, WIDTH};
     let jd = 2459032.5;
     let scene = epher_core::astro::solar_scene(jd).unwrap();
     let default = scene.default_view();
-    let zoomed = default.with_camera(60.0); // 2x out
-    let radii = |view: epher_core::graph::View3D| {
-        let (_, parts) = epher_core::graph_svg::solar_parts(&scene, &view, 1.0).unwrap();
-        let mut out = Vec::new();
-        let mut i = 0;
-        while let Some(p) = parts[i..].find("r=\"").map(|p| p + i) {
-            let end = parts[p + 3..].find('"').unwrap() + p + 3;
-            out.push(parts[p + 3..end].to_string());
-            i = end;
-        }
-        out
+    let zoomed_in = default.with_camera(15.0); // 2x in
+    let zoomed_out = default.with_camera(60.0); // 2x out
+                                                // (on-screen diameter in canvas px, is the Sun) per dot
+    let measure = |view: epher_core::graph::View3D| -> Vec<(f64, bool)> {
+        let (view_box, parts) = epher_core::graph_svg::solar_parts(&scene, &view, 1.0).unwrap();
+        let vb_w: f64 = view_box.split_whitespace().nth(2).unwrap().parse().unwrap();
+        parts
+            .split("<circle")
+            .skip(1)
+            .map(|c| {
+                let at = c.find(" r=\"").unwrap() + 4;
+                let r: f64 = c[at..c[at..].find('"').unwrap() + at].parse().unwrap();
+                (2.0 * r * WIDTH / vb_w, c.contains("<title>Sun</title>"))
+            })
+            .collect()
     };
-    assert_eq!(
-        radii(default),
-        radii(zoomed),
-        "radius must not depend on zoom"
+    let mut d = measure(default);
+    d.sort_by(|a, b| a.1.cmp(&b.1).then(a.0.total_cmp(&b.0)));
+    assert_eq!(d.len(), 10, "one marker per body");
+    // Within a fiftieth of a pixel: the view box itself is printed to
+    // three decimals, so the measured size carries that rounding.
+    assert!(
+        (d[0].0 - SOLAR_PLANET_DOT_PX).abs() < 0.02,
+        "planet {} px",
+        d[0].0
     );
-    assert!(!radii(default).is_empty());
+    assert!(
+        (d[9].0 - SOLAR_SUN_DOT_PX).abs() < 0.02,
+        "sun {} px",
+        d[9].0
+    );
+    assert!(
+        !d[..9].iter().any(|m| m.1) && d[9].1,
+        "nine planets, then the Sun"
+    );
+    for (name, view) in [("2x in", zoomed_in), ("2x out", zoomed_out)] {
+        let mut m = measure(view);
+        m.sort_by(|a, b| a.1.cmp(&b.1).then(a.0.total_cmp(&b.0)));
+        for (a, b) in d.iter().zip(m.iter()) {
+            assert!(
+                (a.0 - b.0).abs() < 0.02,
+                "{name}: a dot's on-screen size changed: {} vs {}",
+                a.0,
+                b.0
+            );
+        }
+    }
+}
+
+/// The trail behind each planet fades and is wider than the orbit
+/// (ADR-0108): before, it was the same colour, width, and opacity as
+/// the orbit it rode, so it read as nothing at all. Six chunks per
+/// trail, the faintest at the tail, the head at the orbit's own opacity
+/// and 1.6x its stroke.
+#[test]
+fn solar_trails_fade_and_outrun_the_orbit_stroke() {
+    use epher_core::astro::{SolarDot, SolarPath, SolarScene};
+    use epher_core::graph::View3D;
+    use epher_core::graph_svg::{SOLAR_TRAIL_CHUNKS, SOLAR_TRAIL_MIN_FADE, SOLAR_TRAIL_WIDTH};
+    // A synthetic planet on a circle in the ecliptic plane, seen from
+    // straight ahead (yaw 0, pitch 0): every point shares one depth, so
+    // the base opacity is the same for the orbit and every chunk and the
+    // fade is the only thing that differs.
+    let ring = |n: usize| {
+        (0..n)
+            .map(|k| {
+                let a = std::f64::consts::TAU * k as f64 / n as f64;
+                [a.cos(), a.sin(), 0.0]
+            })
+            .collect::<Vec<_>>()
+    };
+    let scene = SolarScene {
+        jd: 2459032.5,
+        orbits: vec![SolarPath {
+            body: 4,
+            points: ring(64),
+        }],
+        trails: vec![SolarPath {
+            body: 4,
+            points: ring(64)[40..].to_vec(),
+        }],
+        dots: vec![SolarDot {
+            body: 4,
+            xyz: [1.0, 0.0, 0.0],
+        }],
+    };
+    let view = View3D {
+        yaw: 0.0,
+        pitch: 0.0,
+        camera: 30.0,
+    };
+    let (view_box, parts) = epher_core::graph_svg::solar_parts(&scene, &view, 1.0).unwrap();
+    assert!(!view_box.is_empty());
+    let attr = |p: &str, name: &str| -> f64 {
+        let at = p.find(&format!("{name}=\"")).expect(name) + name.len() + 2;
+        p[at..p[at..].find('"').unwrap() + at].parse().unwrap()
+    };
+    let polys: Vec<&str> = parts.split("<polyline").skip(1).collect();
+    assert_eq!(
+        polys.len(),
+        1 + SOLAR_TRAIL_CHUNKS,
+        "orbit + chunks: {parts}"
+    );
+    let orbit = polys
+        .iter()
+        .copied()
+        .min_by(|a, b| attr(a, "stroke-width").total_cmp(&attr(b, "stroke-width")))
+        .expect("orbit");
+    let orbit_w = attr(orbit, "stroke-width");
+    let orbit_o = attr(orbit, "stroke-opacity");
+    assert!((orbit_w - epher_core::graph_svg::THREE_D_PX_PER_WIDTH).abs() < 1e-9);
+    assert!((orbit_o - 0.95).abs() < 1e-9, "one depth: {orbit_o}");
+    let trails: Vec<&str> = polys
+        .iter()
+        .copied()
+        .filter(|p| attr(p, "stroke-width") > orbit_w)
+        .collect();
+    assert_eq!(trails.len(), SOLAR_TRAIL_CHUNKS);
+    for p in &trails {
+        assert!(
+            (attr(p, "stroke-width") - orbit_w * SOLAR_TRAIL_WIDTH).abs() < 0.02,
+            "{p}"
+        );
+        assert!(
+            p.contains("stroke-linecap=\"round\""),
+            "chunks join without gaps: {p}"
+        );
+    }
+    // Sorted, the ramp runs from the tail's faint fraction to the
+    // orbit's own opacity.
+    let mut fade: Vec<f64> = trails.iter().map(|p| attr(p, "stroke-opacity")).collect();
+    fade.sort_by(f64::total_cmp);
+    let faintest = fade[0];
+    let head = fade[fade.len() - 1];
+    assert!(
+        (faintest - orbit_o * SOLAR_TRAIL_MIN_FADE).abs() < 0.02,
+        "tail = orbit x min fade: {faintest} vs {orbit_o}"
+    );
+    assert!(
+        (head - orbit_o).abs() < 0.02,
+        "head reaches the orbit's opacity: {head} vs {orbit_o}"
+    );
+    for w in fade.windows(2) {
+        assert!(w[0] < w[1], "the fade steps up: {fade:?}");
+    }
+    // The chunks join: every chunk is a contiguous slice of the same
+    // projected trail, so each ends where the next begins (shared
+    // points, no gaps).
+    let pts = |p: &str| -> Vec<(f64, f64)> {
+        let at = p.find("points=\"").unwrap() + "points=\"".len();
+        p[at..p[at..].find('"').unwrap() + at]
+            .split(' ')
+            .map(|xy| {
+                let (x, y) = xy.split_once(',').unwrap();
+                (x.parse().unwrap(), y.parse().unwrap())
+            })
+            .collect()
+    };
+    // The projected trail at the print precision of the SVG text.
+    let all: Vec<(f64, f64)> = scene.trails[0]
+        .points
+        .iter()
+        .filter_map(|p| epher_core::graph::project_world_dot(p[0], p[1], p[2], &view))
+        .map(|(x, y, _)| {
+            (
+                format!("{x:.3}").parse::<f64>().unwrap(),
+                format!("{y:.3}").parse::<f64>().unwrap(),
+            )
+        })
+        .collect();
+    // The fade orders the chunks along the trail: tail to head.
+    let mut along: Vec<&str> = trails.clone();
+    along.sort_by(|a, b| attr(a, "stroke-opacity").total_cmp(&attr(b, "stroke-opacity")));
+    for w in along.windows(2) {
+        let (a, b) = (pts(w[0]), pts(w[1]));
+        assert!(a.len() >= 2 && b.len() >= 2);
+        assert_eq!(a[a.len() - 1], b[0], "chunks share their boundary");
+    }
+    for p in &along {
+        for xy in pts(p) {
+            assert!(all.contains(&xy), "{xy:?} not on the trail: {p}");
+        }
+    }
+    // A short arc gets fewer chunks, one segment each at the least:
+    // four points make three chunks, still fading tail to head.
+    let short = SolarScene {
+        jd: scene.jd,
+        orbits: scene.orbits.clone(),
+        trails: vec![SolarPath {
+            body: 4,
+            points: ring(64)[60..].to_vec(),
+        }],
+        dots: scene.dots.clone(),
+    };
+    let (_, parts) = epher_core::graph_svg::solar_parts(&short, &view, 1.0).unwrap();
+    let short_trails: Vec<&str> = parts
+        .split("<polyline")
+        .skip(1)
+        .filter(|p| attr(p, "stroke-width") > orbit_w)
+        .collect();
+    assert_eq!(short_trails.len(), 3, "orbit + three chunks: {parts}");
+    let mut fade: Vec<f64> = short_trails
+        .iter()
+        .map(|p| attr(p, "stroke-opacity"))
+        .collect();
+    fade.sort_by(|a, b| a.total_cmp(b));
+    assert!(
+        (fade[0] - orbit_o * SOLAR_TRAIL_MIN_FADE).abs() < 0.02,
+        "the tail still starts faint: {fade:?}"
+    );
+    assert!((fade[2] - orbit_o).abs() < 0.02, "the head: {fade:?}");
 }
 
 #[test]

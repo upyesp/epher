@@ -2253,34 +2253,15 @@ fn set_document_theme(resolved: &str) {
     }
 }
 
-/// The solar scene with the legend's unchecked bodies removed, the
-/// exact filter the live pane renders through (ADR-0038 amendment);
-/// exports go through it too so a hidden body stays hidden.
+/// The solar scene with the legend's unchecked planets removed - the
+/// core's one filter (ADR-0104), which keeps the pinned Sun whatever
+/// the list says; exports go through it too so a hidden planet stays
+/// hidden.
 fn filter_solar_scene(
     scene: &epher_core::astro::SolarScene,
     hidden: &[i64],
 ) -> epher_core::astro::SolarScene {
-    epher_core::astro::SolarScene {
-        jd: scene.jd,
-        orbits: scene
-            .orbits
-            .iter()
-            .filter(|p| !hidden.contains(&p.body))
-            .cloned()
-            .collect(),
-        trails: scene
-            .trails
-            .iter()
-            .filter(|p| !hidden.contains(&p.body))
-            .cloned()
-            .collect(),
-        dots: scene
-            .dots
-            .iter()
-            .filter(|d| !hidden.contains(&d.body))
-            .cloned()
-            .collect(),
-    }
+    scene.shown(hidden)
 }
 
 /// Serialize a value to a JSON string for localStorage (ADR-0057).
@@ -6488,7 +6469,7 @@ fn epher_app() -> Html {
                         caption: epher_core::astro::body_name(d.body).to_string(),
                     })
                     .collect();
-                graph::solar3d_styled(&shown, &view3d, *width_3d, palette, &legend)
+                graph::solar3d_styled_in(&shown, scene, &view3d, *width_3d, palette, &legend)
                     .unwrap_or_default()
             } else if !visible_curves3d.is_empty() {
                 let legend: Vec<graph::LegendEntry> = visible_curves3d
@@ -6637,7 +6618,7 @@ fn epher_app() -> Html {
                         caption: epher_core::astro::body_name(d.body).to_string(),
                     })
                     .collect();
-                graph::solar3d_styled(&shown, &view3d, *width_3d, palette, &legend)
+                graph::solar3d_styled_in(&shown, scene, &view3d, *width_3d, palette, &legend)
                     .unwrap_or_default()
             } else if !visible_curves3d.is_empty() {
                 let legend: Vec<graph::LegendEntry> = visible_curves3d
@@ -6869,13 +6850,14 @@ fn epher_app() -> Html {
             on_set_line_width.emit(graph::three_d_default_width(mobile_layout()))
         })
     };
-    // The solar legend's per-body checkboxes (ADR-0038): like the curve
-    // legend, unchecking hides the body from the plot and the export.
+    // The solar legend's per-planet checkboxes (ADR-0038): like the curve
+    // legend, unchecking hides the planet from the plot and the export.
     // ADR-0091 adds the pane's response: the visible body set decides
     // the time knob's span AND the frame, so a toggle re-spans the knob
     // (a running animation picks up the new sweep immediately) and
     // resets the zoom so the pane is just big enough for the outermost
-    // orbit still shown.
+    // orbit still shown. The Sun is pinned (ADR-0104): the legend offers
+    // no checkbox for it and the handler refuses to hide it.
     let on_toggle_solar_body = {
         let solar_hidden = solar_hidden.clone();
         let solar = solar.clone();
@@ -6888,6 +6870,9 @@ fn epher_app() -> Html {
         let view_v = view_v.clone();
         let spin_phase = spin_phase.clone();
         Callback::from(move |(body, on): (i64, bool)| {
+            if epher_core::astro::solar_is_pinned(body) {
+                return;
+            }
             let mut hidden = (*solar_hidden).clone();
             if on {
                 hidden.retain(|b| *b != body);
@@ -9191,11 +9176,12 @@ fn epher_app() -> Html {
                             // system rotates or animates, because the fit
                             // reads the fixed orbit curves, not the moving
                             // dots. When every orbit is hidden the full
-                            // scene keeps the frame — the pane still
-                            // renders around an empty plot (the ADR-0039
-                            // amendment), and the exports (which fit what
-                            // they show) keep matching the pane.
-                            let fit_scene = if shown.orbits.is_empty() { scene } else { &shown };
+                            // scene keeps the frame around the pinned Sun
+                            // (ADR-0104; the ADR-0039 amendment's framed
+                            // pane, no longer empty), and the exports
+                            // fit the same scene through the shared rule,
+                            // so they keep matching the pane.
+                            let fit_scene = graph::solar_fit_scene(&shown, scene);
                             let rendered = graph::solar_view_box(fit_scene, &effective).map(
                                 |view_box| {
                                     let content = graph::solar_parts_in(
@@ -9212,17 +9198,19 @@ fn epher_app() -> Html {
                             let aria = format!(
                                 "{}: {}",
                                 localizer.lookup("solar3d-title"),
-                                scene
+                                shown
                                     .dots
                                     .iter()
-                                    .filter(|d| !solar_hidden.contains(&d.body))
                                     .map(|d| epher_core::astro::body_name(d.body))
                                     .collect::<Vec<_>>()
                                     .join(", ")
                             );
                             // The legend (ADR-0038): one entry per body, the
                             // checkbox hiding its orbit, trail, and dot - the
-                            // curve legend's gesture on the solar pane.
+                            // curve legend's gesture on the solar pane. The
+                            // pinned Sun (ADR-0104) is a plain swatch with no
+                            // checkbox: it is always on screen, and the
+                            // legend says so by offering no control.
                             let solar_legend: Vec<Html> = scene
                                 .dots
                                 .iter()
@@ -9230,6 +9218,21 @@ fn epher_app() -> Html {
                                     let body = d.body;
                                     let name = epher_core::astro::body_name(body);
                                     let color = epher_core::graph_svg::solar_color(body);
+                                    let style = format!("--curve: {color}");
+                                    if epher_core::astro::solar_is_pinned(body) {
+                                        return html! {
+                                            <li class="legend-item">
+                                                <span
+                                                    class="legend-check legend-pinned"
+                                                    style={style}
+                                                    title={localizer.lookup("solar3d-sun-pinned").to_string()}
+                                                >
+                                                    <span class="swatch" aria-hidden="true"></span>
+                                                    { name }
+                                                </span>
+                                            </li>
+                                        };
+                                    }
                                     let checked = !solar_hidden.contains(&body);
                                     let on_toggle_solar_body = on_toggle_solar_body.clone();
                                     html! {

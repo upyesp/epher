@@ -526,9 +526,12 @@ fn solar3d_builds_a_scene_and_save_writes_it() {
     assert!(!out.error, "{}", out.message);
     let doc = std::fs::read_to_string(&path).unwrap();
     assert!(doc.contains("viewBox=\"0 0 640 400\""), "{doc}");
-    // eleven labelled dots, orbit polylines
-    assert_eq!(doc.matches("<circle").count(), 11, "{doc}");
+    // ten labelled dots (the Sun and nine planets, no Moon - ADR-0104),
+    // orbit polylines
+    assert_eq!(doc.matches("<circle").count(), 10, "{doc}");
     assert!(doc.contains("<title>Jupiter</title>"));
+    assert!(doc.contains("<title>Sun</title>"));
+    assert!(!doc.contains("<title>Moon</title>"), "{doc}");
     let _ = std::fs::remove_file(&path);
 }
 

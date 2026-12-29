@@ -28,10 +28,11 @@ pub use epher_core::graph_svg::{
     escape, fill_points, fit_legend, geometry, geometry_in, graph3d_curve_svg,
     graph3d_curve_svg_indexed, graph3d_curve_svg_styled, graph3d_svg, graph3d_svg_indexed,
     graph3d_svg_styled, graph_svg, graph_svg_indexed, graph_svg_styled, label, layers_svg,
-    palette_curve, polyline_points, scene_parts_indexed, segments, solar3d_styled, solar_parts_in,
-    solar_view_box, three_d_default_width, three_d_width_range, ticks, trace_nearest, Geometry,
-    LegendEntry, Poi, SvgPalette, TracePoint, BOTTOM, DEFAULT_STROKE_WIDTH, HEIGHT, LEFT, RIGHT,
-    THREE_D_DEFAULT_WIDTH, THREE_D_DEFAULT_WIDTH_MOBILE, THREE_D_PX_PER_WIDTH, TOP, WIDTH,
+    palette_curve, polyline_points, scene_parts_indexed, segments, solar3d_styled,
+    solar3d_styled_in, solar_fit_scene, solar_parts_in, solar_view_box, three_d_default_width,
+    three_d_width_range, ticks, trace_nearest, Geometry, LegendEntry, Poi, SvgPalette, TracePoint,
+    BOTTOM, DEFAULT_STROKE_WIDTH, HEIGHT, LEFT, RIGHT, THREE_D_DEFAULT_WIDTH,
+    THREE_D_DEFAULT_WIDTH_MOBILE, THREE_D_PX_PER_WIDTH, TOP, WIDTH,
 };
 /// The live 3D renderer's content for a space-curve set (ADR-0054):
 /// the same (view box, markup) contract as [`surface_svg`].

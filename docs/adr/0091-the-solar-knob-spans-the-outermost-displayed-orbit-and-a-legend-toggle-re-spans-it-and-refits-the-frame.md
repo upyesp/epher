@@ -105,3 +105,9 @@ rebuilds the scene in place while the hidden set holds body ids, not
 dot copies. The stored scene stays complete; the display derives from
 a filtered view, so showing a body again restores exactly what was
 hidden.
+
+> *Amended by ADR-0104 (2026-12-29):* the scene has no Moon dot, the
+> Sun is pinned (no checkbox, no key, always drawn - the "hide every
+> body" pane now shows the Sun alone), and the TUI digits are the
+> planets' body numbers `1`..`9` (Mercury..Pluto); `0` and `-` are
+> retired. The span and frame rules of this ADR stand unchanged.

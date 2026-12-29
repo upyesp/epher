@@ -33,6 +33,7 @@ animate = एनिमेट करें
 animate-stop = एनिमेशन रोकें
 graph3d-hint = घुमाने के लिए खींचें · ज़ूम के लिए स्क्रॉल या पिंच करें · तीर कुंजियाँ घुमाती हैं · गैर-शून्य रोटेशन स्लाइडर घुमाता है
 solar3d-title = सौर मंडल
+solar3d-sun-pinned = हमेशा दिखाया जाता है
 answer = उत्तर
 answer-copy = उत्तर कॉपी करें
 answer-copied = उत्तर क्लिपबोर्ड पर कॉपी हो गया
@@ -843,4 +844,4 @@ web-history-restored = इतिहास लौटा दिया गया
 
 # The solar body chooser (issue #315). Machine-translated drafts; a native pass is owed.
 tui-hint-solar =  · v N बॉडी छिपाएँ या दिखाएँ
-tui-solar-guard = अंक 1-9, 0 या - कोई बॉडी छिपाता या दिखाता है · कोई और कुंजी रद्द करती है
+tui-solar-guard = अंक 1-9 कोई ग्रह छिपाता या दिखाता है · कोई और कुंजी रद्द करती है

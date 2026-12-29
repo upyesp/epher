@@ -128,6 +128,7 @@ Context, Decision, Consequences, Status. This directory is the record of
 | 0101 | The landing hero is an accessible inline SVG graph (supersedes 0083) | 2026-12-18 | accepted |
 | 0102 | The run's graph documents paint their canvas | 2026-12-22 | accepted |
 | 0103 | A plot whose expression never uses the plot variable is rejected at submit | 2026-12-23 | accepted |
+| 0104 | The Sun is pinned, the Moon leaves the solar scene, and the planets toggle by their body numbers | 2026-12-29 | accepted |
 
 ## Decision chains
 
@@ -191,7 +192,9 @@ at the end of the chain.
   time knob spans a month, every play cycle ~24 s)** → **0091 (the
   knob spans the outermost DISPLAYED orbit; one cycle completes that
   orbit; a legend toggle re-spans the sweep and refits the frame to
-  what is shown)**.
+  what is shown)** → **0104 (the Sun is pinned - no checkbox, no key,
+  always drawn; the Moon leaves the scene; the TUI digits are the
+  planets' body numbers)**.
 - **Graph commands** - 0014 (cartesian/parametric/polar grammar) → 0019
   (hints) → 0020 (SVG export) → 0038 (per-curve legend) → **0044 (data
   plots: `graph scatter`, `graph histogram`, `graph boxplot`)** →

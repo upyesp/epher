@@ -32,6 +32,7 @@ animate = Animar
 animate-stop = Detener animación
 graph3d-hint = Arrastra para girar · rueda o pellizco para hacer zoom · flechas para girar · los deslizadores de rotación no nulos giran
 solar3d-title = Sistema solar
+solar3d-sun-pinned = Siempre visible
 answer = Respuesta
 answer-copy = Copiar respuesta
 answer-copied = Respuesta copiada al portapapeles
@@ -844,4 +845,4 @@ web-history-restored = historial restaurado
 
 # The solar body chooser (issue #315). Machine-translated drafts; a native pass is owed.
 tui-hint-solar =  · v N ocultar o mostrar cuerpo
-tui-solar-guard = Tecla 1-9, 0 o - oculta o muestra un cuerpo · cualquier otra tecla cancela
+tui-solar-guard = Tecla 1-9 oculta o muestra un planeta · cualquier otra tecla cancela

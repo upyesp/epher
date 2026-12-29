@@ -2849,33 +2849,12 @@ impl App {
     /// ADR-0091 amendment): orbits, trails and dots drop together, and
     /// the legend row and the play span derive from this same visible
     /// set. The stored scene stays complete, so showing a body again
-    /// restores exactly what was hidden, resampling included.
+    /// restores exactly what was hidden, resampling included. The Sun
+    /// is pinned and never leaves (ADR-0104).
     pub fn solar_visible(&self) -> Option<SolarScene> {
-        let scene = self.solar.as_ref()?;
-        if self.solar_hidden.is_empty() {
-            return Some(scene.clone());
-        }
-        Some(SolarScene {
-            jd: scene.jd,
-            orbits: scene
-                .orbits
-                .iter()
-                .filter(|p| !self.solar_hidden.contains(&p.body))
-                .cloned()
-                .collect(),
-            trails: scene
-                .trails
-                .iter()
-                .filter(|p| !self.solar_hidden.contains(&p.body))
-                .cloned()
-                .collect(),
-            dots: scene
-                .dots
-                .iter()
-                .filter(|d| !self.solar_hidden.contains(&d.body))
-                .cloned()
-                .collect(),
-        })
+        self.solar
+            .as_ref()
+            .map(|scene| scene.shown(&self.solar_hidden))
     }
 
     /// The hidden bodies, for the legend row and the tests.
@@ -2883,17 +2862,25 @@ impl App {
         &self.solar_hidden
     }
 
-    /// Toggle a body by its 1-based place in the scene's dot list, the
-    /// legend row's numbers. The place is fixed per scene, so hiding
-    /// one body never renumbers another. The keyboard maps 1-9, 0,
-    /// and - onto ordinals 1-11 (the scene's dots: Sun, the eight
-    /// planets, Pluto, Moon). `false` when the ordinal names no dot
-    /// (or no pane is open).
+    /// Toggle a planet by its 1-based place among the scene's HIDEABLE
+    /// dots, which is the planet's DSL body number: 1 Mercury .. 9
+    /// Pluto, the same numbers `rise(body, ...)` takes (ADR-0037). The
+    /// place is fixed per scene, so hiding one planet never renumbers
+    /// another. The keyboard maps 1-9 straight onto these ordinals. The
+    /// Sun is pinned (ADR-0104): it has no ordinal, and `false` comes
+    /// back for an ordinal past the last planet (or with no pane open).
     pub fn solar_toggle(&mut self, ordinal: usize) -> bool {
         let Some(scene) = self.solar.as_ref() else {
             return false;
         };
-        let Some(dot) = scene.dots.get(ordinal.wrapping_sub(1)) else {
+        let hideable =
+            |d: &epher_core::astro::SolarDot| !epher_core::astro::solar_is_pinned(d.body);
+        let Some(dot) = scene
+            .dots
+            .iter()
+            .filter(|d| hideable(d))
+            .nth(ordinal.wrapping_sub(1))
+        else {
             return false;
         };
         let body = dot.body;
@@ -3362,18 +3349,47 @@ fn render_ascii3d_scene(
         .join("\n")
 }
 
+/// The digit the `v` chooser reads as a toggle ordinal (ADR-0104):
+/// `1`..`9` are the planets' body numbers, Mercury through Pluto, the
+/// same numbers [`solar_legend`] prints and `rise(body, ...)` takes
+/// (ADR-0037). `0`, `-`, and every other character name no planet -
+/// the Sun is pinned and has no key - and disarm the chooser.
+pub fn solar_toggle_ordinal(c: char) -> Option<usize> {
+    match c {
+        '1'..='9' => Some(c as usize - '0' as usize),
+        _ => None,
+    }
+}
+
 /// The solar legend row's entries (issue #315, the ADR-0091
-/// amendment): `n name` per visible body, `n` the body's fixed 1-based
-/// place in the scene's dot list, the same number the `v` toggle keys
-/// take, so the row is the checklist the keys address. Hidden bodies
-/// leave no entry; the numbering never shifts under them.
+/// amendment): `n name` per visible planet, `n` the planet's fixed
+/// 1-based place among the scene's hideable dots - its body number,
+/// 1 Mercury .. 9 Pluto - the same number the `v` toggle keys take, so
+/// the row is the checklist the keys address. The Sun is pinned and
+/// carries no number: it is listed by name alone, always first
+/// (ADR-0104). Hidden planets leave no entry; the numbering never
+/// shifts under them.
 pub fn solar_legend(scene: &SolarScene, hidden: &[i64]) -> Vec<String> {
+    let mut place = 0;
     scene
         .dots
         .iter()
-        .enumerate()
-        .filter(|(_, d)| !hidden.contains(&d.body))
-        .map(|(i, d)| format!("{} {}", i + 1, epher_core::astro::body_name(d.body)))
+        .filter_map(|d| {
+            if epher_core::astro::solar_is_pinned(d.body) {
+                return Some(epher_core::astro::body_name(d.body).to_string());
+            }
+            // The place counts every planet, hidden ones included, so
+            // hiding one never renumbers another.
+            place += 1;
+            if hidden.contains(&d.body) {
+                return None;
+            }
+            Some(format!(
+                "{} {}",
+                place,
+                epher_core::astro::body_name(d.body)
+            ))
+        })
         .collect()
 }
 
@@ -3406,9 +3422,17 @@ pub fn render_solar_ascii(
             }
         }
     }
-    if segments.is_empty() {
-        return String::new();
-    }
+    let mut dots: Vec<(f64, f64, f64, i64)> = scene
+        .dots
+        .iter()
+        .filter_map(|d| {
+            project_world_dot(d.xyz[0], d.xyz[1], d.xyz[2], view)
+                .map(|(x, y, zp)| (x, y, zp, d.body))
+        })
+        .collect();
+    // The frame spans the drawn runs and the dots. With no orbit shown
+    // (every planet hidden) the pinned Sun still draws: a lone dot gets a
+    // unit window around itself (ADR-0104).
     let mut x_min = f64::INFINITY;
     let mut x_max = f64::NEG_INFINITY;
     let mut y_min = f64::INFINITY;
@@ -3419,22 +3443,20 @@ pub fn render_solar_ascii(
         y_min = y_min.min(seg.y1).min(seg.y2);
         y_max = y_max.max(seg.y1).max(seg.y2);
     }
-    let mut dots: Vec<(f64, f64, f64, i64)> = scene
-        .dots
-        .iter()
-        .filter_map(|d| {
-            project_world_dot(d.xyz[0], d.xyz[1], d.xyz[2], view)
-                .map(|(x, y, zp)| (x, y, zp, d.body))
-        })
-        .collect();
     for (x, y, _, _) in &dots {
         x_min = x_min.min(*x);
         x_max = x_max.max(*x);
         y_min = y_min.min(*y);
         y_max = y_max.max(*y);
     }
-    if !x_min.is_finite() || x_max - x_min < 1e-9 || y_max - y_min < 1e-9 {
-        return String::new();
+    if x_max - x_min < 1e-9 || y_max - y_min < 1e-9 {
+        if !x_min.is_finite() || !y_min.is_finite() {
+            return String::new();
+        }
+        x_min -= 1.0;
+        x_max += 1.0;
+        y_min -= 1.0;
+        y_max += 1.0;
     }
     // The zoom window (ADR-0015 amendment): the projection is affine, so
     // shrinking the window scales the scene without moving anything
@@ -3488,8 +3510,11 @@ pub fn render_solar_ascii(
         }
     }
     // Dots on top, painted far-to-near so a nearer body overpaints a
-    // farther one (depth grows toward the camera).
+    // farther one (depth grows toward the camera); the pinned Sun goes
+    // last of all (ADR-0104), so the body the pane always promises is
+    // never covered by a planet sitting on it at this scale.
     dots.sort_by(|a, b| a.2.total_cmp(&b.2));
+    dots.sort_by_key(|d| epher_core::astro::solar_is_pinned(d.3));
     for (x, y, _, body) in dots {
         let (r, c) = to_grid(x, y);
         if r >= 0 && r < height as isize && c >= 0 && c < width as isize {
@@ -3951,27 +3976,20 @@ fn run_loop(terminal: &mut ratatui::DefaultTerminal) -> std::io::Result<()> {
                     }
                     // The solar body chooser (issue #315, the ADR-0091
                     // amendment) disarms with the quit guard's rule: a
-                    // digit toggles that numbered body and keeps the
-                    // chooser armed (bodies toggle independently), any
-                    // other key disarms and then does its own work.
+                    // digit toggles that numbered planet and keeps the
+                    // chooser armed (planets toggle independently), any
+                    // other key disarms and then does its own work. The
+                    // digits are the planets' body numbers, 1-9
+                    // (ADR-0104): Mercury .. Pluto; the Sun is pinned and
+                    // has no key.
                     if app.solar_toggle_armed() {
                         let digit = match key.code {
                             KeyCode::Char(c)
-                                if (c.is_ascii_digit() || c == '-')
-                                    && !key.modifiers.intersects(
-                                        KeyModifiers::CONTROL
-                                            | KeyModifiers::ALT
-                                            | KeyModifiers::SHIFT,
-                                    ) =>
+                                if !key.modifiers.intersects(
+                                    KeyModifiers::CONTROL | KeyModifiers::ALT | KeyModifiers::SHIFT,
+                                ) =>
                             {
-                                // The legend row's numbers, key for key:
-                                // 1-9 the first nine dots, 0 the tenth,
-                                // - the eleventh (Moon).
-                                Some(match c {
-                                    '0' => 10,
-                                    '-' => 11,
-                                    _ => c as usize - '0' as usize,
-                                })
+                                solar_toggle_ordinal(c)
                             }
                             _ => None,
                         };
