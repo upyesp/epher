@@ -9315,6 +9315,14 @@ fn epher_app() -> Html {
                                 html! {
                                     <section class="graph graph3d">
                                         <h2 class="graph3d-title">{ localizer.lookup("solar3d-title") }</h2>
+                                        // The epoch line (ADR-0106): the drawn instant as a UTC
+                                        // calendar date and the Julian Date beside it, the core
+                                        // label for the scene's own Julian Date - so the line
+                                        // follows the knob and the play, because the scene
+                                        // is rebuilt at that instant on every input.
+                                        <p class="solar-epoch">
+                                            { epher_core::astro::solar_epoch_label(scene.jd) }
+                                        </p>
                                         <ul class="legend legend-solar">
                                             { for solar_legend }
                                         </ul>
