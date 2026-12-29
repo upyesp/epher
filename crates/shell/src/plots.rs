@@ -16,8 +16,8 @@ use epher_core::graph::{
 };
 use epher_core::graph_svg::{
     data_svg, data_svg_styled, graph3d_curve_svg, graph3d_curve_svg_styled, graph3d_svg,
-    graph3d_svg_styled, graph_svg, graph_svg_styled, solar3d_styled, solar3d_svg, with_canvas,
-    LegendEntry, Poi, SvgPalette, DEFAULT_STROKE_WIDTH, THREE_D_DEFAULT_WIDTH,
+    graph3d_svg_styled, graph_svg, graph_svg_styled, solar3d_styled, solar3d_svg, solar3d_svg_in,
+    with_canvas, LegendEntry, Poi, SvgPalette, DEFAULT_STROKE_WIDTH, THREE_D_DEFAULT_WIDTH,
 };
 use epher_core::Env;
 use epher_i18n::Localizer;
@@ -318,6 +318,33 @@ impl Plots {
                 Some(doc) => write_document(path, doc, localizer),
                 None => PlotOutcome::err(localizer.lookup("graph-empty")),
             },
+            None => PlotOutcome::err(localizer.lookup("graph-empty")),
+        }
+    }
+
+    /// The same save for what a pane shows (issue #456): the bodies in
+    /// `hidden` are removed first - a hidden planet's orbit, trail, dot
+    /// and name stay out of the file - and the frame is the pane's
+    /// (`solar_fit_scene`): the shown orbits', or the full scene's
+    /// around the pinned Sun when every planet is hidden (ADR-0104).
+    /// The document stays the plain one [`Self::save_solar_svg`]
+    /// writes; that full-scene save keeps serving the callers that
+    /// have no legend.
+    pub fn save_solar_svg_shown(
+        &self,
+        path: &str,
+        view: &View3D,
+        hidden: &[i64],
+        localizer: &Localizer,
+    ) -> PlotOutcome {
+        match self.solar.as_ref() {
+            Some(scene) => {
+                let shown = scene.shown(hidden);
+                match solar3d_svg_in(&shown, scene, view, THREE_D_DEFAULT_WIDTH) {
+                    Some(doc) => write_document(path, doc, localizer),
+                    None => PlotOutcome::err(localizer.lookup("graph-empty")),
+                }
+            }
             None => PlotOutcome::err(localizer.lookup("graph-empty")),
         }
     }
