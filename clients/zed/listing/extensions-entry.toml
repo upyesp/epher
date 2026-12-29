@@ -62,7 +62,7 @@
 [epher]
 submodule = "extensions/epher"
 path = "clients/zed"
-version = "0.9.50"
+version = "0.9.51"
 
 # ============================================================
 # PART 3: the grammar pin (present at the current revision)
