@@ -49,8 +49,10 @@ pane fails to draw.
   on the pane.
 - **Where the pane shows it.** The web pane prints the drawn scene's
   epoch label in an epoch line under its "Solar system" title, and the
-  time knob's value cell shows the same label. Both follow the value
-  during a scrub and a play, so the date always names what is drawn.
+  time knob's value cell shows the calendar date and UTC time with the
+  Julian Date beside it (an adjacent muted span, the epoch label as the
+  cell's title). Both follow the value during a scrub and a play, so
+  the date always names what is drawn.
 
 ## Consequences
 

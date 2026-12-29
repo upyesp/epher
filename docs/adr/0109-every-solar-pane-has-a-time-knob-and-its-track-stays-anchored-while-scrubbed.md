@@ -60,7 +60,8 @@ solar3d t` plays. Three defects followed from that shape:
   button's `aria-label` pattern; the play button's `aria-pressed` and
   label are unchanged.
 - **The knob's value reads as a date** (ADR-0106): the value cell shows
-  the epoch label, so the scrub reads in calendar terms.
+  the calendar date and UTC time with the Julian Date beside it, and
+  the epoch label as its title, so the scrub reads in calendar terms.
 
 ## Consequences
 

@@ -98,12 +98,18 @@ it exports transparent too. The earlier claims above of an opaque dark
 document describe the pre-0055 behavior.
 
 > *Amended by ADR-0104 (2026-12-29):* `solar3d save` in the TUI writes
-> what the pane shows. The save builds the document from the shown
-> scene (`SolarScene::shown(hidden)`) through the shared fit rule
-> (`solar_fit_scene`: the shown orbits, or the full scene when no orbit
-> is shown), so a hidden planet's orbit, trail and dot stay out of the
-> file and a Sun-only pane exports the pinned Sun in the full frame,
-> exactly as the web pane's Copy SVG does. The "same picture from every
+> what the pane shows. `App::save_solar_svg` hands the pane's hidden set
+> to `Plots::save_solar_svg_shown`, which builds the document from the
+> shown scene (`SolarScene::shown(hidden)`) through core's
+> `solar3d_svg_in(shown, full, view, width)`: it renders through
+> `solar3d_styled_in`, so the frame follows `solar_fit_scene` (the
+> shown orbits, or the full scene when no orbit is shown) and a hidden
+> planet's orbit, trail, dot and name stay out of the file. A Sun-only
+> pane exports the pinned Sun in the full frame, exactly as the web
+> pane's Copy SVG does; the document stays the plain one (dark palette,
+> no legend band), and a save with no scene reports the empty graph and
+> writes nothing. The plain full-scene export (`Plots::save_solar_svg`,
+> `solar3d_svg`) stays for the callers that have no legend (the REPL, a
+> piped script, the all-plots export). The "same picture from every
 > frontend" consequence now holds for a solar scene with planets
-> hidden; the plain full-scene export stays for the callers that have
-> no legend (the REPL, a piped script, the all-plots export).
+> hidden.

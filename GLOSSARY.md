@@ -192,7 +192,7 @@ _Avoid_: almanac, star chart, planetarium
 **Time knob**:
 The solar pane's control of the instant it draws: a slider with a play
 button, present on every solar pane whether or not its expression names
-a Constant, whose value reads as a calendar date (ADR-0090, ADR-0109).
+a **Constant**, whose value reads as a calendar date (ADR-0090, ADR-0109).
 _Avoid_: time slider, scrubber, timeline, animation slider
 
 **Epoch line**:
@@ -201,7 +201,7 @@ UTC calendar date and time with the Julian Date beside it (ADR-0106).
 _Avoid_: date label, timestamp, caption
 
 **Sweep band**:
-The stretch of time one play cycle of a solar pane's Time knob covers,
+The stretch of time one play cycle of a solar pane's **Time knob** covers,
 named for the planets it is sized to: Inner is one orbit of Mars,
 Giants one orbit of Jupiter, All the outermost orbit shown (ADR-0091,
 ADR-0107).
