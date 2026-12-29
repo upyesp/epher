@@ -554,6 +554,87 @@ fn solar3d_clear_and_errors_follow_the_graph_grammar() {
     assert!(out.error);
 }
 
+/// The frame a solar export drew in: the transform that maps the scene
+/// group's view box onto the 640×400 canvas. Two documents with the same
+/// frame share it.
+fn solar_frame(doc: &str) -> &str {
+    const KEY: &str = "<g transform=\"";
+    let at = doc.find(KEY).expect("a framed scene group");
+    doc[at + KEY.len()..]
+        .split('"')
+        .next()
+        .expect("the transform")
+}
+
+/// The filtered export (issue #456): what the pane shows, and only
+/// that - a hidden planet's orbit, trail, dot and name stay out of the
+/// file - in the pane's frame: the shown orbits', or the full scene's
+/// around the pinned Sun when every planet is hidden. The full-scene
+/// export beside it keeps writing every body for its callers.
+#[test]
+fn solar3d_save_shown_writes_the_shown_bodies_and_falls_back_to_the_full_frame() {
+    let mut plots = Plots::new();
+    let env = epher_core::Env::default();
+    let out = plots.submit_solar3d("jd(2020, 7, 1)", &env, &en());
+    assert!(!out.error, "{}", out.message);
+    let view = epher_core::graph::View3D::default();
+
+    // Earth (3) and Mars (4) unchecked: neither is named nor drawn,
+    // the Sun and every other shown planet remain.
+    let shown_path = temp_svg("solar-shown");
+    let out = plots.save_solar_svg_shown(&shown_path, &view, &[3, 4], &en());
+    assert!(!out.error, "{}", out.message);
+    let shown = std::fs::read_to_string(&shown_path).unwrap();
+    assert_eq!(shown.matches("<circle").count(), 8, "{shown}");
+    assert!(shown.contains("<title>Sun</title>"), "{shown}");
+    assert!(shown.contains("<title>Jupiter</title>"), "{shown}");
+    assert!(!shown.contains("Earth"), "{shown}");
+    assert!(!shown.contains("Mars"), "{shown}");
+    assert!(
+        shown.contains(
+            "aria-label=\"Solar system: Sun, Mercury, Venus, Jupiter, Saturn, Uranus, Neptune, Pluto\""
+        ),
+        "the accessible name lists the shown bodies only: {shown}"
+    );
+
+    // The full-scene export is untouched: the hidden set leaves no
+    // trace in the plot state.
+    let full_path = temp_svg("solar-full");
+    let out = plots.save_solar_svg(&full_path, &view, &en());
+    assert!(!out.error, "{}", out.message);
+    let full = std::fs::read_to_string(&full_path).unwrap();
+    assert_eq!(full.matches("<circle").count(), 10, "{full}");
+    assert!(full.contains("<title>Earth</title>"), "{full}");
+
+    // Every planet unchecked: the Sun alone, in the full frame - the
+    // same frame as the all-shown export, where the bare Sun-only scene
+    // has no frame of its own.
+    let sun_path = temp_svg("solar-sun");
+    let out = plots.save_solar_svg_shown(&sun_path, &view, &[1, 2, 3, 4, 5, 6, 7, 8, 9], &en());
+    assert!(!out.error, "{}", out.message);
+    let sun = std::fs::read_to_string(&sun_path).unwrap();
+    assert_eq!(sun.matches("<circle").count(), 1, "{sun}");
+    assert!(sun.contains("<title>Sun</title>"), "{sun}");
+    assert!(sun.contains("aria-label=\"Solar system: Sun\""), "{sun}");
+    assert_eq!(solar_frame(&sun), solar_frame(&full), "the full frame");
+
+    for path in [shown_path, full_path, sun_path] {
+        let _ = std::fs::remove_file(&path);
+    }
+}
+
+/// With no solar scene the filtered save is the empty-plot diagnostic
+/// and writes nothing, like the full-scene save (issue #456).
+#[test]
+fn solar3d_save_shown_with_no_scene_reports_the_empty_graph_and_writes_nothing() {
+    let plots = Plots::new();
+    let path = temp_svg("solar-shown-never");
+    let out = plots.save_solar_svg_shown(&path, &epher_core::graph::View3D::default(), &[], &en());
+    assert!(out.error);
+    assert_eq!(out.message, "Nothing is plotted");
+    assert!(!std::path::Path::new(&path).exists());
+}
+
 #[test]
 fn prepare_formats_a_table_with_forced_exact_cells() {
     let s = Session::new();
