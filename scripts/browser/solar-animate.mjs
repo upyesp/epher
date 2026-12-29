@@ -20,6 +20,10 @@
 // planets, playback steps the value, animates the scene, is announced
 // (aria-pressed, 'Stop animating' label), survives a mid-play legend
 // toggle, and that toggling re-spans the knob and refits the frame.
+// Then a wheel over the solar pane (#455): the 3D wheel listener is
+// registered non-passively, so the wheel zooms the system, the page does
+// not scroll (the document is unlocked first — the app is pinned to the
+// viewport, ADR-0016) and the console logs no passive-listener message.
 // Exits nonzero on any failure.
 import puppeteer from 'puppeteer';
 import { startPwaServer } from '../a11y/serve.mjs';
@@ -33,6 +37,35 @@ const check = (name, ok, detail = '') => {
   if (!ok) failures.push({ name, detail });
 };
 
+// The passive-listener intervention message Chrome logs when a passive
+// listener calls preventDefault (#455).
+const PASSIVE_LISTENER = /preventDefault inside passive event listener/i;
+
+// The app pins itself to the viewport (ADR-0016: `body { overflow:
+// hidden; height: 100dvh }`), so a wheel over the pane has nothing to
+// scroll even through a passive listener. Unlock the document and add a
+// page's worth of space below the app, then scroll down a little: a
+// scroll that slipped past the pane's wheel listener shows as a changed
+// `window.scrollY` in either direction (the same probe as graph-zoom.mjs).
+const SCROLL_TO = 200;
+const unlockPage = async (page) => {
+  await page.evaluate((top) => {
+    const style = document.createElement('style');
+    style.textContent =
+      'html, body { height: auto !important; min-height: 0 !important; overflow: visible !important; display: block !important; }';
+    document.head.appendChild(style);
+    const spacer = document.createElement('div');
+    spacer.style.height = '1600px';
+    document.body.appendChild(spacer);
+    window.scrollTo(0, top);
+  }, SCROLL_TO);
+  await new Promise((r) => setTimeout(r, 200));
+  return page.evaluate(() => ({
+    scrollable: document.scrollingElement.scrollHeight > window.innerHeight,
+    scrollY: window.scrollY,
+  }));
+};
+
 const browser = await puppeteer.launch({
   headless: 'new',
   executablePath: findChrome(),
@@ -41,6 +74,8 @@ const browser = await puppeteer.launch({
 const { server, base: BASE } = await startPwaServer({ port: PORT });
 
 const page = await browser.newPage();
+const consoleMessages = [];
+page.on('console', (m) => consoleMessages.push(m.text()));
 await page.setViewport({ width: 1280, height: 900 });
 await page.goto(BASE, { waitUntil: 'networkidle0' });
 await new Promise((r) => setTimeout(r, 600));
@@ -109,6 +144,18 @@ const toggleBody = async (name) => {
   }, name);
   await new Promise((r) => setTimeout(r, 600));
 };
+
+// Where a gesture lands: the centre of the solar pane's plot.
+const plotCentre = () =>
+  page.evaluate(() => {
+    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
+      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
+    );
+    const r = pane.querySelector('.plot-box svg').getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+
+const scrollYNow = () => page.evaluate(() => window.scrollY);
 
 const p0 = await pane();
 check('the solar pane and its knob render', !!p0?.row, `knob ${p0?.name}, value ${p0?.value}`);
@@ -242,6 +289,43 @@ check(
   're-checking everything restores the outermost sweep',
   p11.span > 88_000 && p11.span < 94_000,
   `span ${p11.span} days`,
+);
+
+// A wheel over the solar pane (ADR-0038 zoom, #455): two trusted notches
+// (deltaY < 0 = zoom in) on the unlocked page. Trusted events, not
+// dispatchEvent: a synthetic wheel never runs the default action, so it
+// could not show the page scrolling. The zoom shows as the frame: the
+// plot's viewBox narrows while the fixed-px markers keep their size.
+const unlocked = await unlockPage(page);
+check(
+  'the page is taller than the viewport (a scroll would show)',
+  unlocked.scrollable && unlocked.scrollY === SCROLL_TO,
+  `scrollY ${unlocked.scrollY}`,
+);
+const centre = await plotCentre();
+await page.mouse.move(centre.x, centre.y);
+const beforeWheel = await pane();
+for (let i = 0; i < 2; i++) {
+  await page.mouse.wheel({ deltaY: -120 });
+  await new Promise((r) => setTimeout(r, 300));
+}
+const afterWheel = await pane();
+check(
+  'wheel over the solar pane zooms the system in',
+  beforeWheel.viewW > 0 && afterWheel.viewW < beforeWheel.viewW * 0.8,
+  `frame width ${beforeWheel.viewW} -> ${afterWheel.viewW}`,
+);
+const scrollYAfterWheel = await scrollYNow();
+check(
+  'zooming does not scroll the page',
+  scrollYAfterWheel === SCROLL_TO,
+  `scrollY ${SCROLL_TO} -> ${scrollYAfterWheel}`,
+);
+const passive = consoleMessages.filter((m) => PASSIVE_LISTENER.test(m));
+check(
+  'the console carries no passive-listener message',
+  passive.length === 0,
+  passive.join(' | '),
 );
 
 await browser.close();

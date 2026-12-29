@@ -905,16 +905,24 @@ pub fn graph3d_html(props: &Graph3DProps) -> Html {
             {
                 let el = el.clone();
                 let on_zoom = on_zoom.clone();
-                bound.push(gloo_events::EventListener::new(&el, "wheel", move |e| {
-                    let Some(we) = e.dyn_ref::<web_sys::WheelEvent>() else {
-                        return;
-                    };
-                    // The page must not scroll while the scene zooms.
-                    we.prevent_default();
-                    // One notch = the camera moves 1.15×; scrolling up
-                    // moves it closer.
-                    on_zoom.emit((we.delta_y() / 300.0).exp().clamp(0.5, 2.0));
-                }));
+                // Non-passive (#455): gloo-events defaults every listener to
+                // passive, so preventDefault was ignored and the page
+                // scrolled under the zooming scene.
+                bound.push(gloo_events::EventListener::new_with_options(
+                    &el,
+                    "wheel",
+                    gloo_events::EventListenerOptions::enable_prevent_default(),
+                    move |e| {
+                        let Some(we) = e.dyn_ref::<web_sys::WheelEvent>() else {
+                            return;
+                        };
+                        // The page must not scroll while the scene zooms.
+                        we.prevent_default();
+                        // One notch = the camera moves 1.15×; scrolling up
+                        // moves it closer.
+                        on_zoom.emit((we.delta_y() / 300.0).exp().clamp(0.5, 2.0));
+                    },
+                ));
             }
             // Touch fallback for the pinch (ADR-0035 amendment): engines
             // that cancel the pointer stream when the second finger lands
