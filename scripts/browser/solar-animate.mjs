@@ -12,6 +12,27 @@
 // hours of orbital time: the graphic read as frozen (and under
 // prefers-reduced-motion a press stepped once, invisibly).
 //
+// The pane also says when it is (ADR-0106): an epoch line under the
+// "Solar system" title carries the core epoch label for the drawn
+// Julian Date (`2020-07-01 00:00 UTC · JD 2459031.5`) and follows the
+// knob and the play; the time knob's value names the calendar date and
+// clock time (its title is the same epoch label, the Julian Date sits
+// beside it) instead of a bare number; and the range input has an
+// accessible name, "Time (Julian Date) <knob>", that resolves in the
+// accessibility tree. A curve pane's slider rows keep their bare
+// 3-decimal value and unnamed range.
+// The frame presets (ADR-0107, #454) ride the same path: the labelled
+// group of three buttons beside the legend moves the checkboxes through
+// the legend's own handler, so the refit, the zoom reset and the
+// re-span (of the knob and of a running play) happen once, where a
+// manual toggle makes them happen; and the solar pane carries its own
+// hint while the other 3D panes keep the generic one.
+// The graph gestures are non-passive (#455): a two-notch wheel over the
+// solar pane (and a two-finger pinch, and the arrow keys that rotate the
+// scene) really stop the page's default action, so the page never scrolls
+// (the document is unlocked first — the app is pinned to the viewport,
+// ADR-0016) and the console logs no passive-listener message.
+//
 //   A11Y_DIST=_site/pwa node scripts/browser/solar-animate.mjs
 //
 // Drives the real PWA in headless Chrome: submits the example exactly
@@ -20,10 +41,6 @@
 // planets, playback steps the value, animates the scene, is announced
 // (aria-pressed, 'Stop animating' label), survives a mid-play legend
 // toggle, and that toggling re-spans the knob and refits the frame.
-// Then a wheel over the solar pane (#455): the 3D wheel listener is
-// registered non-passively, so the wheel zooms the system, the page does
-// not scroll (the document is unlocked first — the app is pinned to the
-// viewport, ADR-0016) and the console logs no passive-listener message.
 // Exits nonzero on any failure.
 import puppeteer from 'puppeteer';
 import { startPwaServer } from '../a11y/serve.mjs';
@@ -98,13 +115,21 @@ const pane = () =>
     );
     if (!pane) return null;
     const row = pane.querySelector('.sliders .slider');
+    const range = row?.querySelector('input[type=range]') ?? null;
     return {
       row: !!row,
       name: row?.querySelector('.slider-name')?.textContent ?? null,
       value: row?.querySelector('.slider-value')?.textContent ?? null,
+      // The value cell's title and the muted Julian Date beside it.
+      valueTitle: row?.querySelector('.slider-value')?.getAttribute('title') ?? null,
+      jd: row?.querySelector('.slider-jd')?.textContent ?? null,
       pressed: row?.querySelector('button.play-btn')?.getAttribute('aria-pressed') ?? null,
       label: row?.querySelector('button.play-btn')?.getAttribute('aria-label') ?? null,
-      range: row?.querySelector('input[type=range]') ?? null,
+      range,
+      rangeName: range?.getAttribute('aria-label') ?? null,
+      rangeValue: range ? Number(range.value) : null,
+      // The epoch line: the element right under the pane's title.
+      epoch: pane.querySelector('.graph3d-title + .solar-epoch')?.textContent ?? null,
       // The planets: every positioned dot circle in the plot.
       dots: [...pane.querySelectorAll('.plot-box circle')].map((c) => [
         c.getAttribute('cx'),
@@ -129,6 +154,27 @@ const pane = () =>
         const range = pane.querySelector('.sliders .slider input[type=range]');
         return range ? Number(range.max) - Number(range.min) : 0;
       })(),
+      // The frame presets (ADR-0107): the labelled group beside the
+      // legend and its buttons by name. "Beside" is geometry: to the
+      // legend's right, alongside its rows.
+      presets: (() => {
+        const group = pane.querySelector('.solar-presets');
+        if (!group) return null;
+        const by = group.getAttribute('aria-labelledby');
+        const label = by
+          ? document.getElementById(by)?.textContent.trim()
+          : group.getAttribute('aria-label');
+        const gb = group.getBoundingClientRect();
+        const lb = pane.querySelector('.legend-solar')?.getBoundingClientRect();
+        return {
+          role: group.getAttribute('role'),
+          label: label ?? null,
+          buttons: [...group.querySelectorAll('button')].map((b) => b.textContent.trim()),
+          right: !!lb && gb.left >= lb.right - 1,
+          alongside: !!lb && gb.top >= lb.top - 1 && gb.top <= lb.bottom,
+        };
+      })(),
+      hint: pane.querySelector('.graph3d-hint')?.textContent ?? null,
     };
   });
 
@@ -157,6 +203,29 @@ const plotCentre = () =>
 
 const scrollYNow = () => page.evaluate(() => window.scrollY);
 
+// The names the accessibility tree gives every slider (the audit's
+// screen-reader layer reads the same snapshot): an aria-label on the
+// range input is what names it, the visible `.slider-name` is not linked.
+const sliderNames = async () => {
+  const ax = await page.accessibility.snapshot();
+  const names = [];
+  const walk = (n) => {
+    if (n.role === 'slider') names.push(n.name ?? '');
+    (n.children ?? []).forEach(walk);
+  };
+  (ax.children ?? []).forEach(walk);
+  return names;
+};
+
+// The core epoch label's shape, `2020-07-01 00:00 UTC · JD 2459031.5`:
+// minutes, UTC, and a Julian Date with three decimals at most and no
+// trailing zeros.
+const EPOCH = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC · JD \d+(?:\.\d{1,3})?$/;
+const DATE_TIME = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/;
+const JULIAN_DATE = /^JD \d+(?:\.\d{1,3})?$/;
+// The Julian Date an epoch label spells, as a number.
+const jdOf = (label) => Number(label.slice(label.indexOf('JD ') + 3));
+
 const p0 = await pane();
 check('the solar pane and its knob render', !!p0?.row, `knob ${p0?.name}, value ${p0?.value}`);
 if (!p0?.row) {
@@ -166,6 +235,49 @@ if (!p0?.row) {
   console.error('solar-animate: the knob never rendered');
   process.exit(1);
 }
+
+// The pane says when it is (ADR-0106): the epoch line under the title
+// is the core label for the drawn Julian Date - the knob's value, which
+// the scene was drawn at - with the Julian Date spelled to the minute.
+check(
+  'the pane shows its epoch line under the title',
+  EPOCH.test(p0.epoch ?? ''),
+  `epoch "${p0.epoch}"`,
+);
+// The track's own value is quantised to its 0.1-day step, so the line's
+// Julian Date must sit within one step of the knob; the value cell's
+// title (below) pins it to the very instant.
+check(
+  'the epoch line names the knob\'s instant',
+  Math.abs(jdOf(p0.epoch ?? '') - p0.rangeValue) <= 0.1,
+  `epoch JD ${jdOf(p0.epoch ?? '')} vs knob ${p0.rangeValue}`,
+);
+// The knob's value names the date and clock time (no bare number), its
+// title is the epoch label, and the Julian Date sits beside it.
+check(
+  "the knob's value names the date and time, not a bare Julian Date",
+  DATE_TIME.test(p0.value ?? ''),
+  `value "${p0.value}"`,
+);
+check('the Julian Date sits beside the knob value', JULIAN_DATE.test(p0.jd ?? ''), `jd "${p0.jd}"`);
+check(
+  "the knob's title is the epoch label",
+  EPOCH.test(p0.valueTitle ?? '') && p0.valueTitle === p0.epoch,
+  `title "${p0.valueTitle}"`,
+);
+// The range input's accessible name resolves in the accessibility tree;
+// the play button keeps its own label and state.
+const ax0 = await sliderNames();
+check(
+  'the time knob has an accessible name in the accessibility tree',
+  ax0.includes(`Time (Julian Date) ${p0.name}`),
+  `sliders ${JSON.stringify(ax0)}`,
+);
+check(
+  'the play button keeps its label and state',
+  /^animate t$/i.test(p0.label ?? '') && p0.pressed === 'false',
+  `label "${p0.label}", aria-pressed ${p0.pressed}`,
+);
 
 // The outermost displayed orbit governs the sweep: everything shown
 // means Pluto's ~248-year orbit (the ±2-day generic span would be 4
@@ -194,6 +306,23 @@ const p1 = await pane();
 const dragMoved = p1.dots.length === p0.dots.length
   && p0.dots.some((d, i) => d[0] !== p1.dots[i][0] || d[1] !== p1.dots[i][1]);
 check('a drag moves the planets', dragMoved);
+// The epoch line and the knob's value follow the drag, and still name
+// the same instant: the line's Julian Date is the knob's new value.
+check(
+  'the epoch line follows the drag',
+  EPOCH.test(p1.epoch ?? '') && p1.epoch !== p0.epoch,
+  `"${p0.epoch}" -> "${p1.epoch}"`,
+);
+check(
+  "the knob's value follows the drag with the epoch label as its title",
+  DATE_TIME.test(p1.value ?? '') && p1.value !== p0.value && p1.valueTitle === p1.epoch,
+  `value "${p1.value}", title "${p1.valueTitle}"`,
+);
+check(
+  'the epoch line still names the knob\'s instant after the drag',
+  Math.abs(jdOf(p1.epoch ?? '') - p1.rangeValue) <= 0.1,
+  `epoch JD ${jdOf(p1.epoch ?? '')} vs knob ${p1.rangeValue}`,
+);
 
 // Play animates the scene and is announced.
 await page.evaluate(() => {
@@ -214,6 +343,16 @@ check(
 check('play steps the value', p2?.value !== p3?.value, `${p2?.value} -> ${p3?.value}`);
 const playMoved = JSON.stringify(p2.dots) !== JSON.stringify(p3.dots);
 check('play animates the planets', playMoved);
+check(
+  'the epoch line follows play',
+  EPOCH.test(p2?.epoch ?? '') && EPOCH.test(p3?.epoch ?? '') && p2.epoch !== p3.epoch,
+  `"${p2?.epoch}" -> "${p3?.epoch}"`,
+);
+check(
+  "the knob's title follows play",
+  EPOCH.test(p2?.valueTitle ?? '') && EPOCH.test(p3?.valueTitle ?? '') && p2.valueTitle === p2.epoch && p3.valueTitle === p3.epoch,
+  `"${p2?.valueTitle}" -> "${p3?.valueTitle}"`,
+);
 
 // A legend toggle mid-play re-spans the animation without stopping it
 // (ADR-0091): Pluto off hands the sweep to Neptune (~165 y) and the
@@ -290,6 +429,206 @@ check(
   p11.span > 88_000 && p11.span < 94_000,
   `span ${p11.span} days`,
 );
+
+// ---- the frame presets (ADR-0107) ---------------------------------------
+// Inner checks Mercury to Mars, Giants Jupiter to Neptune, All every
+// planet including Pluto: the legend's checkboxes move (they stay the
+// single source of truth) and the pane answers exactly as it does to a
+// manual toggle. The expected frames come from the same oracle the
+// manual toggles give, not from a recomputation: a preset must land on
+// the frame the hand-ticked legend lands on.
+const INNER = ['Mercury', 'Venus', 'Earth', 'Mars'];
+const GIANTS = ['Jupiter', 'Saturn', 'Uranus', 'Neptune'];
+const EVERYONE = [...INNER, ...GIANTS, 'Pluto'];
+const checkedNames = (p) => p.checks.filter((c) => c.checked).map((c) => c.name);
+const near = (a, b, tol = 0.01) => Math.abs(a - b) <= b * tol;
+
+const clickPreset = async (name) => {
+  await page.evaluate((want) => {
+    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
+      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
+    );
+    [...pane.querySelectorAll('.solar-presets button')].find(
+      (b) => b.textContent.trim() === want,
+    )?.click();
+  }, name);
+  await new Promise((r) => setTimeout(r, 600));
+};
+
+// One wheel notch up over the plot: the camera moves half as far back.
+const zoomIn = async () => {
+  const spot = await page.evaluate(() => {
+    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
+      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
+    );
+    const r = pane.querySelector('.plot-box svg').getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  await page.mouse.move(spot.x, spot.y);
+  await page.mouse.wheel({ deltaY: -300 });
+  await new Promise((r) => setTimeout(r, 600));
+};
+
+const setPlay = async () => {
+  await page.evaluate(() => {
+    const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
+      /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
+    );
+    pane?.querySelector('.sliders .slider button.play-btn')?.click();
+  });
+  await new Promise((r) => setTimeout(r, 600));
+};
+
+const q0 = await pane();
+check(
+  'a labelled group of three preset buttons sits beside the legend',
+  q0.presets?.role === 'group' &&
+    q0.presets?.label === 'Show' &&
+    JSON.stringify(q0.presets?.buttons) === '["Inner","Giants","All"]' &&
+    q0.presets?.right &&
+    q0.presets?.alongside,
+  `role ${q0.presets?.role}, label ${q0.presets?.label}, buttons ${JSON.stringify(q0.presets?.buttons)}`,
+);
+
+await clickPreset('Inner');
+const q1 = await pane();
+check(
+  'Inner leaves exactly Mercury to Mars checked and fits the frame to Mars',
+  JSON.stringify(checkedNames(q1)) === JSON.stringify(INNER) && q1.viewW < q0.viewW * 0.06,
+  `checked ${JSON.stringify(checkedNames(q1))}, viewBox width ${q0.viewW} -> ${q1.viewW}`,
+);
+check(
+  'Inner re-spans the knob to Mars\'s orbit',
+  q1.span > 680 && q1.span < 695,
+  `span ${q1.span} days (Mars ~687)`,
+);
+check(
+  'a preset keeps the pinned Sun drawn without a checkbox',
+  q1.pinnedSun && q1.dotNames.includes('Sun') && q1.checks.length === 9,
+  `dots ${JSON.stringify(q1.dotNames)}, ${q1.checks.length} planet checkboxes`,
+);
+
+await clickPreset('Giants');
+const q2 = await pane();
+check(
+  'Giants leaves Jupiter to Neptune checked and fits the frame to Neptune',
+  JSON.stringify(checkedNames(q2)) === JSON.stringify(GIANTS) &&
+    q2.viewW > q0.viewW * 0.5 &&
+    q2.viewW < q0.viewW * 0.75,
+  `checked ${JSON.stringify(checkedNames(q2))}, viewBox width ${q0.viewW} -> ${q2.viewW}`,
+);
+check(
+  'Giants re-spans the knob to its outermost shown orbit (Neptune)',
+  q2.span > 58_000 && q2.span < 62_000,
+  `span ${q2.span} days (Neptune ~60.2k)`,
+);
+
+await clickPreset('All');
+const q3 = await pane();
+check(
+  'All checks all nine planets and restores the full frame and sweep',
+  JSON.stringify(checkedNames(q3)) === JSON.stringify(EVERYONE) &&
+    near(q3.viewW, q0.viewW) &&
+    q3.span > 88_000 &&
+    q3.span < 94_000,
+  `checked ${JSON.stringify(checkedNames(q3))}, viewBox width ${q0.viewW} -> ${q3.viewW}, span ${q3.span} days`,
+);
+
+// The same frames the hand-ticked legend lands on: the preset is the
+// manual path, not a second rule.
+for (const body of ['Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']) await toggleBody(body);
+const manualInner = await pane();
+for (const body of ['Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']) await toggleBody(body);
+for (const body of [...INNER, 'Pluto']) await toggleBody(body);
+const manualGiants = await pane();
+for (const body of [...INNER, 'Pluto']) await toggleBody(body);
+check(
+  'a preset lands on the frame the manual toggles land on',
+  near(q1.viewW, manualInner.viewW) && near(q2.viewW, manualGiants.viewW),
+  `Inner ${q1.viewW} vs ${manualInner.viewW}, Giants ${q2.viewW} vs ${manualGiants.viewW}`,
+);
+
+// A zoomed-in pane: the preset resets the zoom with the fit, like a
+// manual toggle does.
+await zoomIn();
+const z1 = await pane();
+await clickPreset('Giants');
+const z2 = await pane();
+check(
+  'a preset resets the zoom to the fit',
+  z1.viewW < q3.viewW * 0.8 && near(z2.viewW, manualGiants.viewW),
+  `viewBox width ${q3.viewW} -> ${z1.viewW} (wheel) -> ${z2.viewW} (Giants)`,
+);
+
+// A preset mid-play re-spans the running animation without stopping it.
+await clickPreset('All');
+await setPlay();
+const r1 = await pane();
+await clickPreset('Giants');
+const r2 = await pane();
+check(
+  'a mid-play preset keeps playback running',
+  r1.pressed === 'true' && r2.pressed === 'true' && /stop/i.test(r2.label ?? ''),
+  `aria-pressed ${r2.pressed}, label ${r2.label}`,
+);
+check(
+  'a mid-play preset re-spans the sweep',
+  r1.span > 88_000 && r2.span > 58_000 && r2.span < 62_000,
+  `span ${r1.span} -> ${r2.span} days (Neptune ~60.2k)`,
+);
+await new Promise((r) => setTimeout(r, 1200));
+const r3 = await pane();
+check('the re-spanned animation still moves', JSON.stringify(r2.dots) !== JSON.stringify(r3.dots));
+await setPlay();
+const r4 = await pane();
+check('stop after a preset keeps the pane', !!r4?.row && r4.pressed === 'false', `aria-pressed ${r4.pressed}`);
+
+// ---- the solar-specific hint (#454) --------------------------------------
+// The solar pane says what its own controls do (orbit, zoom, unchecking a
+// planet, the sweep, the play button); the other 3D panes keep the generic
+// rotation-sliders hint.
+const hint = q0.hint ?? '';
+check(
+  'the solar pane shows its own hint, not the rotation-sliders one',
+  /uncheck/i.test(hint) && /sweep/i.test(hint) && /play/i.test(hint) && !/rotation sliders/i.test(hint),
+  `hint ${JSON.stringify(hint)}`,
+);
+// A knob at 390 px stays legible: the epoch line and the date value fit
+// the pane without pushing the track off it (the Julian Date beside the
+// value yields - it stays in the value's title and the epoch line).
+await page.setViewport({ width: 390, height: 800 });
+await new Promise((r) => setTimeout(r, 500));
+const narrow = await page.evaluate(() => {
+  const pane = [...document.querySelectorAll('section.graph3d')].find((s) =>
+    /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
+  );
+  if (!pane) return null;
+  const row = pane.querySelector('.sliders .slider');
+  const range = row.querySelector('input[type=range]');
+  const jd = row.querySelector('.slider-jd');
+  return {
+    epoch: pane.querySelector('.graph3d-title + .solar-epoch')?.textContent ?? null,
+    value: row.querySelector('.slider-value')?.textContent ?? null,
+    title: row.querySelector('.slider-value')?.getAttribute('title') ?? null,
+    rangeWidth: range.getBoundingClientRect().width,
+    jdShown: !!jd && getComputedStyle(jd).display !== 'none',
+    overflows: row.scrollWidth > row.clientWidth + 1,
+  };
+});
+check(
+  'the epoch line and the knob value stay legible at 390 px',
+  !!narrow &&
+    EPOCH.test(narrow.epoch) &&
+    DATE_TIME.test(narrow.value) &&
+    narrow.title === narrow.epoch &&
+    narrow.rangeWidth >= 96 &&
+    !narrow.overflows,
+  narrow
+    ? `epoch "${narrow.epoch}", value "${narrow.value}", track ${narrow.rangeWidth.toFixed(0)} px, jd shown ${narrow.jdShown}, overflows ${narrow.overflows}`
+    : 'no solar pane',
+);
+await page.setViewport({ width: 1280, height: 900 });
+await new Promise((r) => setTimeout(r, 300));
 
 // A wheel over the solar pane (ADR-0038 zoom, #455): two trusted notches
 // (deltaY < 0 = zoom in) on the unlocked page. Trusted events, not
@@ -408,6 +747,67 @@ check(
   'the console carries no passive-listener message after an arrow key',
   arrowPassive.length === 0,
   arrowPassive.join(' | '),
+);
+
+// Other panes' slider rows are unchanged: a curve knob keeps its bare
+// 3-decimal value, no title, no Julian Date, and an unnamed range; no
+// epoch line sits on a curve pane.
+await page.evaluate(() => {
+  const ta = document.querySelector('textarea');
+  ta.focus();
+  ta.value = 'const a = 1\ngraph sin(a * x)';
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+});
+await page.keyboard.press('Enter');
+await new Promise((r) => setTimeout(r, 900));
+const curve = await page.evaluate(() => {
+  const pane = [...document.querySelectorAll('section.graph')].find((s) => !s.classList.contains('graph3d'));
+  const row = pane?.querySelector('.sliders .slider');
+  return {
+    row: !!row,
+    name: row?.querySelector('.slider-name')?.textContent ?? null,
+    value: row?.querySelector('.slider-value')?.textContent ?? null,
+    valueTitle: row?.querySelector('.slider-value')?.getAttribute('title') ?? null,
+    jd: !!row?.querySelector('.slider-jd'),
+    rangeName: row?.querySelector('input[type=range]')?.getAttribute('aria-label') ?? null,
+    epochLines: document.querySelectorAll('.solar-epoch').length,
+    playLabel: row?.querySelector('button.play-btn')?.getAttribute('aria-label') ?? null,
+  };
+});
+const axCurve = await sliderNames();
+check(
+  'a curve knob keeps its bare value, unnamed range and no epoch line',
+  curve.row &&
+    curve.name === 'a' &&
+    curve.value === '1.000' &&
+    curve.valueTitle === null &&
+    !curve.jd &&
+    curve.rangeName === null &&
+    curve.epochLines === 0 &&
+    /^animate a$/i.test(curve.playLabel ?? '') &&
+    !axCurve.includes(`Time (Julian Date) a`),
+  JSON.stringify(curve),
+);
+
+await page.evaluate(() => {
+  const ta = document.querySelector('textarea');
+  ta.focus();
+  ta.value = 'graph3d sin(x) * cos(y)';
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+});
+await page.keyboard.press('Enter');
+await new Promise((r) => setTimeout(r, 900));
+const allHints = await page.evaluate(() =>
+  [...document.querySelectorAll('section.graph3d')].map((s) => ({
+    solar: /solar/i.test(s.querySelector('.graph3d-title')?.textContent ?? ''),
+    hint: s.querySelector('.graph3d-hint')?.textContent ?? null,
+  })),
+);
+const others = allHints.filter((p) => !p.solar);
+check(
+  'another 3D pane keeps the generic hint',
+  others.length > 0 && others.every((p) => /rotation sliders/i.test(p.hint ?? '') && p.hint !== hint),
+  `panes ${JSON.stringify(allHints)}`,
 );
 
 await browser.close();
