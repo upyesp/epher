@@ -128,6 +128,78 @@ pub fn solar_slider_span_shown(
     epher_core::astro::solar_time_span_for(v, &shown)
 }
 
+/// The sweep-band window for a solar pane's time knob (#459,
+/// ADR-0107): `Inner` pins one cycle to Mars's orbit and `Giants` to
+/// Jupiter's — reference bodies read from the FULL scene, whatever the
+/// legend hides — while `All` keeps ADR-0091's outermost shown orbit
+/// rule (and the month fallback when nothing is shown). Wraps core's
+/// [`epher_core::astro::solar_time_span_for_band`] so the pane and its
+/// pure tests share one rule.
+pub fn solar_band_span(
+    centre: f64,
+    band: epher_core::astro::SolarBand,
+    scene: &epher_core::astro::SolarScene,
+    hidden: &[i64],
+) -> (f64, f64) {
+    epher_core::astro::solar_time_span_for_band(centre, band, scene, hidden)
+}
+
+/// The anchored-window rule for a solar time knob (#459, ADR-0109,
+/// superseding ADR-0090/0091's value-centred span for the solar knob
+/// only): once a window is drawn it stays put while the user scrubs —
+/// the live value travels INSIDE the fixed min and max instead of
+/// dragging the track along with it. `anchor` is that frozen `(lo, hi)`;
+/// `None` means the pane has just appeared or a structural change landed
+/// (fresh pane, legend toggle, preset, sweep change, start of play), so
+/// the window is drawn around `value` (the pane's drawn instant) under
+/// the sweep band. Curve knobs never use this rule.
+pub fn solar_knob_window(
+    anchor: Option<(f64, f64)>,
+    value: f64,
+    band: epher_core::astro::SolarBand,
+    scene: &epher_core::astro::SolarScene,
+    hidden: &[i64],
+) -> (f64, f64) {
+    anchor.unwrap_or_else(|| solar_band_span(value, band, scene, hidden))
+}
+
+/// What a solar time knob's value cell says for the Julian Date it
+/// holds (ADR-0106): the calendar date and clock time as the cell's
+/// text, the Julian Date beside it in a muted span, and the pane's
+/// epoch label as the cell's title. Every piece is a core helper's own
+/// spelling - the pane never writes a date itself - so the knob, the
+/// epoch line and the `date`/`time`/`iso` builtins can never disagree.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SolarKnobValue {
+    /// `2020-07-01 00:00`; a Julian Date the calendar refuses (before
+    /// its epoch) is the Julian Date alone, as the epoch line degrades.
+    pub date_time: String,
+    /// `JD 2459031.5`, to set beside the date; `None` when it would only
+    /// repeat `date_time`.
+    pub jd: Option<String>,
+    /// The cell's title: the epoch line's label, `2020-07-01 00:00 UTC ·
+    /// JD 2459031.5`.
+    pub title: String,
+}
+
+/// The solar time knob's value for the Julian Date `jd`; see
+/// [`SolarKnobValue`].
+pub fn solar_knob_value(jd: f64) -> SolarKnobValue {
+    let title = epher_core::astro::solar_epoch_label(jd);
+    match epher_core::astro::jd_date_time(jd) {
+        Ok(date_time) => SolarKnobValue {
+            date_time,
+            jd: Some(epher_core::astro::jd_label(jd)),
+            title,
+        },
+        Err(_) => SolarKnobValue {
+            date_time: epher_core::astro::jd_label(jd),
+            jd: None,
+            title,
+        },
+    }
+}
+
 /// The play-loop step for a span: 200 ticks per full cycle at the
 /// loop's 120 ms cadence, so a cycle always lasts ~24 s (ADR-0015's
 /// vendor-norm speed) whatever the span's width. Over the base −10..10
@@ -245,6 +317,71 @@ pub fn solar_slider_names(source: &str, session: &Session, draw_env: Option<&Env
         }
     }
     names.into_iter().collect()
+}
+
+/// The visible name of the synthetic anonymous time knob a solar pane
+/// shows when its time expression references no tunable constant
+/// (#458, ADR-0109).
+pub const SOLAR_TIME_KNOB: &str = "t";
+
+/// One time-knob row a solar pane lists: `synthetic` marks the
+/// anonymous `t` knob bound to the scene's own instant (it defines no
+/// session constant and adds nothing to history).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SolarKnob {
+    pub name: String,
+    pub synthetic: bool,
+}
+
+/// Which time knobs a solar pane lists (#458, ADR-0109): none without a
+/// drawn scene; with a scene, the tunable constants its time expression
+/// references when it references any, otherwise the single anonymous
+/// `t` knob bound to the scene's own instant - so a literal
+/// `jd(2020, 7, 1)` or `now()` is scrubbable and playable without
+/// defining a constant, while a constant-knob pane never gets a second
+/// knob.
+pub fn solar_pane_knobs(
+    source: Option<&str>,
+    has_scene: bool,
+    session: &Session,
+    draw_env: Option<&Env>,
+) -> Vec<SolarKnob> {
+    if !has_scene {
+        return Vec::new();
+    }
+    let names = source
+        .map(|src| solar_slider_names(src, session, draw_env))
+        .unwrap_or_default();
+    if names.is_empty() {
+        vec![SolarKnob {
+            name: SOLAR_TIME_KNOB.to_string(),
+            synthetic: true,
+        }]
+    } else {
+        names
+            .into_iter()
+            .map(|name| SolarKnob {
+                name,
+                synthetic: false,
+            })
+            .collect()
+    }
+}
+
+/// Whether a row named `name` is the synthetic anonymous solar time knob
+/// for the pane's current state: [`solar_pane_knobs`] decides, so a drag
+/// or a play tick applies the anonymous knob by the same rule the row
+/// builder renders it with.
+fn is_synthetic_solar_knob(
+    source: Option<&str>,
+    has_scene: bool,
+    name: &str,
+    session: &Session,
+    draw_env: Option<&Env>,
+) -> bool {
+    solar_pane_knobs(source, has_scene, session, draw_env)
+        .iter()
+        .any(|k| k.synthetic && k.name == name)
 }
 
 /// The spec that would reproduce a sampled curve (slider re-sampling).
@@ -3442,6 +3579,19 @@ fn epher_app() -> Html {
     // The solar legend (ADR-0038): the bodies whose orbit, trail, and dot
     // are unchecked. A fresh scene starts with everything visible.
     let solar_hidden = use_state(Vec::<i64>::new);
+    // The sweep selector's band (#459, ADR-0107): what one knob window
+    // and one play cycle cover. Defaults to All (ADR-0091's outermost
+    // shown orbit) and resets with every fresh solar submission or
+    // clear, like the legend's hidden set.
+    let solar_band = use_state(|| epher_core::astro::SolarBand::All);
+    // The anchored knob windows (#459, ADR-0109): per knob name, the
+    // frozen (min, max) track set when the pane appeared or a structural
+    // change landed (fresh pane, legend toggle, preset, sweep change,
+    // start of play). While the user scrubs, the window does not follow
+    // the live value; clearing the map re-anchors the next render on the
+    // drawn instant. A live cell like `play_cell` because the row
+    // builder reads and seeds it during render.
+    let solar_anchors = use_state(|| Rc::new(RefCell::new(HashMap::<String, (f64, f64)>::new())));
     // Live mirrors of the rotation slider values for the spin loop.
     let view_h_cell = use_state(|| Rc::new(RefCell::new(0.0_f64)));
     let view_v_cell = use_state(|| Rc::new(RefCell::new(0.0_f64)));
@@ -5187,6 +5337,8 @@ fn epher_app() -> Html {
         let view2d = view2d.clone();
         let view2d_cell = view2d_cell.clone();
         let solar_hidden = solar_hidden.clone();
+        let solar_band = solar_band.clone();
+        let solar_anchors = solar_anchors.clone();
         let data = data.clone();
         let view_cell = view_cell.clone();
         let history_box_ref = history_box_ref.clone();
@@ -5307,6 +5459,8 @@ fn epher_app() -> Html {
                     solar = None;
                     solar_source = None;
                     solar_hidden.set(Vec::new());
+                    solar_band.set(epher_core::astro::SolarBand::All);
+                    (*solar_anchors).borrow_mut().clear();
                     hidden_surfaces.set(Vec::new());
                     hidden_curves3d.set(Vec::new());
                     view_h.set(0.0);
@@ -5358,6 +5512,8 @@ fn epher_app() -> Html {
                                 solar = None;
                                 solar_source = None;
                                 solar_hidden.set(Vec::new());
+                                solar_band.set(epher_core::astro::SolarBand::All);
+                                (*solar_anchors).borrow_mut().clear();
                                 *view2d_cell.borrow_mut() = None;
                                 view2d.set(None);
                                 data_local = Some(plot);
@@ -5385,6 +5541,8 @@ fn epher_app() -> Html {
                             solar = None;
                             solar_source = None;
                             solar_hidden.set(Vec::new());
+                            solar_band.set(epher_core::astro::SolarBand::All);
+                            (*solar_anchors).borrow_mut().clear();
                             // A fresh plot re-fits the zoom window (ADR-0038).
                             *view2d_cell.borrow_mut() = None;
                             view2d.set(None);
@@ -5464,6 +5622,8 @@ fn epher_app() -> Html {
                                 solar = None;
                                 solar_source = None;
                                 solar_hidden.set(Vec::new());
+                                solar_band.set(epher_core::astro::SolarBand::All);
+                                (*solar_anchors).borrow_mut().clear();
                                 *view2d_cell.borrow_mut() = None;
                                 view2d.set(None);
                                 if curve3ds_local.is_empty() {
@@ -5502,6 +5662,8 @@ fn epher_app() -> Html {
                             solar = None;
                             solar_source = None;
                             solar_hidden.set(Vec::new());
+                            solar_band.set(epher_core::astro::SolarBand::All);
+                            (*solar_anchors).borrow_mut().clear();
                             *view2d_cell.borrow_mut() = None;
                             view2d.set(None);
                             // A 3D graph drawn into an empty pane brings
@@ -5547,6 +5709,8 @@ fn epher_app() -> Html {
                         solar = None;
                         solar_source = None;
                         solar_hidden.set(Vec::new());
+                        solar_band.set(epher_core::astro::SolarBand::All);
+                        (*solar_anchors).borrow_mut().clear();
                         view_h.set(0.0);
                         view_v.set(0.0);
                         *view_z_cell.borrow_mut() = 0.0;
@@ -5582,6 +5746,8 @@ fn epher_app() -> Html {
                             drew_env = Some(s.env().clone());
                             solar_source = Some(source.to_string());
                             solar_hidden.set(Vec::new());
+                            solar_band.set(epher_core::astro::SolarBand::All);
+                            (*solar_anchors).borrow_mut().clear();
                             view.set(home);
                             // The orbit cell follows the fresh pose,
                             // or the first drag would start from the
@@ -5925,14 +6091,32 @@ fn epher_app() -> Html {
         let live = live.clone();
         Callback::from(move |(name, value): (String, f64)| {
             let mut s = session_live.borrow().clone();
+            // Sliders re-sample against the pane's draw-time defs too: a
+            // script-scoped function must not vanish on the first drag.
+            let draw_env = (*live).borrow().draw_env.clone();
+            let solar_source_now = (*solar_source_handle).clone();
+            // The anonymous solar time knob (ADR-0109, #458) defines no
+            // constant: it rebuilds the scene at the chosen instant
+            // directly and leaves the session and history untouched.
+            if is_synthetic_solar_knob(
+                solar_source_now.as_deref(),
+                (*solar_handle).is_some(),
+                &name,
+                &s,
+                draw_env.as_ref(),
+            ) {
+                let mut solar = (*solar_handle).clone();
+                if let Ok(fresh) = epher_core::astro::solar_scene(value) {
+                    solar = Some(fresh);
+                }
+                solar_handle.set(solar);
+                return;
+            }
             s.set_constant(
                 name.clone(),
                 Value::float(value),
                 format!("const {name} = {value}"),
             );
-            // Sliders re-sample against the pane's draw-time defs too: a
-            // script-scoped function must not vanish on the first drag.
-            let draw_env = (*live).borrow().draw_env.clone();
             let env = sampling_env(&s, draw_env.as_ref());
             let mut curves = (*graph).clone();
             resample(&mut curves, &env);
@@ -5988,12 +6172,31 @@ fn epher_app() -> Html {
             let n = tick_no.borrow().wrapping_add(1);
             *tick_no.borrow_mut() = n;
             let mut s = session_live.borrow().clone();
+            let draw_env = (*live).borrow().draw_env.clone();
+            let solar_source_now = (*solar_source_handle).clone();
+            // The anonymous solar time knob (ADR-0109, #458) replays
+            // through the same loop and live_apply cell as the constant
+            // knobs, but rebuilds the scene directly instead of
+            // defining a constant: the session and history stay put.
+            if is_synthetic_solar_knob(
+                solar_source_now.as_deref(),
+                (*solar_handle).is_some(),
+                &name,
+                &s,
+                draw_env.as_ref(),
+            ) {
+                let mut solar = (*solar_handle).clone();
+                if let Ok(fresh) = epher_core::astro::solar_scene(value) {
+                    solar = Some(fresh);
+                }
+                solar_handle.set(solar);
+                return;
+            }
             s.set_constant(
                 name.clone(),
                 Value::float(value),
                 format!("const {name} = {value}"),
             );
-            let draw_env = (*live).borrow().draw_env.clone();
             let env = sampling_env(&s, draw_env.as_ref());
             let mut curves = (*graph).clone();
             for c in curves.iter_mut() {
@@ -6205,12 +6408,13 @@ fn epher_app() -> Html {
         let live_apply = live_apply.clone();
         let solar = solar.clone();
         let solar_hidden = solar_hidden.clone();
+        let solar_band = solar_band.clone();
+        let solar_anchors = solar_anchors.clone();
         Callback::from(move |(name, value): (String, f64)| {
-            // The solar pane's time knob spans the outermost displayed
-            // orbit (ADR-0091): one pane kind owns the pane at a time, so
-            // a solar scene on the pane means the knob the button belongs
-            // to is the time knob, and the legend's checkboxes decide
-            // which orbit one cycle completes.
+            // The solar pane's time knob spans the sweep band's orbit
+            // (ADR-0107): one pane kind owns the pane at a time, so a
+            // solar scene on the pane means the knob the button belongs
+            // to is the time knob.
             let solar_pane = solar.is_some();
             let reduce = web_sys::window()
                 .and_then(|w| w.match_media("(prefers-reduced-motion: reduce)").ok())
@@ -6219,7 +6423,14 @@ fn epher_app() -> Html {
                 .unwrap_or(false);
             let (lo, hi) = if solar_pane {
                 match solar.as_ref() {
-                    Some(scene) => solar_slider_span_shown(value, scene, &solar_hidden),
+                    Some(scene) => {
+                        // Starting play is a structural change (#459,
+                        // ADR-0109): the anchored knob window re-draws
+                        // around the pressed instant, then freezes as
+                        // this play's span. The sweep band picks the width.
+                        (*solar_anchors).borrow_mut().clear();
+                        solar_band_span(value, *solar_band, scene, &solar_hidden)
+                    }
                     None => solar_slider_span(value),
                 }
             } else {
@@ -6850,16 +7061,18 @@ fn epher_app() -> Html {
             on_set_line_width.emit(graph::three_d_default_width(mobile_layout()))
         })
     };
-    // The solar legend's per-planet checkboxes (ADR-0038): like the curve
-    // legend, unchecking hides the planet from the plot and the export.
-    // ADR-0091 adds the pane's response: the visible body set decides
-    // the time knob's span AND the frame, so a toggle re-spans the knob
-    // (a running animation picks up the new sweep immediately) and
-    // resets the zoom so the pane is just big enough for the outermost
-    // orbit still shown. The Sun is pinned (ADR-0104): the legend offers
-    // no checkbox for it and the handler refuses to hide it.
-    let on_toggle_solar_body = {
+    // One path for every solar visibility change (ADR-0038, ADR-0091,
+    // ADR-0107): the manual legend checkbox and the frame presets both
+    // hand their new hidden set here. The visible body set decides the
+    // time knob's span AND the frame, so a change re-spans the knob (a
+    // running animation picks up the new sweep immediately) and resets
+    // the zoom so the pane is just big enough for the outermost orbit
+    // still shown - once per change, in one place, whether the
+    // checkboxes moved by hand or by a preset.
+    let apply_solar_hidden: Rc<dyn Fn(Vec<i64>)> = {
         let solar_hidden = solar_hidden.clone();
+        let solar_band = solar_band.clone();
+        let solar_anchors = solar_anchors.clone();
         let solar = solar.clone();
         let play = play.clone();
         let play_cell = play_cell.clone();
@@ -6869,16 +7082,11 @@ fn epher_app() -> Html {
         let view_h = view_h.clone();
         let view_v = view_v.clone();
         let spin_phase = spin_phase.clone();
-        Callback::from(move |(body, on): (i64, bool)| {
-            if epher_core::astro::solar_is_pinned(body) {
-                return;
-            }
-            let mut hidden = (*solar_hidden).clone();
-            if on {
-                hidden.retain(|b| *b != body);
-            } else if !hidden.contains(&body) {
-                hidden.push(body);
-            }
+        Rc::new(move |hidden: Vec<i64>| {
+            // A legend toggle or preset is a structural change for the
+            // anchored knob window (#459, ADR-0109): clear the anchors
+            // so the track re-centres on the current drawn instant.
+            (*solar_anchors).borrow_mut().clear();
             solar_hidden.set(hidden.clone());
             // The zoom resets with the fit: zero offset means the
             // default camera, which the render below applies to the
@@ -6891,7 +7099,7 @@ fn epher_app() -> Html {
             // follows the fit instead of clipping it.
             let playing = (*play_cell).borrow().clone();
             if let (Some(mut spec), Some(scene)) = (playing, solar.as_ref()) {
-                let (lo, hi) = solar_slider_span_shown(spec.value, scene, &hidden);
+                let (lo, hi) = solar_band_span(spec.value, *solar_band, scene, &hidden);
                 let step = play_step(lo, hi);
                 let effective = effective_view(&view, *view_h, *view_v, 0.0, *spin_phase);
                 let shown = filter_solar_scene(scene, &hidden);
@@ -6908,6 +7116,76 @@ fn epher_app() -> Html {
                 };
                 play.set(Some(updated.clone()));
                 *play_cell.borrow_mut() = Some(updated);
+            }
+        })
+    };
+    // The solar legend's per-planet checkboxes (ADR-0038): like the curve
+    // legend, unchecking hides the planet from the plot and the export.
+    // The Sun is pinned (ADR-0104): the legend offers no checkbox for it
+    // and the handler refuses to hide it.
+    let on_toggle_solar_body = {
+        let apply_solar_hidden = apply_solar_hidden.clone();
+        let solar_hidden = solar_hidden.clone();
+        Callback::from(move |(body, on): (i64, bool)| {
+            if epher_core::astro::solar_is_pinned(body) {
+                return;
+            }
+            let mut hidden = (*solar_hidden).clone();
+            if on {
+                hidden.retain(|b| *b != body);
+            } else if !hidden.contains(&body) {
+                hidden.push(body);
+            }
+            apply_solar_hidden(hidden);
+        })
+    };
+    // The frame presets (ADR-0107): Inner / Giants / All move the legend
+    // checkboxes rather than acting beside them, so the checkboxes stay
+    // the single source of truth for what is shown. Core owns the sets
+    // (`SolarBand::hidden_bodies()`); the callback hands one to the
+    // legend's own handler, so the ADR-0091 refit, zoom reset and
+    // re-span happen exactly as they do for a manual toggle. The Sun is
+    // not in any set: it stays pinned wherever the preset looks.
+    let on_apply_solar_preset = {
+        let apply_solar_hidden = apply_solar_hidden.clone();
+        Callback::from(move |band: epher_core::astro::SolarBand| {
+            apply_solar_hidden(band.hidden_bodies());
+        })
+    };
+    // The sweep selector (#459, ADR-0107): picks what one knob window
+    // and play cycle cover without touching the legend or the frame. A
+    // change is structural for the anchored knob window (ADR-0109): the
+    // anchors clear so the track re-centres on the drawn instant at the
+    // new width. A running play picks up the new sweep at once without
+    // stopping: its frozen span re-centres on the watched instant and
+    // one cycle still lasts ~24 s (200 ticks of the new span).
+    let on_change_sweep = {
+        let solar_band = solar_band.clone();
+        let solar_anchors = solar_anchors.clone();
+        let solar = solar.clone();
+        let solar_hidden = solar_hidden.clone();
+        let play = play.clone();
+        let play_cell = play_cell.clone();
+        Callback::from(move |band: epher_core::astro::SolarBand| {
+            if *solar_band == band {
+                return;
+            }
+            (*solar_anchors).borrow_mut().clear();
+            solar_band.set(band);
+            if let Some(scene) = solar.as_ref() {
+                let playing = (*play_cell).borrow().clone();
+                if let Some(spec) = playing {
+                    let (lo, hi) = solar_band_span(spec.value, band, scene, &solar_hidden);
+                    let step = play_step(lo, hi);
+                    let updated = PlaySpec {
+                        lo,
+                        hi,
+                        step,
+                        ..spec
+                    };
+                    play.set(Some(updated.clone()));
+                    *play_cell.borrow_mut() = Some(updated);
+                }
             }
         })
     };
@@ -7264,14 +7542,21 @@ fn epher_app() -> Html {
     // the displayed bodies to span the track (ADR-0091).
     let solar_scene_state = solar.clone();
     // `solar` marks rows of the solar pane: its time knob spans the
-    // outermost displayed orbit (ADR-0091), every other pane keeps the
-    // generic span. One pane kind owns the pane at a time, so the flag
-    // is a property of the row list, not of each row.
-    let build_rows = |names: &[String], solar: bool| -> Vec<Html> {
+    // sweep band (ADR-0107) in an anchored window (ADR-0109), every
+    // other pane keeps the generic span. One pane kind owns the pane at
+    // a time, so the flag is a property of the row list, not of each row.
+    let build_rows = |names: &[String], solar: bool, synthetic: bool| -> Vec<Html> {
         names
             .iter()
             .filter_map(|name| {
-                let v = tune_value(&session, tune_draw.as_ref(), name)?;
+                // The synthetic anonymous time knob (#458, ADR-0109)
+                // takes its value from the scene's own instant; a
+                // constant knob takes the constant's value.
+                let v = if synthetic {
+                    solar_scene_state.as_ref()?.jd
+                } else {
+                    tune_value(&session, tune_draw.as_ref(), name)?
+                };
                 // While this constant plays, the slider window is the play
                 // span fixed at press time: the thumb travels the whole
                 // track and wraps cleanly from the right end back to the
@@ -7280,9 +7565,41 @@ fn epher_app() -> Html {
                 // the span began sliding (the ADR-0055 animation fix).
                 let playing_this = (*play).as_ref().is_some_and(|p| p.name == *name);
                 let (lo, hi) = match (*play).as_ref().filter(|p| p.name == *name) {
-                    Some(p) => (p.lo, p.hi),
+                    Some(p) => {
+                        // While a solar knob plays its window is the frozen
+                        // play span (re-spanned on legend/sweep changes);
+                        // keep the anchored map in step so stopping resumes
+                        // in exactly that window (#459, ADR-0109).
+                        if solar {
+                            (*solar_anchors)
+                                .borrow_mut()
+                                .insert(name.clone(), (p.lo, p.hi));
+                        }
+                        (p.lo, p.hi)
+                    }
                     None if solar => match solar_scene_state.as_ref() {
-                        Some(scene) => solar_slider_span_shown(v, scene, &solar_hidden),
+                        Some(scene) => {
+                            // The anchored window rule (#459, ADR-0109):
+                            // the track keeps the (min, max) drawn at the
+                            // last structural change while the live value
+                            // moves inside it; a cleared anchor re-centres
+                            // on the drawn instant under the sweep band.
+                            let mut anchors = (*solar_anchors).borrow_mut();
+                            match anchors.get(name).copied() {
+                                Some(window) => window,
+                                None => {
+                                    let window = solar_knob_window(
+                                        None,
+                                        v,
+                                        *solar_band,
+                                        scene,
+                                        &solar_hidden,
+                                    );
+                                    anchors.insert(name.clone(), window);
+                                    window
+                                }
+                            }
+                        }
                         None => solar_slider_span(v),
                     },
                     None => slider_span(v),
@@ -7328,6 +7645,13 @@ fn epher_app() -> Html {
                 } else {
                     localizer.lookup("animate")
                 };
+                // The solar time knob's accessible name (ADR-0106): the
+                // localised "Time (Julian Date)" and the knob's name, the
+                // play button's pattern. Every other slider row keeps the
+                // visible `.slider-name` and no aria-label, exactly as before.
+                let range_label =
+                    solar.then(|| format!("{} {name}", localizer.lookup("solar3d-knob-label")));
+                let solar_value = solar.then(|| solar_knob_value(v));
                 Some(html! {
                     <div class="slider">
                         <span class="slider-name">{ name.clone() }</span>
@@ -7337,10 +7661,21 @@ fn epher_app() -> Html {
                             max={hi.to_string()}
                             step="0.1"
                             value={v.to_string()}
+                            aria-label={range_label}
                             oninput={stop_on_drag}
                             onpointerdown={stop_on_grab}
                         />
-                        <span class="slider-value">{ format!("{v:.3}") }</span>
+                        { match solar_value {
+                            Some(kv) => html! {
+                                <>
+                                    <span class="slider-value slider-value-date" title={kv.title}>
+                                        { kv.date_time }
+                                    </span>
+                                    { kv.jd.map(|jd| html! { <span class="slider-jd">{ jd }</span> }) }
+                                </>
+                            },
+                            None => html! { <span class="slider-value">{ format!("{v:.3}") }</span> },
+                        } }
                         <button
                             type="button"
                             class="play-btn"
@@ -7368,13 +7703,17 @@ fn epher_app() -> Html {
             surface_sliders.push(n);
         }
     }
-    let solar_sliders = match (*solar_source).as_deref() {
-        Some(src) => solar_slider_names(src, &session, tune_draw.as_ref()),
-        None => Vec::new(),
-    };
-    let curve_rows = build_rows(&curve_sliders, false);
-    let surface_rows = build_rows(&surface_sliders, false);
-    let solar_rows = build_rows(&solar_sliders, true);
+    let solar_knobs = solar_pane_knobs(
+        (*solar_source).as_deref(),
+        (*solar).is_some(),
+        &session,
+        tune_draw.as_ref(),
+    );
+    let solar_synthetic = solar_knobs.iter().any(|k| k.synthetic);
+    let solar_sliders: Vec<String> = solar_knobs.into_iter().map(|k| k.name).collect();
+    let curve_rows = build_rows(&curve_sliders, false, false);
+    let surface_rows = build_rows(&surface_sliders, false, false);
+    let solar_rows = build_rows(&solar_sliders, true, solar_synthetic);
 
     // Per-curve visibility toggle (ADR-0015 amendment): the legend's
     // checkbox. Unchecking hides the curve from the plot, its points of
@@ -7704,6 +8043,8 @@ fn epher_app() -> Html {
         let view2d = view2d.clone();
         let view2d_cell = view2d_cell.clone();
         let solar_hidden = solar_hidden.clone();
+        let solar_band = solar_band.clone();
+        let solar_anchors = solar_anchors.clone();
         Callback::from(move |_| {
             hidden.set(Vec::new());
             hidden_surfaces.set(Vec::new());
@@ -7715,6 +8056,8 @@ fn epher_app() -> Html {
             solar.set(None);
             solar_source.set(None);
             solar_hidden.set(Vec::new());
+            solar_band.set(epher_core::astro::SolarBand::All);
+            (*solar_anchors).borrow_mut().clear();
             *view2d_cell.borrow_mut() = None;
             view2d.set(None);
             *surface3d_cell.borrow_mut() = false;
@@ -9269,6 +9612,66 @@ fn epher_app() -> Html {
                                     }
                                 })
                                 .collect();
+                            // The frame presets (ADR-0107): a labelled group of
+                            // three buttons beside the legend. The band names
+                            // are localized; the hidden sets come from core.
+                            let preset_buttons: Vec<Html> = epher_core::astro::SolarBand::ALL
+                                .iter()
+                                .map(|band| {
+                                    let band = *band;
+                                    let key = match band {
+                                        epher_core::astro::SolarBand::Inner => "solar3d-band-inner",
+                                        epher_core::astro::SolarBand::Giants => {
+                                            "solar3d-band-giants"
+                                        }
+                                        epher_core::astro::SolarBand::All => "solar3d-band-all",
+                                    };
+                                    let label = localizer.lookup(key);
+                                    let on_apply_solar_preset = on_apply_solar_preset.clone();
+                                    html! {
+                                        <button
+                                            type="button"
+                                            onclick={Callback::from(move |_: web_sys::MouseEvent| {
+                                                on_apply_solar_preset.emit(band);
+                                            })}
+                                        >
+                                            { label }
+                                        </button>
+                                    }
+                                })
+                                .collect();
+                            // The sweep selector (#459, ADR-0107): a labelled
+                            // group beside the knob that picks what one knob
+                            // window / play cycle covers. It only changes the
+                            // span, never the legend or the frame; All is the
+                            // default and the fresh-pane reset.
+                            let sweep_buttons: Vec<Html> = epher_core::astro::SolarBand::ALL
+                                .iter()
+                                .map(|band| {
+                                    let band = *band;
+                                    let key = match band {
+                                        epher_core::astro::SolarBand::Inner => "solar3d-band-inner",
+                                        epher_core::astro::SolarBand::Giants => {
+                                            "solar3d-band-giants"
+                                        }
+                                        epher_core::astro::SolarBand::All => "solar3d-band-all",
+                                    };
+                                    let label = localizer.lookup(key);
+                                    let pressed = (*solar_band == band).to_string();
+                                    let on_change_sweep = on_change_sweep.clone();
+                                    html! {
+                                        <button
+                                            type="button"
+                                            aria-pressed={pressed}
+                                            onclick={Callback::from(move |_: web_sys::MouseEvent| {
+                                                on_change_sweep.emit(band);
+                                            })}
+                                        >
+                                            { label }
+                                        </button>
+                                    }
+                                })
+                                .collect();
                             if let Some((view_box, content)) = rendered {
                                 *rendered_box.borrow_mut() = Some(view_box.clone());
                                 let shown_box = (*play)
@@ -9278,9 +9681,32 @@ fn epher_app() -> Html {
                                 html! {
                                     <section class="graph graph3d">
                                         <h2 class="graph3d-title">{ localizer.lookup("solar3d-title") }</h2>
-                                        <ul class="legend legend-solar">
-                                            { for solar_legend }
-                                        </ul>
+                                        // The epoch line (ADR-0106): the drawn instant as a UTC
+                                        // calendar date and the Julian Date beside it, the core
+                                        // label for the scene's own Julian Date - so the line
+                                        // follows the knob and the play, because the scene
+                                        // is rebuilt at that instant on every input.
+                                        <p class="solar-epoch">
+                                            { epher_core::astro::solar_epoch_label(scene.jd) }
+                                        </p>
+                                        <div class="solar-legend-row">
+                                            <ul class="legend legend-solar">
+                                                { for solar_legend }
+                                            </ul>
+                                            <div
+                                                class="solar-presets"
+                                                role="group"
+                                                aria-labelledby="solar-presets-label"
+                                            >
+                                                <span
+                                                    class="solar-presets-label"
+                                                    id="solar-presets-label"
+                                                >
+                                                    { localizer.lookup("solar3d-presets-label") }
+                                                </span>
+                                                { for preset_buttons }
+                                            </div>
+                                        </div>
                                         <div class="graph-tuning">
                                             { tuning_3d.clone() }
                                         </div>
@@ -9294,9 +9720,22 @@ fn epher_app() -> Html {
                                                 on_zoom={on_zoom3d.clone()}
                                             />
                                         </div>
-                                        <p class="graph3d-hint">{ localizer.lookup("graph3d-hint") }</p>
+                                        <p class="graph3d-hint">{ localizer.lookup("solar3d-hint") }</p>
                                         <div class="sliders">
                                             { for solar_rows }
+                                            <div
+                                                class="solar-sweep"
+                                                role="group"
+                                                aria-labelledby="solar-sweep-label"
+                                            >
+                                                <span
+                                                    class="solar-sweep-label"
+                                                    id="solar-sweep-label"
+                                                >
+                                                    { localizer.lookup("solar3d-sweep-label") }
+                                                </span>
+                                                { for sweep_buttons }
+                                            </div>
                                         </div>
                                     </section>
                                 }

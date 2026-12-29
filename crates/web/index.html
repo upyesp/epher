@@ -1297,6 +1297,68 @@
       margin-inline-end: 0.2em;
       border-top-width: 2px;
     }
+    /* The solar legend row (ADR-0107): the legend takes the left and the
+       frame presets (Inner, Giants, All) sit beside it, on one line with
+       the legend's first row. Narrow panes wrap the presets under the
+       legend rather than squeezing the checkboxes. */
+    .solar-legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 0.25rem 0.9rem;
+    }
+    .solar-legend-row .legend-solar {
+      flex: 1 1 18rem;
+      min-width: 0;
+    }
+    .solar-presets,
+    .solar-sweep {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.3rem;
+      margin-block: 0.2rem 0.35rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .solar-presets-label,
+    .solar-sweep-label {
+      margin-inline-end: 0.1rem;
+    }
+    /* The preset buttons are text controls (the legend checkboxes stay
+       the single source of truth): --text on --panel (>= 4.5:1) with the
+       --border outline (>= 3:1), 32px tall so the target clears WCAG
+       2.5.8, and the shared accent focus ring. The sweep selector
+       (#459) reuses the control; its current band carries aria-pressed
+       and a weight change, not colour alone. */
+    .solar-presets button,
+    .solar-sweep button {
+      min-height: 32px;
+      padding: 0.15rem 0.6rem;
+      font: inherit;
+      color: var(--text);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .solar-presets button:hover,
+    .solar-sweep button:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .solar-presets button:focus-visible,
+    .solar-sweep button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      box-shadow: none;
+    }
+    .solar-sweep button[aria-pressed="true"] {
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
     @media (max-width: 700px) {
       .legend-solar {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1340,6 +1402,23 @@
       text-align: end;
       color: var(--muted);
     }
+    /* A solar time knob's value (ADR-0106): the calendar date and clock
+       time in the value cell, the Julian Date in a muted span beside it.
+       On narrow screens the span yields - the Julian Date stays in the
+       cell's title and in the epoch line - so the track keeps its length. */
+    .slider-value-date {
+      /* Fixed cell widths keep the track from resizing while a scrub
+         changes the digits (ADR-0109's thumb stays under the pointer):
+         a negative year date is 17 chars, a Julian Date with three
+         decimals 15. */
+      min-width: 17ch;
+      white-space: nowrap;
+    }
+    .slider-jd {
+      min-width: 15ch;
+      color: var(--muted);
+      white-space: nowrap;
+    }
     /* The parameter play/pause button (ADR-0015): square, keyboard-visible,
        aria-pressed announces its state. */
     .play-btn {
@@ -1362,6 +1441,14 @@
       font-size: 1.05rem;
       font-weight: 600;
       color: var(--text);
+    }
+    /* The solar pane's epoch line (ADR-0106): when the drawn instant is,
+       the calendar date and the Julian Date, right under the title. */
+    .solar-epoch {
+      margin: 0.1rem 0 0.2rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      color: var(--muted);
     }
     .graph3d-svg {
       display: block;
@@ -1836,6 +1923,7 @@
          (ADR-0035 amendment); the hint is irrelevant there, so it is
          not displayed. */
       .graph3d-hint { display: none; }
+      .slider-jd { display: none; }
       /* The line-width slider takes its own row under the toolbar on
          small screens (ADR-0035 amendment): Clear, Copy SVG, and the
          POI options stay on the first line, the slider on the line
