@@ -2686,3 +2686,75 @@ fn a_toggle_out_of_range_is_a_noop() {
     assert!(app.solar().is_none());
     assert!(!app.solar_toggle(1));
 }
+
+// ===== solar3d save writes what the pane shows (issue #456: the
+// ADR-0091 frame rule, the pinned Sun of ADR-0104) =====
+
+/// Drive `solar3d save <dir>/<name>` through the TUI's own command path
+/// and return the document it wrote.
+fn save_solar(
+    app: &mut App,
+    store: &DocStore<FsStore>,
+    dir: &std::path::Path,
+    name: &str,
+) -> String {
+    let localizer = Localizer::resolve(Some("en"), &[]);
+    let svg = dir.join(name);
+    app.set_input(&format!("solar3d save {}", svg.display()));
+    let line = app.input().to_string();
+    app.submit_line(&line, store, &localizer);
+    assert!(
+        app.result().contains(svg.display().to_string().as_str()),
+        "the result names the saved file: {}",
+        app.result()
+    );
+    std::fs::read_to_string(&svg).unwrap()
+}
+
+/// The frame a solar export drew in: the transform that maps the scene
+/// group's view box onto the 640×400 canvas. Two documents with the same
+/// frame share it.
+fn solar_frame(doc: &str) -> &str {
+    const KEY: &str = "<g transform=\"";
+    let at = doc.find(KEY).expect("a framed scene group");
+    doc[at + KEY.len()..]
+        .split('"')
+        .next()
+        .expect("the transform")
+}
+
+/// Story #456/1: the file the TUI saves matches the pane - a planet the
+/// legend has unchecked loses its orbit, trail, dot and caption in the
+/// document too, while the Sun and every other shown planet remain.
+#[test]
+fn solar3d_save_writes_only_the_planets_the_pane_shows() {
+    let (mut app, keep) = a_solar_app();
+    let (store, _keep2) = scratch_store();
+    // Earth (3) and Mars (4) unchecked, as the pane's `v` chooser leaves
+    // them.
+    assert!(app.solar_toggle(3));
+    assert!(app.solar_toggle(4));
+    assert_eq!(app.solar_visible().expect("scene").dots.len(), 8);
+    let doc = save_solar(&mut app, &store, keep.path(), "solar.svg");
+    // neither Earth nor Mars is named or drawn
+    assert!(!doc.contains("Earth"), "{doc}");
+    assert!(!doc.contains("Mars"), "{doc}");
+    assert_eq!(doc.matches("<circle").count(), 8, "{doc}");
+    // the Sun and every other shown planet remain
+    for name in [
+        "Sun", "Mercury", "Venus", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto",
+    ] {
+        assert!(
+            doc.contains(&format!("<title>{name}</title>")),
+            "{name} stays: {doc}"
+        );
+    }
+    assert!(
+        doc.contains("aria-label=\"Solar system: Sun, Mercury, Venus, Jupiter, Saturn, Uranus, Neptune, Pluto\""),
+        "the accessible name lists the shown bodies only: {doc}"
+    );
+    // the same plain, unthemed document the TUI has always written
+    assert!(doc.starts_with("<svg "), "{doc}");
+    assert!(doc.contains("viewBox=\"0 0 640 400\""), "{doc}");
+    assert!(doc.contains("<style>"), "{doc}");
+}
