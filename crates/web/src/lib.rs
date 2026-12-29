@@ -128,6 +128,43 @@ pub fn solar_slider_span_shown(
     epher_core::astro::solar_time_span_for(v, &shown)
 }
 
+/// What a solar time knob's value cell says for the Julian Date it
+/// holds (ADR-0106): the calendar date and clock time as the cell's
+/// text, the Julian Date beside it in a muted span, and the pane's
+/// epoch label as the cell's title. Every piece is a core helper's own
+/// spelling - the pane never writes a date itself - so the knob, the
+/// epoch line and the `date`/`time`/`iso` builtins can never disagree.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SolarKnobValue {
+    /// `2020-07-01 00:00`; a Julian Date the calendar refuses (before
+    /// its epoch) is the Julian Date alone, as the epoch line degrades.
+    pub date_time: String,
+    /// `JD 2459031.5`, to set beside the date; `None` when it would only
+    /// repeat `date_time`.
+    pub jd: Option<String>,
+    /// The cell's title: the epoch line's label, `2020-07-01 00:00 UTC ·
+    /// JD 2459031.5`.
+    pub title: String,
+}
+
+/// The solar time knob's value for the Julian Date `jd`; see
+/// [`SolarKnobValue`].
+pub fn solar_knob_value(jd: f64) -> SolarKnobValue {
+    let title = epher_core::astro::solar_epoch_label(jd);
+    match epher_core::astro::jd_date_time(jd) {
+        Ok(date_time) => SolarKnobValue {
+            date_time,
+            jd: Some(epher_core::astro::jd_label(jd)),
+            title,
+        },
+        Err(_) => SolarKnobValue {
+            date_time: epher_core::astro::jd_label(jd),
+            jd: None,
+            title,
+        },
+    }
+}
+
 /// The play-loop step for a span: 200 ticks per full cycle at the
 /// loop's 120 ms cadence, so a cycle always lasts ~24 s (ADR-0015's
 /// vendor-norm speed) whatever the span's width. Over the base −10..10

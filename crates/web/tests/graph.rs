@@ -856,3 +856,37 @@ fn the_solar_knob_resolves_through_the_draw_env_like_the_curve_knobs() {
     let (lo, hi) = epher_web::solar_slider_span(v);
     assert!(hi - lo > 50.0, "a month-wide window, not ±2: {lo}..{hi}");
 }
+
+// ===== the solar pane says when it is: the time knob's value (ADR-0106, #453) =====
+
+#[test]
+fn a_solar_time_knob_shows_the_date_and_time_with_the_julian_date_beside_it() {
+    // The knob's value cell stops printing a bare Julian Date: it names
+    // the calendar date and clock time, the Julian Date sits beside it,
+    // and the cell's title is the pane's epoch label - every piece a
+    // core helper's own spelling, so the knob, the epoch line and the
+    // `date`/`time` builtins can never disagree. JD 2459031.5 is
+    // 2020-07-01 00:00 UTC.
+    let v = epher_web::solar_knob_value(2_459_031.5);
+    assert_eq!(v.date_time, "2020-07-01 00:00");
+    assert_eq!(v.jd.as_deref(), Some("JD 2459031.5"));
+    assert_eq!(v.title, "2020-07-01 00:00 UTC · JD 2459031.5");
+    // One JD spelling: three decimals at most, trailing zeros dropped.
+    let later = epher_web::solar_knob_value(2_461_404.057);
+    assert_eq!(later.date_time, "2026-12-29 13:22");
+    assert_eq!(later.jd.as_deref(), Some("JD 2461404.057"));
+}
+
+#[test]
+fn a_solar_time_knob_degrades_to_the_julian_date_before_the_calendar_epoch() {
+    // A Julian Date the calendar conversion refuses never breaks the
+    // knob: the cell says the Julian Date alone, as the epoch line does.
+    let v = epher_web::solar_knob_value(-1.0);
+    assert_eq!(v.date_time, "JD -1");
+    assert_eq!(v.jd, None, "nothing to put beside the Julian Date");
+    assert_eq!(v.title, "JD -1");
+    // The calendar's own epoch, JD 0, still converts (astronomical
+    // numbering): 1 January -4712 at noon.
+    let epoch = epher_web::solar_knob_value(0.0);
+    assert_eq!(epoch.date_time, "-4712-01-01 12:00");
+}
